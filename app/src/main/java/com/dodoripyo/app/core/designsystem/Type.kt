@@ -1,4 +1,4 @@
-package com.dodoripyo.app.ui.theme
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

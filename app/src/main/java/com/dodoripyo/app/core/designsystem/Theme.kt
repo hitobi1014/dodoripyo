@@ -1,4 +1,4 @@
-package com.dodoripyo.app.ui.theme
+package com.dodoripyo.app.core.designsystem
 
 import android.app.Activity
 import android.os.Build

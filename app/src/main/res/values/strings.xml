@@ -1,3 +1,14 @@
 <resources>
-    <string name="app_name">DODORIPYO</string>
+    <string name="app_name">도돌이표</string>
+    <string name="tab_log">기록</string>
+    <string name="tab_metronome">메트로놈</string>
+    <string name="tab_songs">곡</string>
+    <string name="tab_tuner">튜너</string>
+    <string name="metronome_bpm_unit">BPM</string>
+    <string name="metronome_play">재생</string>
+    <string name="metronome_stop">정지</string>
+    <string name="metronome_minus_5">−5</string>
+    <string name="metronome_minus_1">−1</string>
+    <string name="metronome_plus_1">+1</string>
+    <string name="metronome_plus_5">+5</string>
 </resources>
