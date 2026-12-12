@@ -1,0 +1,236 @@
+# 악기 연습 앱 설계서 (안드로이드)
+
+Dec 12, 2026
+
+## 설계 원칙과 범위
+
+이 문서는 기획서 1.0(MVP) 범위를 Kotlin 네이티브 앱으로 만들기 위한 구조를 정한다. 구현은 Claude Code가 하므로, 여기서 정한 구조와 이름이 그대로 CLAUDE.md와 코드 규칙의 기준이 된다. "D" 번호가 붙은 항목은 MINJUN이 고를 선택지이고, 각 항목에 추천을 적었다.
+
+- **로컬 우선**: 1.0은 서버 없이 기기 안 DB에만 저장한다. 저장 코드는 Repository 뒤에 숨겨 나중에 동기화를 붙여도 화면 코드는 바뀌지 않게 한다.
+- **단방향 데이터 흐름**: 화면은 ViewModel이 내보내는 상태 하나를 그리고, 사용자의 행동은 이벤트로 ViewModel에 보낸다. 화면이 DB를 직접 만지지 않는다.
+- **동기화 대비**: 모든 id는 UUID, 모든 테이블에 updatedAt, 삭제는 archivedAt(보관)으로 한다.
+- **계산 값은 저장하지 않음**: XP, 레벨, 잔디, 연속 연습일은 기록에서 계산한다. 저장하는 것은 원본 기록과 업적뿐이다.
+- **위험한 부분 먼저**: 메트로놈 박 정확도와 튜너 음 감지는 화면보다 먼저 작은 실험으로 검증한다.
+- **범위 밖**: 서버, 로그인, 동기화, 광고, 캐릭터 그림. 단 데이터 구조는 이들을 막지 않게 만든다.
+
+## 기술 스택
+
+UI는 Jetpack Compose, 화면 구조는 MVVM으로 확정했다. D1\~D9도 모두 추천안대로 확정했고, "추천" 표시는 안드로이드 표준 조합이라 따로 바꾸지 않는 한 그대로 간다. 라이브러리 버전은 프로젝트를 만들 때 최신 안정 버전으로 정하고 Version Catalog(libs.versions.toml)에 모은다.
+
+| 영역 | 선택 | 상태 | 이유 |
+| --- | --- | --- | --- |
+| 언어 | Kotlin | 확정 |  |
+| UI | Jetpack Compose + Material 3 | 확정 | 구글 권장, Kotlin만으로 화면 작성 |
+| 화면 구조 | MVVM (ViewModel + StateFlow) | 확정 | 공식 가이드 기본형 |
+| 비동기 | Kotlin Coroutines + Flow | 추천 | Room·Compose와 바로 연결됨 |
+| 화면 이동 | Navigation Compose (타입 안전 라우트) | 추천 | 공식 라이브러리 |
+| 로컬 DB | Room (KSP) | 추천 | 관계·집계 쿼리, 마이그레이션 |
+| 설정 저장 | DataStore (Preferences) | 추천 | 기본 악기, 기준음 같은 키-값 |
+| 의존성 주입 | Hilt | 확정 (D1) |  |
+| 메트로놈 소리 | AudioTrack 직접 합성 (부족하면 Oboe) | 확정 (D2) |  |
+| 튜너 감지 | YIN 직접 구현 | 확정 (D3) |  |
+| 백그라운드 | Foreground Service (mediaPlayback) | 추천 | 화면이 꺼져도 메트로놈·세션 유지 |
+| 날짜·시간 | java.time | 추천 | 최소 SDK 26부터 기본 제공 |
+| 직렬화 | kotlinx.serialization | 추천 | 백업 파일(JSON), 라우트 인자 |
+| 모듈 | 단일 모듈 + 패키지 분리 | 확정 (D4) |  |
+| 최소 SDK | 26 (Android 8.0) | 확정 (D5) |  |
+| 테스트 | JUnit + Turbine(Flow) + Room 인메모리 DB | 추천 | 계산 로직과 DB 쿼리를 먼저 테스트 |
+| 코드 규칙 | ktlint (또는 detekt) | 추천 | Claude Code가 지킬 규칙을 도구로 강제 |
+
+## 아키텍처
+
+화면(UI)은 ViewModel의 상태만 그리고, ViewModel이 저장소·성장 계산·오디오 엔진을 조합한다. 화면에서 DB나 오디오를 직접 부르지 않는다.
+
+```mermaid
+flowchart TD
+  UI["UI: Compose 화면 (feature/*/XxxScreen)"]
+  VM["ViewModel: 상태(StateFlow) 하나를 내보내고 이벤트를 받는다"]
+  UI -- 이벤트 --> VM
+  VM -- 상태 --> UI
+  VM --> R["Repository<br/>data/repository"]
+  VM --> P["성장 계산<br/>domain/progress, 순수 Kotlin"]
+  VM --> A["오디오 엔진<br/>Metronome·Tuner Engine"]
+  R -- 읽기·쓰기 --> D["Room DB · DataStore<br/>core/database, core/datastore"]
+  S["PracticeService<br/>Foreground Service, 알림"] -- 보유·제어 --> A
+```
+
+오디오 엔진은 PracticeService가 들고 있어서, 화면이 바뀌거나 꺼져도 메트로놈이 끊기지 않는다. 성장 계산은 저장소가 준 기록만 받아 계산하는 순수 함수라 단위 테스트로 검증한다.
+
+## 패키지 구조
+
+단일 모듈(app) 안에서 패키지로 경계를 나누는 안을 추천한다(D4). 기능(feature)마다 화면, ViewModel, 상태를 모으고, 여러 기능이 같이 쓰는 것은 core와 data에 둔다. 패키지 이름의 앞부분은 `com.dodoripyo.app`으로 정했다 (D6).
+
+```text
+com.dodoripyo.app
+├─ MainActivity.kt, PracticeApp.kt      앱 시작점, Application
+├─ navigation/                          하단 탭, 라우트 정의
+├─ feature/
+│  ├─ log/          기록 탭 홈 (레벨·잔디·시작 버튼·최근 세션)
+│  ├─ session/      연습 진행, 세션 요약, 사후 입력
+│  ├─ library/      연습 항목·카테고리·루틴 관리, 항목별 이전 기록
+│  ├─ metronome/    메트로놈 탭
+│  ├─ songs/        곡 목록, 곡 편집
+│  ├─ tuner/        튜너 탭
+│  ├─ instruments/  악기 관리
+│  └─ settings/     설정, 백업·복원
+├─ data/
+│  └─ repository/   Song, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
+├─ domain/
+│  ├─ model/        화면과 로직이 쓰는 모델 (DB 타입과 분리)
+│  └─ progress/     XP·레벨·잔디·연속일·업적 계산 (순수 Kotlin)
+├─ core/
+│  ├─ database/     AppDatabase, entity/, dao/, migration/
+│  ├─ datastore/    설정 저장
+│  ├─ audio/        MetronomeEngine, ClickSynth, TunerEngine, PitchDetector
+│  ├─ designsystem/ 테마, 색, 공용 컴포넌트
+│  └─ common/       시간·UUID 등 도구
+└─ service/
+   └─ PracticeService.kt   메트로놈·진행 중 세션을 들고 있는 Foreground Service
+```
+
+**규칙 (CLAUDE.md에 옮길 내용)**
+
+- 한 기능 패키지는 다른 기능 패키지를 import하지 않는다. 화면 사이 이동은 navigation만 한다.
+- 기능 폴더는 `XxxScreen.kt`(Composable), `XxxViewModel.kt`, `XxxUiState.kt`(상태와 이벤트) 세 파일을 기본으로 한다.
+- Room 엔티티는 core/database 밖으로 나가지 않는다. Repository가 domain 모델로 바꿔 내보낸다.
+- domain/progress는 안드로이드 클래스를 쓰지 않아 단위 테스트로만 검증한다.
+
+## DB 스키마
+
+Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID 문자열, 시각은 epoch 밀리초(Long), 목록 값은 JSON 문자열(TypeConverter)로 저장한다. 표에서 공통 컬럼(id, updated\_at)은 생략했다.
+
+| 테이블 | 주요 컬럼 | 관계·비고 |
+| --- | --- | --- |
+| instrument | name, color, archived\_at | 삭제 대신 보관 (Q11) |
+| song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, sound, instrument\_id, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4) |
+| item\_category | name, sort\_order, kind | kind = SONG 또는 CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29) |
+| practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
+| routine | name, folder, favorite, instrument\_id, sort\_order, archived\_at |  |
+| routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제 |
+| practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
+| session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, memo | session 삭제 시 함께 삭제 |
+| set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
+| achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
+| active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at | 진행 중 화면 복구용 한 행 |
+
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, theme, streak\_min\_minutes(기본 10), last\_tab.
+
+**인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다.
+
+**마이그레이션**: 스키마 버전 1부터 시작하고 exportSchema를 켜서 스키마 JSON을 저장소에 남긴다. 출시 후 변경은 반드시 Migration을 작성하고, 파괴적 마이그레이션(fallbackToDestructiveMigration)은 쓰지 않는다.
+
+## 화면별 상태와 이벤트
+
+화면마다 불변 데이터 클래스 하나(UiState)를 ViewModel이 StateFlow로 내보내고, 화면은 사용자 행동을 이벤트 함수로 부른다. 토스트나 화면 이동처럼 한 번만 일어나는 것은 별도 채널(이펙트)로 보낸다.
+
+```kotlin
+data class SessionUiState(
+    val elapsedSeconds: Long = 0,
+    val items: List<SessionItemUi> = emptyList(),
+    val currentIndex: Int = 0,
+    val restRemainingSeconds: Int? = null,
+    val metronome: MiniMetronomeUi? = null,
+    val isPaused: Boolean = false,
+)
+
+class SessionViewModel(...) : ViewModel() {
+    val state: StateFlow<SessionUiState>
+    fun onSetChecked(itemIndex: Int, setIndex: Int, actual: Int) { ... }
+    fun onNextItem() { ... }
+    fun onFinish() { ... }
+}
+```
+
+| 화면 | 상태의 주요 필드 | 이벤트 |
+| --- | --- | --- |
+| 기록 홈 | 전체 레벨·칭호·다음 레벨까지 XP, 잔디(날짜별 분), 연속 연습일, 악기별 레벨, 진행 중 세션 여부, 최근 세션 | 루틴으로 시작, 자유 기록 시작, 진행 중 세션 이어하기, 사후 입력, 악기 필터 |
+| 연습 진행 | 경과 시간, 항목 목록(세트별 목표·실제·완료), 현재 항목, 지난번 기록, 휴식 남은 시간, 미니 메트로놈, 일시정지 | 세트 체크·취소, 실제 회수 수정, 세트 추가·삭제, 다음 항목, 항목 추가·순서 변경, 메트로놈 조작, 일시정지, 종료 |
+| 세션 요약 | 총 시간, 항목별 완료 세트·BPM, 미완료 세트 수, 얻을 XP, 레벨 업 여부, 루틴 변경 여부 | 메모 입력, 저장, 루틴에 반영, 돌아가기 |
+| 항목·루틴 관리 | 카테고리별 항목, 루틴 폴더·즐겨찾기, 검색어 | 항목·카테고리·루틴 추가·수정·보관, 항목 이전 기록 보기 |
+| 메트로놈 | BPM, 박자, 세분박, 악센트, 소리, 음량, 재생 중, 현재 박, 선택된 곡 | 재생·정지, 값 변경, 탭 템포, 곡에 저장 |
+| 곡 | 곡 목록(목표 진행률), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 추가·수정·보관 |
+| 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
+| 설정 | 기본 악기, 기준음, 표기, 기본 소리, 테마, 연속일 기준 | 값 변경, 백업 내보내기·가져오기, 악기 관리로 이동 |
+
+## 핵심 엔진
+
+앱의 품질은 세 엔진이 정한다. 세 개 모두 화면과 분리된 클래스로 두고, 화면은 엔진이 내보내는 Flow만 구독한다.
+
+### 메트로놈 엔진 (MetronomeEngine)
+
+- **방식(D2 추천안)**: AudioTrack을 스트리밍 모드로 열고, 전용 오디오 스레드가 PCM 버퍼를 계속 채운다. 클릭 소리(악센트, 일반 박, 세분박)는 미리 만들어 두고 정해진 샘플 위치에 섬는다.
+- **정확도의 근거**: 박 간격을 타이머가 아니라 샘플 수로 센다. 샘플 간격 = 샘플레이트 × 60 ÷ BPM ÷ 세분박. 소수점 이하는 누적해 다음 박에 반영하므로 오래 틀어도 밀리지 않는다.
+- **BPM·박자 변경**: 재생 중에 바꾸면 다음 박부터 적용한다.
+- **화면 표시 동기화**: 현재 박은 AudioTrack의 재생 위치(timestamp)로 계산해 StateFlow로 내보낸다. 버퍼에 쓴 시점이 아니라 실제로 소리가 나는 시점에 점이 깜빡인다.
+- **인스턴스는 하나**: 메트로놈 탭과 연습 진행 화면의 미니 메트로놈은 같은 엔진을 쓴다. 두 곳에서 동시에 울리는 일은 없다.
+- **백그라운드**: 재생 중에만 PracticeService를 Foreground Service(mediaPlayback)로 올리고 알림에 재생·정지 버튼을 둔다.
+- **다른 앱 소리와의 관계**: 음원을 틀어 놓고 같이 치는 연습이 많아서, 다른 앱 음악을 멈추게 할지는 D7.
+
+### 튜너 엔진 (TunerEngine)
+
+- AudioRecord로 모노 PCM을 받아 약 2,048\~4,096 샘플씩 음높이를 구한다. 알고리즘은 YIN 추천(D3).
+- 소리가 작으면(RMS 기준 이하) 계산하지 않고, 신뢰도가 낮은 값은 버린다. 최근 몇 개 값의 중앙값으로 바늘 떨림을 줄인다.
+- 센트 = 1200 × log2(주파수 ÷ 가장 가까운 음의 주파수). 기준음 A4는 설정값을 쓴다.
+- 튜너 화면이 보일 때만 마이크를 연다. 화면을 떠나면 즉시 닫는다.
+- 웹 프로토타입의 감지 로직을 옮겨 시작점으로 쓸 수 있다.
+
+### 연습 세션 진행·복구 (SessionRepository + SessionViewModel)
+
+- **상태 흐름**: 없음 → 진행 중(연습 ↔ 휴식, 일시정지) → 요약 → 완료. 진행 중 세션은 한 번에 하나만 허용한다.
+- **시간은 시각으로 계산**: 타이머를 1초마다 더하지 않고, 시작 시각·일시정지 시각을 저장해 화면에서 계산한다. 앱이 죽었다 살아나도 시간이 맞는다.
+- **즉시 저장**: 세트 체크, 항목 추가·이동, 휴식 시작을 바로 DB에 쓴다. 앱을 다시 열면 IN\_PROGRESS 세션과 active\_session\_state로 진행 화면을 복구한다.
+- **항목별 시간(Q28)**: 항목이 현재 항목이 된 시각부터 다음 항목으로 넘어갈 때까지(일시정지 제외)를 session\_item.active\_seconds에 더한다.
+- **알림**: 진행 중에는 "연습 중 12:34"를 보여 주는 고정 알림을 띄운다. Android 13 이상은 알림 권한을 처음 연습을 시작할 때 요청한다.
+- **휴식 끝 알림**: 앱이 화면에 있거나 메트로놈이 울리는 중이면 바로 진동·소리로 알린다. 앱이 백그라운드일 때의 처리는 D8.
+- **종료**: 미완료 세트 수를 세어 경고하고, 확인하면 done\_at이 비어 있는 set\_log를 지운 뒤 DONE으로 바꾼다. 업적은 이때 검사한다.
+
+## 성장 계산 규칙
+
+모든 값은 완료(DONE)된 세션에서 계산하고, 계산식과 구간은 domain/progress의 상수로 둔다. 아래 숫자는 출발점이고, 실제로 써 보며 상수만 바꾼다.
+
+| 값 | 계산 | 비고 |
+| --- | --- | --- |
+| 전체 XP | 세션 연습 분 합계 + 루틴 완주 보너스(세션당 10) | 연습 1분 = 1 XP |
+| 악기 XP | 그 악기 세션의 항목별 분 합계 + 횟수형 완료 회수 × 항목의 xp\_per\_rep | 시간형 세트는 시간에 이미 들어가 횟수를 더하지 않음 (Q24, Q26) |
+| 레벨 | XP가 10 × n² 이상인 가장 큰 n (최소 1) | 레벨 10 = 1,000 XP(약 17시간), 레벨 30 = 9,000 XP(150시간) (Q13) |
+| 칭호 | 1\~4 입문자, 5\~9 연습생, 10\~19 연주자, 20\~29 숙련자, 30 이상 마에스트로 | 이름은 문구로 따로 관리 |
+| 잔디 | 날짜별 연습 분: 0, 1\~14, 15\~29, 30\~59, 60 이상의 5단계 | 날짜는 세션 시작 시각의 기기 시간대 기준 |
+| 연속 연습일 | 하루 합계가 streak\_min\_minutes 이상인 날이 오늘(또는 어제)부터 이어진 수 | 오늘 아직 안 했으면 어제까지로 셈 (Q14) |
+| 업적 | FIRST\_SESSION, STREAK\_7, STREAK\_30, TOTAL\_10H, TOTAL\_100H, SONG\_TARGET\_BPM | 세션 종료 때 검사, 한 번 저장하면 유지 (Q15) |
+| 사후 입력 상한 | 하루 합계 600분 | 넘치면 저장하지 않고 알림 |
+
+기록이 쌓여 전체를 매번 다시 계산하는 게 느려지면, 날짜별 합계를 SQL 집계로 받아 계산한다. 수천 세션 규모까지는 캐시 없이도 충분하다.
+
+## 결정 필요 항목
+
+아래 9개를 정하면 설계가 닫히고 CLAUDE.md를 쓸 수 있다. D6(앱 이름·패키지명)은 출시 후 바꿀 수 없으므로 가장 신중하게 정한다.
+
+| 번호 | 질문 | 선택지 | 추천 | 결정 |
+| --- | --- | --- | --- | --- |
+| D1 | 의존성 주입 | ① Hilt ② Koin ③ 수동 주입 | ①. 구글 공식이고 예제가 많아 Claude Code가 일관되게 쓰기 쉽다. 설정 오류가 빌드 때 잡힌다 | 1번 추천대로 |
+| D2 | 메트로놈 소리 | ① AudioTrack 직접 합성 (Kotlin) ② Oboe (C++) | ①으로 시작하고, 실험에서 지연이나 흔들림이 보이면 ② | 1번 추천대로 |
+| D3 | 튜너 감지 | ① YIN 직접 구현 ② TarsosDSP 등 라이브러리 | ①. TarsosDSP는 GPL이라 비공개 앱에 넣기 어렵다. YIN은 코드가 짧다 | 1번 추천대로 |
+| D4 | 모듈 구성 | ① 단일 모듈 + 패키지 ② 기능별 멀티 모듈 | ①. 패키지 규칙으로 경계를 지키고, 커지면 나눈다 | 1번 추천대로 |
+| D5 | 최소 SDK | ① 24 (7.0) ② 26 (8.0) ③ 29 (10) | ②. 알림 채널·java.time이 기본이라 분기 코드가 줄고, 오래된 기기도 대부분 포함된다 | 2번 추천대로 |
+| D6 | 앱 이름과 패키지명(applicationId) | 예: 앱 이름 ○○, 패키지 com.도메인.앱 | 본인 소유 도메인이나 고유한 이름 기반. 출시 후 변경 불가 | 앱 이름: 도돌이표. 패키지명: com.dodoripyo.app |
+| D7 | 메트로놈이 다른 앱 소리와 겹칠 때 | ① 함께 재생 ② 다른 앱을 일시정지 | ①. 음원을 틀어 놓고 연습하는 경우가 많다 | 1번 |
+| D8 | 앱이 백그라운드일 때 휴식 끝 알림 | ① 알림에 카운트다운만 표시 ② 정확한 알람(추가 권한) ③ 휴식 중에도 Foreground Service 유지 | ①으로 시작. 연습 중엔 보통 화면을 보고 있고, ②·③은 권한·정책 부담이 있다 | 1번 |
+| D9 | 백업 | ① JSON 파일 내보내기·가져오기만 ② ① + 안드로이드 자동 백업 켜기 | ②. 자동 백업은 추가 코드 없이 폰 교체 시 복원된다 | 2번 |
+
+## 구현 순서와 검증 계획
+
+위험한 엔진을 먼저 검증하고, 그다음 데이터가 흐르는 순서(곡 → 항목 → 세션 → 성장)로 만든다. 단계 하나를 PMS 티켓 묶음 하나로 쓰면 된다.
+
+1. **엔진 실험**: 화면 하나짜리 실험 앱으로 메트로놈과 튜너만 만든다.
+    - 통과 기준: 120 BPM으로 10분 재생해 녹음했을 때 박이 밀리지 않는다. 화면을 꺼도 계속 울린다. 440Hz 기준음을 들려주면 A4 ±2센트 안으로 보인다.
+    - 통과 못 하면 D2·D3를 다시 정한다.
+2. **프로젝트 기반**: 패키지 구조, 테마, 하단 탭 내비게이션, 의존성 주입, Room 스키마 v1, DataStore, ktlint, CLAUDE.md.
+3. **메트로놈 탭과 곡 라이브러리**: 실험한 엔진을 옮기고, 곡 저장·적용, 곡을 만들면 곡 카테고리 항목이 생기는 것까지.
+4. **연습 항목·카테고리·루틴 관리**.
+5. **연습 진행과 요약**: 세트 체크, 휴식 타이머, 미니 메트로놈, 앱 종료 후 복구, 미완료 경고. 앱의 중심이라 가장 오래 걸린다.
+6. **기록 홈과 성장**: XP·레벨·칭호·잔디·연속일·업적, 항목별 이전 기록, 사후 입력. domain/progress는 단위 테스트부터 쓴다.
+7. **튜너 탭**.
+8. **설정·악기 관리·백업**.
+9. **출시 준비**: 앱 아이콘, 개인정보처리방침(마이크 사용 내용 포함), Play 데이터 보안 양식, 비공개 테스트, 스토어 등록 정보.
+
+**테스트 기준**: 계산 로직(성장, 박 간격, 센트)과 DAO 쿼리는 단위 테스트를 반드시 두고, 화면은 주요 흐름(연습 시작 → 세트 체크 → 종료)만 UI 테스트로 확인한다.
