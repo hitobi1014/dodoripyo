@@ -3,6 +3,7 @@ package com.dodoripyo.app.core.database.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** 진행 중 화면 복구용. [SINGLE_ROW_ID] 한 행만 쓴다. */
@@ -14,6 +15,9 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["session_id"]
         )
+    ],
+    indices = [
+        Index("session_id")
     ]
 )
 data class ActiveSessionStateEntity(

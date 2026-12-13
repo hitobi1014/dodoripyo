@@ -22,7 +22,8 @@ import androidx.room.PrimaryKey
         )
     ],
     indices = [
-        Index("item_id")
+        Index("item_id"),
+        Index("session_id")
     ]
 )
 data class SessionItemEntity(

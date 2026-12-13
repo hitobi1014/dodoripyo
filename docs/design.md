@@ -115,7 +115,7 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 **DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, theme, streak\_min\_minutes(기본 10), last\_tab.
 
-**인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다.
+**인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
 **마이그레이션**: 스키마 버전 1부터 시작하고 exportSchema를 켜서 스키마 JSON을 저장소에 남긴다. 출시 후 변경은 반드시 Migration을 작성하고, 파괴적 마이그레이션(fallbackToDestructiveMigration)은 쓰지 않는다.
 

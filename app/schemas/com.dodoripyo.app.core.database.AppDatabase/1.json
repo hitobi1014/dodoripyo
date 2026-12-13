@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "2166967c9304fb7a234a940f5df690a5",
+    "identityHash": "a32029b0ee4c80a8c5426bd99359b521",
     "entities": [
       {
         "tableName": "instrument",
@@ -141,6 +141,17 @@
             "id"
           ]
         },
+        "indices": [
+          {
+            "name": "index_song_instrument_id",
+            "unique": false,
+            "columnNames": [
+              "instrument_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_song_instrument_id` ON `${TABLE_NAME}` (`instrument_id`)"
+          }
+        ],
         "foreignKeys": [
           {
             "table": "instrument",
@@ -392,6 +403,17 @@
             "id"
           ]
         },
+        "indices": [
+          {
+            "name": "index_routine_instrument_id",
+            "unique": false,
+            "columnNames": [
+              "instrument_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_routine_instrument_id` ON `${TABLE_NAME}` (`instrument_id`)"
+          }
+        ],
         "foreignKeys": [
           {
             "table": "instrument",
@@ -459,6 +481,26 @@
             "id"
           ]
         },
+        "indices": [
+          {
+            "name": "index_routine_item_routine_id",
+            "unique": false,
+            "columnNames": [
+              "routine_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_routine_item_routine_id` ON `${TABLE_NAME}` (`routine_id`)"
+          },
+          {
+            "name": "index_routine_item_item_id",
+            "unique": false,
+            "columnNames": [
+              "item_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_routine_item_item_id` ON `${TABLE_NAME}` (`item_id`)"
+          }
+        ],
         "foreignKeys": [
           {
             "table": "routine",
@@ -576,6 +618,15 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_practice_session_instrument_id` ON `${TABLE_NAME}` (`instrument_id`)"
+          },
+          {
+            "name": "index_practice_session_routine_id",
+            "unique": false,
+            "columnNames": [
+              "routine_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_practice_session_routine_id` ON `${TABLE_NAME}` (`routine_id`)"
           }
         ],
         "foreignKeys": [
@@ -679,6 +730,15 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_session_item_item_id` ON `${TABLE_NAME}` (`item_id`)"
+          },
+          {
+            "name": "index_session_item_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_item_session_id` ON `${TABLE_NAME}` (`session_id`)"
           }
         ],
         "foreignKeys": [
@@ -874,6 +934,17 @@
             "id"
           ]
         },
+        "indices": [
+          {
+            "name": "index_active_session_state_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_active_session_state_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          }
+        ],
         "foreignKeys": [
           {
             "table": "practice_session",
@@ -891,7 +962,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2166967c9304fb7a234a940f5df690a5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a32029b0ee4c80a8c5426bd99359b521')"
     ]
   }
 }

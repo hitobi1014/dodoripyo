@@ -22,7 +22,8 @@ import androidx.room.PrimaryKey
     ],
     indices = [
         Index("started_at"),
-        Index("instrument_id")
+        Index("instrument_id"),
+        Index("routine_id")
     ]
 )
 data class PracticeSessionEntity(
