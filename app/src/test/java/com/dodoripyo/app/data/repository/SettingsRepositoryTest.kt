@@ -1,0 +1,112 @@
+package com.dodoripyo.app.data.repository
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.cash.turbine.test
+import com.dodoripyo.app.domain.model.AppSettings
+import com.dodoripyo.app.domain.model.AppTab
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.ThemeMode
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class SettingsRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun TestScope.createDataStore() = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+        File(folder.root, "test.preferences_pb")
+    }
+
+    @Test
+    fun `저장한 값이 없으면 기본값을 읽는다`() = runTest {
+        val settings = SettingsRepository(createDataStore()).settings.first()
+
+        assertNull(settings.defaultInstrumentId)
+        assertEquals(440, settings.a4Hz)
+        assertEquals(NoteNaming.LETTER, settings.noteNaming)
+        assertEquals(ClickSound.CLICK, settings.defaultSound)
+        assertEquals(1f, settings.volume, 0f)
+        assertEquals(ThemeMode.SYSTEM, settings.theme)
+        assertEquals(10, settings.streakMinMinutes)
+        assertEquals(AppTab.LOG, settings.lastTab)
+    }
+
+    @Test
+    fun `쓴 값을 다시 읽는다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+
+        repository.setDefaultInstrumentId("flute")
+        repository.setA4Hz(442)
+        repository.setNoteNaming(NoteNaming.SOLFEGE)
+        repository.setDefaultSound(ClickSound.WOOD)
+        repository.setVolume(0.5f)
+        repository.setTheme(ThemeMode.DARK)
+        repository.setStreakMinMinutes(20)
+        repository.setLastTab(AppTab.TUNER)
+
+        val expected = AppSettings(
+            defaultInstrumentId = "flute",
+            a4Hz = 442,
+            noteNaming = NoteNaming.SOLFEGE,
+            defaultSound = ClickSound.WOOD,
+            volume = 0.5f,
+            theme = ThemeMode.DARK,
+            streakMinMinutes = 20,
+            lastTab = AppTab.TUNER
+        )
+        assertEquals(expected, repository.settings.first())
+    }
+
+    @Test
+    fun `값이 바뀌면 Flow가 새 설정을 내보낸다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+
+        repository.settings.test {
+            assertEquals(440, awaitItem().a4Hz)
+            repository.setA4Hz(443)
+            assertEquals(443, awaitItem().a4Hz)
+        }
+    }
+
+    @Test
+    fun `기본 악기를 비우고 음량은 0과 1 사이로 맞춘다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+
+        repository.setDefaultInstrumentId("flute")
+        repository.setDefaultInstrumentId(null)
+        repository.setVolume(2f)
+
+        val settings = repository.settings.first()
+        assertNull(settings.defaultInstrumentId)
+        assertEquals(1f, settings.volume, 0f)
+    }
+
+    @Test
+    fun `알 수 없는 저장값은 기본값으로 읽는다`() = runTest {
+        val dataStore = createDataStore()
+        dataStore.edit { it[stringPreferencesKey("theme")] = "SEPIA" }
+
+        assertEquals(ThemeMode.SYSTEM, SettingsRepository(dataStore).settings.first().theme)
+    }
+
+    @Test
+    fun `초기화 플래그는 표시한 뒤에 true다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+
+        assertFalse(repository.isDefaultDataInitialized())
+        repository.markDefaultDataInitialized()
+        assertTrue(repository.isDefaultDataInitialized())
+    }
+}

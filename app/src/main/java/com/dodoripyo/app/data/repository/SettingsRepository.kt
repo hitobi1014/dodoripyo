@@ -1,0 +1,88 @@
+package com.dodoripyo.app.data.repository
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.dodoripyo.app.domain.model.AppSettings
+import com.dodoripyo.app.domain.model.AppTab
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.ThemeMode
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+@Singleton
+class SettingsRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
+    private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
+        if (e is IOException) emit(emptyPreferences()) else throw e
+    }
+
+    val settings: Flow<AppSettings> = preferences.map { it.toSettings() }.distinctUntilChanged()
+
+    suspend fun setDefaultInstrumentId(id: String?) {
+        dataStore.edit { if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id }
+    }
+
+    suspend fun setA4Hz(hz: Int) = set(A4_HZ, hz)
+
+    suspend fun setNoteNaming(naming: NoteNaming) = set(NOTE_NAMING, naming.name)
+
+    suspend fun setDefaultSound(sound: ClickSound) = set(DEFAULT_SOUND, sound.name)
+
+    suspend fun setVolume(volume: Float) = set(VOLUME, volume.coerceIn(0f, 1f))
+
+    suspend fun setTheme(theme: ThemeMode) = set(THEME, theme.name)
+
+    suspend fun setStreakMinMinutes(minutes: Int) = set(STREAK_MIN_MINUTES, minutes)
+
+    suspend fun setLastTab(tab: AppTab) = set(LAST_TAB, tab.name)
+
+    suspend fun isDefaultDataInitialized(): Boolean = preferences.first()[DEFAULT_DATA_INITIALIZED] == true
+
+    suspend fun markDefaultDataInitialized() = set(DEFAULT_DATA_INITIALIZED, true)
+
+    private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
+        dataStore.edit { it[key] = value }
+    }
+
+    private fun Preferences.toSettings(): AppSettings {
+        val defaults = AppSettings()
+        return AppSettings(
+            defaultInstrumentId = this[DEFAULT_INSTRUMENT_ID],
+            a4Hz = this[A4_HZ] ?: defaults.a4Hz,
+            noteNaming = enumOr(this[NOTE_NAMING], defaults.noteNaming),
+            defaultSound = enumOr(this[DEFAULT_SOUND], defaults.defaultSound),
+            volume = this[VOLUME] ?: defaults.volume,
+            theme = enumOr(this[THEME], defaults.theme),
+            streakMinMinutes = this[STREAK_MIN_MINUTES] ?: defaults.streakMinMinutes,
+            lastTab = enumOr(this[LAST_TAB], defaults.lastTab)
+        )
+    }
+
+    // 알 수 없는 값(이전 버전, 손상)은 기본값으로 읽는다.
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: default
+
+    private companion object {
+        val DEFAULT_INSTRUMENT_ID = stringPreferencesKey("default_instrument_id")
+        val A4_HZ = intPreferencesKey("a4_hz")
+        val NOTE_NAMING = stringPreferencesKey("note_naming")
+        val DEFAULT_SOUND = stringPreferencesKey("default_sound")
+        val VOLUME = floatPreferencesKey("volume")
+        val THEME = stringPreferencesKey("theme")
+        val STREAK_MIN_MINUTES = intPreferencesKey("streak_min_minutes")
+        val LAST_TAB = stringPreferencesKey("last_tab")
+        val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")
+    }
+}

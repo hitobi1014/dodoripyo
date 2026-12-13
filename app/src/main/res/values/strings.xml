@@ -14,4 +14,6 @@
     <string name="notification_channel_metronome">메트로놈</string>
     <string name="notification_metronome_title">메트로놈</string>
     <string name="notification_metronome_text">재생 중</string>
+    <string name="default_category_song">곡</string>
+    <string name="default_category_basics">기본기</string>
 </resources>
