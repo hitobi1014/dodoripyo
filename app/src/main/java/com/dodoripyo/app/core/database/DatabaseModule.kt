@@ -14,6 +14,7 @@ import com.dodoripyo.app.core.database.dao.SessionItemDao
 import com.dodoripyo.app.core.database.dao.SetLogDao
 import com.dodoripyo.app.core.database.dao.SongDao
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
+import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,7 +32,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

@@ -34,3 +34,6 @@ data class ItemEditRoute(val itemId: String? = null)
 /** [routineId]가 없으면 새 루틴. */
 @Serializable
 data class RoutineEditRoute(val routineId: String? = null)
+
+@Serializable
+data object SessionRoute

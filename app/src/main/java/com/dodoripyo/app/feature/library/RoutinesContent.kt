@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.InstrumentChips
 import com.dodoripyo.app.domain.model.Routine
 import com.dodoripyo.app.domain.model.estimatedSeconds
 
@@ -43,6 +45,7 @@ import com.dodoripyo.app.domain.model.estimatedSeconds
 fun RoutinesContent(
     onAddRoutine: () -> Unit,
     onEditRoutine: (String) -> Unit,
+    onOpenSession: () -> Unit,
     viewModel: RoutinesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +64,31 @@ fun RoutinesContent(
             dismissButton = {
                 TextButton(onClick = { archivingId = null }) { Text(stringResource(R.string.cancel)) }
             }
+        )
+    }
+
+    var startingId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                RoutinesEffect.OpenSession -> onOpenSession()
+            }
+        }
+    }
+    val starting = uiState.sections.flatMap { it.routines }.firstOrNull { it.id == startingId }
+    if (starting != null) {
+        StartDialog(
+            routine = starting,
+            uiState = uiState,
+            onStart = { instrumentId ->
+                startingId = null
+                viewModel.onStart(starting.id, instrumentId)
+            },
+            onContinue = {
+                startingId = null
+                onOpenSession()
+            },
+            onDismiss = { startingId = null }
         )
     }
 
@@ -89,11 +117,12 @@ fun RoutinesContent(
                         val copyName = stringResource(R.string.routine_copy_name, routine.name)
                         RoutineCard(
                             routine = routine,
-                            instrumentName = routine.instrumentId?.let { uiState.instrumentNames[it] },
+                            instrumentName = uiState.instruments.firstOrNull { it.id == routine.instrumentId }?.name,
                             onClick = { onEditRoutine(routine.id) },
                             onToggleFavorite = { viewModel.onToggleFavorite(routine.id, !routine.favorite) },
                             onDuplicate = { viewModel.onDuplicate(routine.id, copyName) },
-                            onArchive = { archivingId = routine.id }
+                            onArchive = { archivingId = routine.id },
+                            onStart = { startingId = routine.id }
                         )
                     }
                 }
@@ -117,7 +146,8 @@ private fun RoutineCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDuplicate: () -> Unit,
-    onArchive: () -> Unit
+    onArchive: () -> Unit,
+    onStart: () -> Unit
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
     val count = routine.entries.count { !it.isArchivedItem }
@@ -173,11 +203,47 @@ private fun RoutineCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { Muted(summary) }
-                // 연습 시작은 연습 진행 화면(M4)에서 연결한다.
-                Button(onClick = {}, enabled = false) { Text(stringResource(R.string.routine_start)) }
+                Button(onClick = onStart, enabled = count > 0) { Text(stringResource(R.string.routine_start)) }
             }
         }
     }
+}
+
+/** 악기를 확인하고 시작한다. 이미 연습 중이면 이어서 할지 묻는다. */
+@Composable
+private fun StartDialog(
+    routine: Routine,
+    uiState: RoutinesUiState,
+    onStart: (String) -> Unit,
+    onContinue: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val ids = uiState.instruments.map { it.id }
+    val selectedId = pickedId ?: routine.instrumentId?.takeIf { it in ids } ?: uiState.defaultInstrumentId
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(if (uiState.hasActiveSession) stringResource(R.string.session_in_progress) else routine.name)
+        },
+        text = {
+            when {
+                uiState.hasActiveSession -> Text(stringResource(R.string.session_already))
+                ids.isEmpty() -> Text(stringResource(R.string.log_need_instrument))
+                else -> InstrumentChips(uiState.instruments, selectedId) { pickedId = it }
+            }
+        },
+        confirmButton = {
+            if (uiState.hasActiveSession) {
+                TextButton(onClick = onContinue) { Text(stringResource(R.string.session_continue)) }
+            } else {
+                TextButton(onClick = { selectedId?.let(onStart) }, enabled = selectedId != null) {
+                    Text(stringResource(R.string.routine_start))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 @Composable

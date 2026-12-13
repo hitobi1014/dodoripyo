@@ -17,4 +17,7 @@ interface ActiveSessionStateDao {
 
     @Query("DELETE FROM active_session_state")
     suspend fun clear()
+
+    @Query("SELECT * FROM active_session_state LIMIT 1")
+    suspend fun get(): ActiveSessionStateEntity?
 }

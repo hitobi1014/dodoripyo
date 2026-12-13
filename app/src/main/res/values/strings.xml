@@ -155,7 +155,7 @@
     <string name="item_archive">보관</string>
     <string name="item_archive_title">이 항목을 보관할까요?</string>
     <string name="item_archive_message">지난 기록은 남아요. 아직 앱에서 보관을 취소할 수는 없어요.</string>
-    <string name="item_type_locked">루틴에 담긴 항목은 타입을 바꿀 수 없어요</string>
+    <string name="item_type_locked">루틴에 담았거나 연습 기록이 있는 항목은 타입을 바꿀 수 없어요</string>
     <string name="routines_add">루틴 추가</string>
     <string name="routines_empty">아직 루틴이 없어요.</string>
     <string name="routines_favorites">즐겨찾기</string>
@@ -177,4 +177,26 @@
     <string name="routine_archived_item">보관한 항목</string>
     <string name="routine_remove_item">%1$s 빼기</string>
     <string name="routine_apply">적용</string>
+    <string name="session_in_progress">진행 중인 연습이 있어요</string>
+    <string name="session_continue">이어서 하기</string>
+    <string name="session_already">끝낸 뒤에 새로 시작할 수 있어요.</string>
+    <string name="log_need_instrument">연습하려면 악기를 먼저 추가해 주세요.</string>
+    <string name="log_add_instrument">악기 추가</string>
+    <string name="log_instrument">오늘 연습할 악기</string>
+    <string name="log_start_routine">루틴으로 시작</string>
+    <string name="log_start_free">자유 기록</string>
+    <string name="session_title">연습 중</string>
+    <string name="session_practicing">연습</string>
+    <string name="session_paused">일시정지</string>
+    <string name="session_resting">휴식 %1$s</string>
+    <string name="session_pause">일시정지</string>
+    <string name="session_resume">다시 시작</string>
+    <string name="session_end_rest">휴식 끝내기</string>
+    <string name="session_set_reps">%1$d세트 · %2$d회</string>
+    <string name="session_set_time">%1$d세트 · %2$s</string>
+    <string name="session_finish">끝내기</string>
+    <string name="session_finish_title">연습을 끝낼까요?</string>
+    <string name="session_finish_time">연습 시간 %1$s</string>
+    <string name="session_finish_incomplete">완료하지 않은 세트 %1$d개는 기록에서 빠져요.</string>
+    <string name="session_back">돌아가기</string>
 </resources>

@@ -27,4 +27,16 @@ interface SetLogDao {
             "(SELECT id FROM session_item WHERE session_id = :sessionId)"
     )
     suspend fun deleteUncompletedBySession(sessionId: String)
+
+    @Query(
+        "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
+            "WHERE session_item.session_id = :sessionId ORDER BY set_log.set_index"
+    )
+    fun observeBySession(sessionId: String): Flow<List<SetLogEntity>>
+
+    @Query(
+        "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
+            "WHERE session_item.session_id = :sessionId ORDER BY set_log.set_index"
+    )
+    suspend fun getBySession(sessionId: String): List<SetLogEntity>
 }

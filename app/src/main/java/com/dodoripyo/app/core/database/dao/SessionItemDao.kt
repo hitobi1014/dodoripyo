@@ -22,6 +22,12 @@ interface SessionItemDao {
     @Query("DELETE FROM session_item WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("SELECT * FROM session_item WHERE session_id = :sessionId ORDER BY sort_order")
+    suspend fun getBySession(sessionId: String): List<SessionItemEntity>
+
+    @Query("SELECT COUNT(*) FROM session_item WHERE item_id = :itemId")
+    suspend fun countByItem(itemId: String): Int
+
     /** [instrumentId] 악기의 세션에서 항목을 마지막으로 쓴 시각. */
     @Query(
         "SELECT session_item.item_id AS item_id, MAX(practice_session.started_at) AS last_used_at " +

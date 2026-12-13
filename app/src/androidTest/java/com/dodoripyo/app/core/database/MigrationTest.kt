@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
+import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +32,13 @@ class MigrationTest {
                 assertTrue(it.isNull(1))
             }
         }
+    }
+
+    @Test
+    fun migrate2To3AddsSessionColumns() {
+        helper.createDatabase(NAME, 2).close()
+
+        helper.runMigrationsAndValidate(NAME, 3, true, MIGRATION_2_3).close()
     }
 
     private companion object {

@@ -3,9 +3,11 @@ package com.dodoripyo.app.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -22,13 +24,14 @@ import com.dodoripyo.app.feature.library.RoutineEditScreen
 import com.dodoripyo.app.feature.library.RoutinesContent
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
 
 @Composable
-fun DodoripyoApp() {
+fun DodoripyoApp(launchViewModel: LaunchViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -41,6 +44,8 @@ fun DodoripyoApp() {
             restoreState = true
         }
     }
+
+    val openSession: () -> Unit = { navController.navigate(SessionRoute) { launchSingleTop = true } }
 
     Scaffold(
         bottomBar = {
@@ -65,7 +70,14 @@ fun DodoripyoApp() {
             startDestination = LogRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable<LogRoute> { LogScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<LogRoute> {
+                LogScreen(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) },
+                    onOpenSession = openSession
+                )
+            }
+            composable<SessionRoute> { SessionScreen(onClose = { navController.popBackStack() }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
@@ -84,7 +96,8 @@ fun DodoripyoApp() {
                     routinesContent = {
                         RoutinesContent(
                             onAddRoutine = { navController.navigate(RoutineEditRoute()) },
-                            onEditRoutine = { navController.navigate(RoutineEditRoute(it)) }
+                            onEditRoutine = { navController.navigate(RoutineEditRoute(it)) },
+                            onOpenSession = openSession
                         )
                     },
                     itemsContent = { isSearchOpen ->
@@ -103,6 +116,10 @@ fun DodoripyoApp() {
             composable<ItemEditRoute> { ItemEditScreen(onClose = { navController.popBackStack() }) }
             composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
+        }
+        // 화면 그래프가 만들어진 뒤에 받는다.
+        LaunchedEffect(Unit) {
+            launchViewModel.resumeSession.collect { openSession() }
         }
     }
 }

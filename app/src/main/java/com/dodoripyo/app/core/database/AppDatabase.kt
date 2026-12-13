@@ -40,7 +40,7 @@ import com.dodoripyo.app.core.database.entity.SongEntity
         AchievementEntity::class,
         ActiveSessionStateEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
