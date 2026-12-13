@@ -1,0 +1,112 @@
+package com.dodoripyo.app.feature.session
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoSpacing
+
+/** − BPM + 재생과 박 표시 막대. */
+@Composable
+internal fun MiniMetronome(
+    state: MiniMetronomeState,
+    isSongItem: Boolean,
+    onBpmStep: (Int) -> Unit,
+    onToggle: () -> Unit
+) {
+    val settings = state.settings
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = stringResource(
+                        if (isSongItem) R.string.session_metronome_song else R.string.session_metronome_item,
+                        settings.beatsPerBar,
+                        settings.beatUnit
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StepButton(R.string.metronome_minus_1, R.string.session_bpm_down) { onBpmStep(-1) }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(text = settings.bpm.toString(), style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        text = stringResource(R.string.session_bpm_unit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = DodoSpacing.tiny, bottom = DodoSpacing.tiny)
+                    )
+                }
+                StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
+                FilledIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        painterResource(if (state.isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
+                        stringResource(
+                            if (state.isPlaying) {
+                                R.string.session_metronome_stop
+                            } else {
+                                R.string.session_metronome_play
+                            }
+                        )
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+                repeat(settings.beatsPerBar) { index ->
+                    val color = if (state.isPlaying && state.beat == index) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
+                    Box(modifier = Modifier.weight(1f).height(DodoSpacing.small).background(color, CircleShape))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepButton(label: Int, description: Int, onClick: () -> Unit) {
+    val name = stringResource(description)
+    OutlinedIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp).semantics { contentDescription = name }
+    ) {
+        Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
+    }
+}

@@ -36,6 +36,7 @@ import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.SessionSet
 
 /** 지금 열린 시트나 창을 그린다. */
@@ -68,26 +69,27 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
 @Composable
 private fun SetDialog(set: SessionSet, type: ItemType, viewModel: SessionViewModel) {
     var actual by rememberSaveable(set.id) { mutableStateOf(set.actual.toString()) }
-    val value = actual.toIntOrNull()?.takeIf { it in 1..999 }
+    var bpm by rememberSaveable(set.id) { mutableStateOf(set.bpm?.toString().orEmpty()) }
+    val isReps = type == ItemType.REPS
+    val actualValue = actual.toIntOrNull()?.takeIf { it in 1..999 }
+    val bpmValue = bpm.toIntOrNull()?.takeIf { it in MetronomeSettings.MIN_BPM..MetronomeSettings.MAX_BPM }
+    val isValid = (!isReps || actualValue != null) && (bpm.isBlank() || bpmValue != null)
     AlertDialog(
         onDismissRequest = viewModel::onDismiss,
         title = { Text(stringResource(R.string.session_edit_set)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-                if (type == ItemType.REPS) {
-                    OutlinedTextField(
-                        value = actual,
-                        onValueChange = { actual = it },
-                        label = { Text(stringResource(R.string.session_actual_label)) },
-                        isError = value == null,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
+                if (isReps) {
+                    NumberField(actual, { actual = it }, R.string.session_actual_label, actualValue == null)
                 } else if (!set.isDone) {
                     OutlinedButton(onClick = {
                         viewModel.onSetDone(set.id, true)
                         viewModel.onDismiss()
                     }) { Text(stringResource(R.string.session_complete_now)) }
+                }
+                // BPM은 끝낸 세트에만 남는다.
+                if (set.isDone) {
+                    NumberField(bpm, { bpm = it }, R.string.session_bpm_label, bpm.isNotBlank() && bpmValue == null)
                 }
                 TextButton(onClick = { viewModel.onRemoveSet(set.id) }) {
                     Text(stringResource(R.string.session_delete_set), color = MaterialTheme.colorScheme.error)
@@ -95,14 +97,28 @@ private fun SetDialog(set: SessionSet, type: ItemType, viewModel: SessionViewMod
             }
         },
         confirmButton = {
-            if (type == ItemType.REPS) {
+            if (isReps || set.isDone) {
                 TextButton(
-                    onClick = { value?.let { viewModel.onActualChange(set.id, it) } },
-                    enabled = value != null
+                    onClick = {
+                        viewModel.onSetEdited(set.id, actualValue.takeIf { isReps }, bpmValue, set.isDone)
+                    },
+                    enabled = isValid
                 ) { Text(stringResource(R.string.save)) }
             }
         },
         dismissButton = { TextButton(onClick = viewModel::onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+@Composable
+private fun NumberField(value: String, onValueChange: (String) -> Unit, label: Int, isError: Boolean) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(label)) },
+        isError = isError,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
 }
 

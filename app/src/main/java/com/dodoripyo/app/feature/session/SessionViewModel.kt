@@ -7,22 +7,27 @@ import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.PracticeItem
+import com.dodoripyo.app.service.SessionMetronome
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -37,7 +42,8 @@ class SessionViewModel @Inject constructor(
     itemRepository: PracticeItemRepository,
     instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
-    private val notifier: SessionNotifier
+    private val notifier: SessionNotifier,
+    private val metronome: SessionMetronome
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
     private var wasPaused = false
@@ -64,7 +70,17 @@ class SessionViewModel @Inject constructor(
         instrumentRepository.observeArchivedInstruments()
     ) { id, active, archived -> (active + archived).firstOrNull { it.id == id }?.name.orEmpty() }
 
-    val uiState: StateFlow<SessionUiState> = combine(
+    private val currentEntry = repository.observeActive()
+        .map { session -> session?.let { it.entries.getOrNull(it.clock.currentIndex) } }
+        .distinctUntilChangedBy { it?.id }
+
+    private val previous = currentEntry.mapLatest { entry -> entry?.let { repository.previousRecord(it.itemId) } }
+
+    private val miniMetronome = combine(metronome.state, metronome.currentBeat) { state, beat ->
+        MiniMetronomeState(state.settings, state.isPlaying, beat)
+    }
+
+    private val base: Flow<SessionUiState> = combine(
         repository.observeActive(),
         ticker,
         instrumentName,
@@ -72,15 +88,27 @@ class SessionViewModel @Inject constructor(
         combine(dialog, shouldAskNotification) { open, ask -> open to ask }
     ) { session, now, instrument, groups, (open, ask) ->
         SessionUiState(session, now, instrument, groups, open, ask)
+    }
+
+    val uiState: StateFlow<SessionUiState> = combine(base, miniMetronome, previous) { state, mini, record ->
+        state.copy(metronome = mini, previous = record)
     }.onEach { state ->
         // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
-        if (state.session?.clock?.isSetTimerDone(state.now) == true) repository.completeSetTimer()
+        if (state.session?.clock?.isSetTimerDone(state.now) ==
+            true
+        ) {
+            repository.completeSetTimer(bpm = metronome.playingBpm)
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SessionUiState())
 
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
 
     init {
+        // 항목이 바뀌면 그 항목의 메트로놈 설정을 불러온다.
+        viewModelScope.launch {
+            currentEntry.collectLatest { entry -> if (entry != null) metronome.load(entry.id) }
+        }
         viewModelScope.launch {
             shouldAskNotification.value = !settingsRepository.isNotificationPermissionAsked()
         }
@@ -111,7 +139,24 @@ class SessionViewModel @Inject constructor(
         edit { repository.moveTo(index) }
     }
 
-    fun onSetDone(setId: String, isDone: Boolean) = edit { repository.setDone(setId, isDone) }
+    fun onSetDone(setId: String, isDone: Boolean) = edit {
+        val bpm = metronome.playingBpm.takeIf { isDone }
+        // 메트로놈을 켜고 끝낸 항목에는 그 설정도 남긴다.
+        val entryId = uiState.value.currentEntry?.id
+        if (bpm != null && entryId != null) metronome.remember(entryId)
+        repository.setDone(setId, isDone, bpm = bpm)
+    }
+
+    fun onMetronomeToggle() = edit {
+        val entryId = uiState.value.currentEntry?.id
+        if (!metronome.state.value.isPlaying && entryId != null) metronome.remember(entryId)
+        metronome.toggle()
+    }
+
+    fun onBpmStep(delta: Int) = edit {
+        val entryId = uiState.value.currentEntry?.id ?: return@edit
+        metronome.update(entryId) { it.copy(bpm = it.bpm + delta) }
+    }
 
     fun onStartSetTimer(setId: String) = edit { repository.startSetTimer(setId) }
 
@@ -124,9 +169,13 @@ class SessionViewModel @Inject constructor(
         edit { repository.removeSet(setId) }
     }
 
-    fun onActualChange(setId: String, actual: Int) {
+    /** [actual]이 null이면 회수는 그대로 둔다. */
+    fun onSetEdited(setId: String, actual: Int?, bpm: Int?, isDone: Boolean) {
         dialog.value = null
-        edit { repository.setActual(setId, actual) }
+        edit {
+            if (actual != null) repository.setActual(setId, actual)
+            if (isDone) repository.setBpm(setId, bpm)
+        }
     }
 
     fun onMemoSave(entryId: String, memo: String) {
@@ -163,7 +212,10 @@ class SessionViewModel @Inject constructor(
 
     fun onFinishConfirm() {
         dialog.value = null
-        edit { repository.finish() }
+        edit {
+            metronome.stop()
+            repository.finish()
+        }
     }
 
     private fun edit(block: suspend () -> Unit) {

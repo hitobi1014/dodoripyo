@@ -8,6 +8,10 @@ import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionPhase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -171,5 +175,39 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(ids.reversed(), active().entries.map { it.id })
         assertEquals(1, active().clock.currentIndex)
         assertEquals("slow", active().entries[1].memo)
+    }
+
+    @Test
+    fun previousRecordComesFromTheLatestFinishedSessionWithDoneSets() = runTest {
+        assertNull(repository.previousRecord("item"))
+
+        repository.start("instrument", "routine", now = 1_000)
+        val first = active().entries[0]
+        repository.setActual(first.sets[0].id, 5, now = 1_100)
+        repository.setDone(first.sets[0].id, true, now = 1_200, bpm = 80)
+        repository.setDone(first.sets[1].id, true, now = 1_300, bpm = 84)
+        repository.setMemo(first.id, "slow", now = 1_400)
+        // 끝나지 않은 세션은 보지 않는다.
+        assertNull(repository.previousRecord("item"))
+        repository.finish(now = 2_000)
+
+        // 더 최근 세션이어도 세트를 하나도 안 했으면 건너뛴다.
+        repository.start("instrument", "routine", now = 3_000)
+        repository.finish(now = 4_000)
+
+        assertEquals(PreviousRecord(listOf(5, 3), 84, "slow"), repository.previousRecord("item"))
+    }
+
+    @Test
+    fun metronomeIsSavedToTheEntryAndTheItem() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val entry = active().entries[0]
+        assertNull(repository.metronomeSource(entry.id)?.inSession)
+
+        repository.saveMetronome(entry.id, MetronomeSettings(bpm = 96, beatsPerBar = 3, sound = ClickSound.WOOD))
+
+        val source = requireNotNull(repository.metronomeSource(entry.id))
+        assertEquals(SavedMetronome(96, 3, 1), source.inSession)
+        assertEquals(SavedMetronome(96, 3, 1, ClickSound.WOOD), source.last)
     }
 }

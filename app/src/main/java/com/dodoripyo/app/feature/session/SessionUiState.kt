@@ -2,6 +2,8 @@ package com.dodoripyo.app.feature.session
 
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemGroup
+import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.SessionEntry
 
 sealed interface SessionDialog {
@@ -19,10 +21,20 @@ data class SessionUiState(
     val instrumentName: String = "",
     val pickerGroups: List<ItemGroup> = emptyList(),
     val dialog: SessionDialog? = null,
-    val shouldAskNotification: Boolean = false
+    val shouldAskNotification: Boolean = false,
+    val metronome: MiniMetronomeState = MiniMetronomeState(),
+    /** 현재 항목의 지난번 기록. */
+    val previous: PreviousRecord? = null
 ) {
     val currentEntry: SessionEntry? get() = session?.let { it.entries.getOrNull(it.clock.currentIndex) }
 }
+
+data class MiniMetronomeState(
+    val settings: MetronomeSettings = MetronomeSettings(),
+    val isPlaying: Boolean = false,
+    /** 지금 들리는 박(0부터). */
+    val beat: Int? = null
+)
 
 sealed interface SessionEffect {
     data object Close : SessionEffect

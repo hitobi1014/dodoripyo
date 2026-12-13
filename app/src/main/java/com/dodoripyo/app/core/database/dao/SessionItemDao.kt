@@ -28,6 +28,17 @@ interface SessionItemDao {
     @Query("SELECT COUNT(*) FROM session_item WHERE item_id = :itemId")
     suspend fun countByItem(itemId: String): Int
 
+    /** [itemId]를 끝난 세션에서 마지막으로 연습한 칸. 세트도 메모도 없이 지나간 칸은 뺀다. */
+    @Query(
+        "SELECT session_item.* FROM session_item " +
+            "JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE session_item.item_id = :itemId AND practice_session.status = 'DONE' " +
+            "AND (session_item.memo IS NOT NULL OR EXISTS (SELECT 1 FROM set_log " +
+            "WHERE set_log.session_item_id = session_item.id AND set_log.done_at IS NOT NULL)) " +
+            "ORDER BY practice_session.started_at DESC, session_item.sort_order DESC LIMIT 1"
+    )
+    suspend fun findLastPracticed(itemId: String): SessionItemEntity?
+
     /** [instrumentId] 악기의 세션에서 항목을 마지막으로 쓴 시각. */
     @Query(
         "SELECT session_item.item_id AS item_id, MAX(practice_session.started_at) AS last_used_at " +

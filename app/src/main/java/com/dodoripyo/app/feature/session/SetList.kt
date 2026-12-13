@@ -131,13 +131,13 @@ private fun SetRow(
                     },
                     style = MaterialTheme.typography.titleMedium
                 )
-                val note = when {
-                    remaining != null -> stringResource(R.string.session_timer_left, formatTime(remaining))
-
-                    type == ItemType.REPS && set.actual != set.target ->
-                        stringResource(R.string.session_actual, set.actual)
-
-                    else -> null
+                val actual = stringResource(R.string.session_actual, set.actual)
+                    .takeIf { type == ItemType.REPS && set.actual != set.target }
+                val bpm = set.bpm?.let { stringResource(R.string.session_bpm, it) }
+                val note = if (remaining != null) {
+                    stringResource(R.string.session_timer_left, formatTime(remaining))
+                } else {
+                    listOfNotNull(actual, bpm).joinToString(" · ").ifEmpty { null }
                 }
                 if (note != null) {
                     Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.primary)

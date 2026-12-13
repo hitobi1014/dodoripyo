@@ -69,7 +69,7 @@ fun SessionScreen(onCollapse: () -> Unit, onClose: () -> Unit, viewModel: Sessio
                 }
             } else {
                 val running = (session.clock.itemElapsedMs(uiState.now) / 1000).toInt()
-                CurrentItemCard(entry, entry.activeSeconds + running)
+                CurrentItemCard(entry, entry.activeSeconds + running, uiState.previous)
                 // 항목을 바꾸면 세트 목록의 상태를 새로 만든다.
                 key(entry.id) {
                     SetList(
@@ -84,7 +84,12 @@ fun SessionScreen(onCollapse: () -> Unit, onClose: () -> Unit, viewModel: Sessio
                     )
                 }
                 RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)
-                MetronomeSlot()
+                MiniMetronome(
+                    uiState.metronome,
+                    entry.isSongCategory,
+                    viewModel::onBpmStep,
+                    viewModel::onMetronomeToggle
+                )
             }
         }
         if (entry != null) {

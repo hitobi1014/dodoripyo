@@ -1,6 +1,13 @@
 package com.dodoripyo.app.domain.model
 
-data class SessionSet(val id: String, val target: Int, val actual: Int, val isDone: Boolean)
+data class SessionSet(
+    val id: String,
+    val target: Int,
+    val actual: Int,
+    val isDone: Boolean,
+    /** 메트로놈을 켜고 끝낸 세트의 BPM(Q22). */
+    val bpm: Int? = null
+)
 
 /** 세션에 담긴 항목. 목표와 휴식은 시작할 때 복사한 값이다. */
 data class SessionEntry(

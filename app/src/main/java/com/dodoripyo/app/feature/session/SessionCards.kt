@@ -21,12 +21,15 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.durationText
+import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
 
 @Composable
-internal fun CurrentItemCard(entry: SessionEntry, seconds: Int) {
+internal fun CurrentItemCard(entry: SessionEntry, seconds: Int, previous: PreviousRecord?) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
@@ -45,7 +48,7 @@ internal fun CurrentItemCard(entry: SessionEntry, seconds: Int) {
                 )
             }
             Text(text = entry.name, style = MaterialTheme.typography.headlineSmall)
-            listOfNotNull(entry.itemMemo, entry.memo).forEach {
+            listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo).forEach {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
@@ -54,6 +57,18 @@ internal fun CurrentItemCard(entry: SessionEntry, seconds: Int) {
             }
         }
     }
+}
+
+/** 예: "지난번: 5·3·2회 · 84 BPM · 메모". */
+@Composable
+private fun previousText(record: PreviousRecord, type: ItemType): String? {
+    val values = when {
+        record.values.isEmpty() -> null
+        type == ItemType.REPS -> stringResource(R.string.session_previous_reps, record.values.joinToString("·"))
+        else -> record.values.map { durationText(it) }.joinToString("·")
+    }
+    val parts = listOfNotNull(values, record.bpm?.let { stringResource(R.string.session_bpm, it) }, record.memo)
+    return if (parts.isEmpty()) null else stringResource(R.string.session_last_time, parts.joinToString(" · "))
 }
 
 @Composable
@@ -113,23 +128,5 @@ internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, on
                 contentColor = colors.surface
             )
         ) { Text(stringResource(R.string.session_skip_rest)) }
-    }
-}
-
-/** 미니 메트로놈 자리. M4-4에서 채운다. */
-@Composable
-internal fun MetronomeSlot() {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
-        ) {
-            Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = stringResource(R.string.session_metronome_soon),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }

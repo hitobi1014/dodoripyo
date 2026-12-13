@@ -201,7 +201,6 @@
     <string name="session_item_time">이 항목 %1$s</string>
     <string name="session_skip_rest">건너뛰기</string>
     <string name="session_metronome">미니 메트로놈</string>
-    <string name="session_metronome_soon">곧 여기에서 메트로놈을 쓸 수 있어요.</string>
     <string name="session_sets">세트</string>
     <string name="session_sets_done">%1$d / %2$d 완료</string>
     <string name="session_set_number">세트 %1$d</string>
@@ -226,4 +225,15 @@
     <string name="notification_channel_practice">연습</string>
     <string name="notification_rest_title">휴식</string>
     <string name="notification_session_paused">일시정지 · %1$s</string>
+    <string name="session_metronome_song">%1$d/%2$d · 곡 설정</string>
+    <string name="session_metronome_item">%1$d/%2$d · 이 항목 설정</string>
+    <string name="session_bpm_unit">BPM</string>
+    <string name="session_bpm">%1$d BPM</string>
+    <string name="session_bpm_label">BPM (비우면 기록 안 함)</string>
+    <string name="session_bpm_down">BPM 1 내리기</string>
+    <string name="session_bpm_up">BPM 1 올리기</string>
+    <string name="session_metronome_play">메트로놈 재생</string>
+    <string name="session_metronome_stop">메트로놈 정지</string>
+    <string name="session_last_time">지난번: %1$s</string>
+    <string name="session_previous_reps">%1$s회</string>
 </resources>
