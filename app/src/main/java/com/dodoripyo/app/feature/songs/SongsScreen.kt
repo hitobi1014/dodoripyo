@@ -1,19 +1,110 @@
 package com.dodoripyo.app.feature.songs
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoSpacing
+import kotlinx.coroutines.Dispatchers
 
 @Composable
-fun SongsScreen() {
-    Box(modifier = Modifier.fillMaxSize().padding(20.dp)) {
-        Text(text = stringResource(R.string.tab_songs), style = MaterialTheme.typography.headlineMedium)
+fun SongsScreen(onAddSong: () -> Unit, onEditSong: (String) -> Unit, viewModel: SongsViewModel = hiltViewModel()) {
+    // 입력값이 한 프레임 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+    val filter = uiState.filter
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = DodoSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.screen),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = stringResource(R.string.songs_title), style = MaterialTheme.typography.headlineMedium)
+                if (filter.segment == LibrarySegment.SONGS) {
+                    IconButton(onClick = viewModel::onSearchToggle) {
+                        Icon(painterResource(R.drawable.ic_search), stringResource(R.string.songs_search))
+                    }
+                }
+            }
+            LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
+
+            // 연습 항목과 루틴은 M3에서 만든다.
+            if (filter.segment != LibrarySegment.SONGS) return@Column
+
+            if (filter.isSearchOpen) {
+                OutlinedTextField(
+                    value = filter.query,
+                    onValueChange = viewModel::onQueryChange,
+                    placeholder = { Text(stringResource(R.string.songs_search_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            SongFilterBar(
+                filter = filter,
+                instruments = uiState.instruments,
+                onSortChange = viewModel::onSortChange,
+                onInstrumentChange = viewModel::onInstrumentFilterChange,
+                onShowArchivedToggle = viewModel::onShowArchivedToggle
+            )
+            if (!uiState.isLoading && uiState.songs.isEmpty()) {
+                Text(
+                    text = stringResource(emptyMessage(filter)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+                // 마지막 카드가 추가 버튼에 가리지 않게 한다.
+                contentPadding = PaddingValues(bottom = 96.dp)
+            ) {
+                items(uiState.songs, key = { it.id }) { song ->
+                    SongCard(song = song, onClick = { onEditSong(song.id) }, onPlay = viewModel::onPlaySong)
+                }
+            }
+        }
+        if (filter.segment == LibrarySegment.SONGS && !filter.showArchived) {
+            ExtendedFloatingActionButton(
+                onClick = onAddSong,
+                // 확장 버튼은 글자의 접근성 정보를 지우므로 아이콘에 이름을 준다.
+                icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.songs_add)) },
+                text = { Text(stringResource(R.string.songs_add)) },
+                containerColor = MaterialTheme.colorScheme.onSurface,
+                contentColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
+            )
+        }
     }
+}
+
+private fun emptyMessage(filter: SongFilter): Int = when {
+    filter.query.isNotBlank() || filter.instrumentId != null -> R.string.songs_empty_filtered
+    filter.showArchived -> R.string.songs_empty_archived
+    else -> R.string.songs_empty
 }

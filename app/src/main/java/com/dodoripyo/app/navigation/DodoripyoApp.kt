@@ -16,6 +16,7 @@ import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
 
@@ -27,6 +28,10 @@ fun DodoripyoApp() {
 
     Scaffold(
         bottomBar = {
+            // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
+            val isTopLevel = currentDestination == null ||
+                TopLevelDestination.entries.any { currentDestination.hasRoute(it.routeClass) }
+            if (!isTopLevel) return@Scaffold
             DodoBottomBar(
                 items = TopLevelDestination.entries.map { tab ->
                     DodoBottomBarItem(
@@ -52,7 +57,13 @@ fun DodoripyoApp() {
         ) {
             composable<LogRoute> { LogScreen() }
             composable<MetronomeRoute> { MetronomeScreen() }
-            composable<SongsRoute> { SongsScreen() }
+            composable<SongsRoute> {
+                SongsScreen(
+                    onAddSong = { navController.navigate(SongEditRoute()) },
+                    onEditSong = { navController.navigate(SongEditRoute(it)) }
+                )
+            }
+            composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }
     }

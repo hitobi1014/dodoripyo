@@ -24,4 +24,10 @@ interface SongDao {
 
     @Query("UPDATE song SET archived_at = :archivedAt, updated_at = :archivedAt WHERE id = :id")
     suspend fun archive(id: String, archivedAt: Long)
+
+    @Query("SELECT * FROM song WHERE archived_at IS NOT NULL ORDER BY title")
+    fun observeArchived(): Flow<List<SongEntity>>
+
+    @Query("UPDATE song SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
+    suspend fun unarchive(id: String, updatedAt: Long)
 }

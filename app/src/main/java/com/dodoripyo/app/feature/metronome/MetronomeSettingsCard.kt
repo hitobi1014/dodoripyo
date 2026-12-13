@@ -1,19 +1,14 @@
 package com.dodoripyo.app.feature.metronome
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -21,10 +16,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,7 +24,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoMenuRow
+import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 
@@ -62,7 +56,7 @@ internal fun MetronomeSettingsCard(
     onVolumeChange: (Float) -> Unit
 ) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        SettingRow(R.string.metronome_time_signature) {
+        DodoSettingRow(stringResource(R.string.metronome_time_signature)) {
             Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                 BEAT_OPTIONS.forEach { beats ->
                     BeatChip(beats, selected = settings.beatsPerBar == beats) { onBeatsPerBarChange(beats) }
@@ -70,16 +64,29 @@ internal fun MetronomeSettingsCard(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        MenuRow(R.string.metronome_subdivision, settings.subdivision, SUBDIVISION_LABELS, onSubdivisionChange)
+        DodoMenuRow(
+            label = stringResource(R.string.metronome_subdivision),
+            selected = settings.subdivision,
+            options = SUBDIVISION_LABELS.map { it.first to stringResource(it.second) },
+            onSelect = onSubdivisionChange
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        SettingRow(R.string.metronome_accent_first, Modifier.clickable(onClick = onAccentFirstToggle)) {
-            ValueText(if (settings.accentFirst) R.string.metronome_on else R.string.metronome_off)
+        DodoSettingRow(
+            label = stringResource(R.string.metronome_accent_first),
+            modifier = Modifier.clickable(onClick = onAccentFirstToggle)
+        ) {
+            DodoValueText(stringResource(if (settings.accentFirst) R.string.metronome_on else R.string.metronome_off))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         // 화면에 없는 소리(카우벨)가 저장돼 있으면 첫 항목으로 보여 준다.
-        MenuRow(R.string.metronome_sound, settings.sound, SOUND_LABELS, onSoundChange)
+        DodoMenuRow(
+            label = stringResource(R.string.metronome_sound),
+            selected = settings.sound,
+            options = SOUND_LABELS.map { it.first to stringResource(it.second) },
+            onSelect = onSoundChange
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        SettingRow(R.string.metronome_volume) {
+        DodoSettingRow(stringResource(R.string.metronome_volume)) {
             val description = stringResource(R.string.metronome_volume)
             Slider(
                 value = settings.volume,
@@ -89,55 +96,6 @@ internal fun MetronomeSettingsCard(
             )
         }
     }
-}
-
-@Composable
-private fun SettingRow(
-    @StringRes labelRes: Int,
-    modifier: Modifier = Modifier,
-    value: @Composable RowScope.() -> Unit
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = DodoSpacing.card),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
-        value()
-    }
-}
-
-@Composable
-private fun <T> MenuRow(@StringRes labelRes: Int, selected: T, options: List<Pair<T, Int>>, onSelect: (T) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        SettingRow(labelRes, Modifier.clickable { expanded = true }) {
-            ValueText(options.firstOrNull { it.first == selected }?.second ?: options.first().second)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (option, optionLabel) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(optionLabel)) },
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ValueText(@StringRes textRes: Int) {
-    Text(
-        text = stringResource(textRes),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }
 
 @Composable
