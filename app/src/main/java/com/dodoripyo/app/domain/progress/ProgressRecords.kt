@@ -1,6 +1,7 @@
 package com.dodoripyo.app.domain.progress
 
 import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.PracticeRecord
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,6 +22,14 @@ data class ItemRecord(
     /** 완료한 세트의 실제 값 합. 횟수형은 회수, 시간형은 초다. */
     val completedReps: Int,
     val xpPerRep: Int
+)
+
+fun PracticeRecord.toSessionRecord() = SessionRecord(
+    instrumentId = instrumentId,
+    startedAt = startedAt,
+    activeSeconds = activeSeconds,
+    routineCompleted = routineCompleted,
+    items = items.map { ItemRecord(it.type, it.activeSeconds, it.completedReps, it.xpPerRep) }
 )
 
 /** 날짜별 연습 초. 자정을 넘긴 세션은 시작한 날에 모두 넣는다. */

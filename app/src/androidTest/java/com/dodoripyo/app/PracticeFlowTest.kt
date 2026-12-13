@@ -54,7 +54,6 @@ class PracticeFlowTest {
         runBlocking { prepare() }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            text("플루트").performClick()
             text(string(R.string.log_start_routine)).performClick()
             text("아침 기본기").performClick()
             text("00:00:00")
@@ -81,8 +80,10 @@ class PracticeFlowTest {
             clock.advanceSeconds(120)
             text(string(R.string.summary_save)).performClick()
 
+            // 저장하고 돌아오면 레벨 카드가 바로 바뀐다.
+            text(string(R.string.home_xp, 15, 40))
             text(string(R.string.log_recent))
-            text(string(R.string.log_recent_line, "3월 2일", "플루트", 15))
+            text(string(R.string.log_recent_line, string(R.string.log_today), "플루트", 15))
         }
 
         runBlocking {

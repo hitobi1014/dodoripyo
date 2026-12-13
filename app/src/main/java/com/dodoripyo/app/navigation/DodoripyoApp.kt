@@ -22,7 +22,8 @@ import com.dodoripyo.app.feature.library.ItemEditScreen
 import com.dodoripyo.app.feature.library.ItemsContent
 import com.dodoripyo.app.feature.library.RoutineEditScreen
 import com.dodoripyo.app.feature.library.RoutinesContent
-import com.dodoripyo.app.feature.log.LogScreen
+import com.dodoripyo.app.feature.log.HistoryScreen
+import com.dodoripyo.app.feature.log.HomeScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
@@ -80,12 +81,14 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             modifier = Modifier.padding(innerPadding)
         ) {
             composable<LogRoute> {
-                LogScreen(
+                HomeScreen(
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
-                    onOpenSession = openSession
+                    onOpenSession = openSession,
+                    onOpenHistory = { navController.navigate(HistoryRoute(it?.toString())) }
                 )
             }
+            composable<HistoryRoute> { HistoryScreen(onBack = { navController.popBackStack() }) }
             composable<SessionRoute> {
                 SessionScreen(
                     // 접으면 어디서 시작했든 기록 탭으로 간다.

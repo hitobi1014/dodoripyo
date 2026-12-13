@@ -38,6 +38,10 @@ data class RoutineEditRoute(val routineId: String? = null)
 @Serializable
 data object SessionRoute
 
+/** [date](yyyy-MM-dd)가 없으면 전체 기록. */
+@Serializable
+data class HistoryRoute(val date: String? = null)
+
 /** [resumeOnContinue]면 계속 연습할 때 일시정지를 푼다. */
 @Serializable
 data class SummaryRoute(val resumeOnContinue: Boolean)

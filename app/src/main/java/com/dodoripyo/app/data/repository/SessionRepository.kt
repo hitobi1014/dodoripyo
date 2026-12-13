@@ -18,7 +18,6 @@ import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.MetronomeSource
 import com.dodoripyo.app.domain.model.PreviousRecord
-import com.dodoripyo.app.domain.model.RecentSession
 import com.dodoripyo.app.domain.model.RoutineEntry
 import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.model.SavedMetronome
@@ -305,27 +304,6 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         if (bpm == null || beats == null || subdivision == null) return null
         return SavedMetronome(bpm, beats, subdivision, sound?.let { ClickSound.valueOf(it.name) })
     }
-
-    /** 가장 최근에 끝낸 연습. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeRecent(): Flow<RecentSession?> = database.practiceSessionDao().observeLatestDone()
-        .flatMapLatest { session ->
-            if (session == null) return@flatMapLatest flowOf(null)
-            combine(
-                database.sessionItemDao().observeBySession(session.id),
-                database.setLogDao().observeBySession(session.id),
-                database.practiceItemDao().observeAll()
-            ) { rows, sets, items ->
-                val done = sets.filter { it.doneAt != null }.map { it.sessionItemId }.toSet()
-                val names = items.associate { it.id to it.name }
-                RecentSession(
-                    startedAt = session.startedAt,
-                    instrumentId = session.instrumentId,
-                    activeSeconds = session.activeSeconds,
-                    itemNames = rows.filter { it.id in done || it.activeSeconds > 0 }.mapNotNull { names[it.itemId] }
-                )
-            }
-        }
 
     suspend fun setSessionMemo(memo: String, now: Long = time.millis()) = database.withTransaction {
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction

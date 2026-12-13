@@ -21,6 +21,14 @@ interface SetLogDao {
     @Query("DELETE FROM set_log WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    /** 끝난 세션의 완료 세트. */
+    @Query(
+        "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
+            "JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE practice_session.status = 'DONE' AND set_log.done_at IS NOT NULL"
+    )
+    fun observeDone(): Flow<List<SetLogEntity>>
+
     @Query("SELECT * FROM set_log WHERE session_item_id = :sessionItemId AND done_at IS NOT NULL ORDER BY set_index")
     suspend fun getDone(sessionItemId: String): List<SetLogEntity>
 

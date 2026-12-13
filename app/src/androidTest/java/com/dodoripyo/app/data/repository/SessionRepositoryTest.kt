@@ -213,17 +213,20 @@ class SessionRepositoryTest : DaoTest() {
     }
 
     @Test
-    fun finishKeepsMemoAndShowsAsTheRecentSession() = runTest {
-        assertNull(repository.observeRecent().first())
+    fun finishKeepsMemoAndAppearsInTheHistory() = runTest {
+        val history = HistoryRepository(db)
+        assertTrue(history.observeRecords().first().isEmpty())
         val id = repository.start("instrument", "routine", now = 1_000)
         repository.setDone(active().entries[0].sets[0].id, true, now = 2_000)
 
         repository.finish(now = 61_000, memo = " good ")
 
         assertEquals("good", session(id).memo)
-        val recent = requireNotNull(repository.observeRecent().first())
-        assertEquals(60, recent.activeSeconds)
-        assertEquals(1, recent.itemNames.size)
+        val record = history.observeRecords().first().single()
+        assertEquals(60, record.activeSeconds)
+        assertEquals(listOf(1, 0), record.items.map { it.doneSetCount })
+        assertEquals(listOf(3, 0), record.items.map { it.completedReps })
+        assertEquals(1, record.items.count { it.isPracticed })
     }
 
     @Test
