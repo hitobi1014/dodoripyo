@@ -1,10 +1,11 @@
 package com.dodoripyo.app.feature.metronome
 
-import com.dodoripyo.app.core.audio.MetronomeEngine
+import com.dodoripyo.app.domain.model.MetronomeSettings
 
 data class MetronomeUiState(
-    val bpm: Int = MetronomeEngine.DEFAULT_BPM,
+    val settings: MetronomeSettings = MetronomeSettings(),
     val isPlaying: Boolean = false,
-    val minBpm: Int = MetronomeEngine.MIN_BPM,
-    val maxBpm: Int = MetronomeEngine.MAX_BPM
-)
+    val currentBeat: Int? = null
+) {
+    val tempoMarking: TempoMarking get() = TempoMarking.of(settings.bpm)
+}

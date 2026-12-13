@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.ThemeMode
 import java.io.IOException
@@ -29,6 +30,20 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     }
 
     val settings: Flow<AppSettings> = preferences.map { it.toSettings() }.distinctUntilChanged()
+
+    /** 메트로놈의 마지막 설정. 소리와 음량은 default_sound, volume 키를 함께 쓴다. */
+    val metronome: Flow<MetronomeSettings> = preferences.map { it.toMetronome() }.distinctUntilChanged()
+
+    suspend fun saveMetronome(metronome: MetronomeSettings) {
+        dataStore.edit {
+            it[METRONOME_BPM] = metronome.bpm
+            it[METRONOME_BEATS] = metronome.beatsPerBar
+            it[METRONOME_SUBDIVISION] = metronome.subdivision
+            it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[DEFAULT_SOUND] = metronome.sound.name
+            it[VOLUME] = metronome.volume
+        }
+    }
 
     suspend fun setDefaultInstrumentId(id: String?) {
         dataStore.edit { if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id }
@@ -70,6 +85,19 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         )
     }
 
+    private fun Preferences.toMetronome(): MetronomeSettings {
+        val defaults = MetronomeSettings()
+        val app = toSettings()
+        return MetronomeSettings(
+            bpm = this[METRONOME_BPM] ?: defaults.bpm,
+            beatsPerBar = this[METRONOME_BEATS] ?: defaults.beatsPerBar,
+            subdivision = this[METRONOME_SUBDIVISION] ?: defaults.subdivision,
+            accentFirst = this[METRONOME_ACCENT_FIRST] ?: defaults.accentFirst,
+            sound = app.defaultSound,
+            volume = app.volume
+        ).coerced()
+    }
+
     // 알 수 없는 값(이전 버전, 손상)은 기본값으로 읽는다.
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
@@ -83,6 +111,10 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val THEME = stringPreferencesKey("theme")
         val STREAK_MIN_MINUTES = intPreferencesKey("streak_min_minutes")
         val LAST_TAB = stringPreferencesKey("last_tab")
+        val METRONOME_BPM = intPreferencesKey("metronome_bpm")
+        val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
+        val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")
+        val METRONOME_ACCENT_FIRST = booleanPreferencesKey("metronome_accent_first")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")
     }
 }

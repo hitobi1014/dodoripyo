@@ -1,0 +1,41 @@
+package com.dodoripyo.app.core.audio
+
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * 오디오 스레드(쓰기 하나)가 "몇 번째 프레임에서 몇 번째 박이 시작하는지"를 남기고,
+ * 화면 동기화 스레드(읽기 하나)가 실제 재생 위치로 지금 들리는 박을 찾는다. 락도 할당도 없다.
+ */
+class BeatEventQueue(private val capacity: Int = 64) {
+    private val frames = LongArray(capacity)
+    private val beats = IntArray(capacity)
+    private val written = AtomicLong()
+
+    // 읽기 스레드 전용
+    private var read = 0L
+    private var audibleBeat = NONE
+
+    fun offer(frame: Long, beat: Int) {
+        val index = written.get()
+        val slot = (index % capacity).toInt()
+        frames[slot] = frame
+        beats[slot] = beat
+        written.set(index + 1)
+    }
+
+    /** [playedFrames]까지 재생됐을 때 들리고 있는 박. 아직 없으면 [NONE]. */
+    fun beatAt(playedFrames: Long): Int {
+        val end = written.get()
+        // 너무 밀렸으면 덮어쓴 칸은 건너뛴다.
+        if (end - read > capacity) read = end - capacity
+        while (read < end && frames[(read % capacity).toInt()] <= playedFrames) {
+            audibleBeat = beats[(read % capacity).toInt()]
+            read++
+        }
+        return audibleBeat
+    }
+
+    companion object {
+        const val NONE = -1
+    }
+}

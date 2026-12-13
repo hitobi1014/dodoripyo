@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.ThemeMode
 import java.io.File
@@ -108,5 +109,32 @@ class SettingsRepositoryTest {
         assertFalse(repository.isDefaultDataInitialized())
         repository.markDefaultDataInitialized()
         assertTrue(repository.isDefaultDataInitialized())
+    }
+
+    @Test
+    fun `메트로놈의 마지막 설정을 다시 읽는다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+        assertEquals(MetronomeSettings(), repository.metronome.first())
+
+        val last = MetronomeSettings(
+            bpm = 77,
+            beatsPerBar = 6,
+            subdivision = 3,
+            accentFirst = false,
+            sound = ClickSound.WOOD,
+            volume = 0.3f
+        )
+        repository.saveMetronome(last)
+
+        assertEquals(last, repository.metronome.first())
+    }
+
+    @Test
+    fun `범위를 벗어난 메트로놈 저장값은 범위 안으로 읽는다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+        repository.saveMetronome(MetronomeSettings(bpm = 999, subdivision = 0))
+
+        assertEquals(300, repository.metronome.first().bpm)
+        assertEquals(1, repository.metronome.first().subdivision)
     }
 }
