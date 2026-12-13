@@ -72,7 +72,7 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
     ) {
         MetronomeHeader(uiState.selectedSong?.title, onLoadSong = viewModel::onLoadSong)
         BeatIndicator(uiState)
-        BpmDisplay(uiState)
+        BpmDisplay(uiState, viewModel::onBpmChange)
         BpmControls(uiState.settings.bpm, viewModel::onBpmChange, viewModel::onBpmStep)
         TransportControls(uiState.isPlaying, viewModel::onTapTempo, onTogglePlay, viewModel::onSaveToSong)
         MetronomeSettingsCard(

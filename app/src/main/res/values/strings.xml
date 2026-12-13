@@ -7,6 +7,11 @@
     <string name="metronome_bpm_unit">BPM</string>
     <string name="metronome_play">재생</string>
     <string name="metronome_stop">정지</string>
+    <string name="metronome_minus_1">−1</string>
+    <string name="metronome_plus_1">+1</string>
+    <string name="metronome_bpm_input_title">BPM 직접 입력</string>
+    <string name="metronome_bpm_input_range">%1$d~%2$d</string>
+    <string name="confirm">확인</string>
     <string name="metronome_minus_5">−5</string>
     <string name="metronome_plus_5">+5</string>
     <string name="notification_channel_metronome">메트로놈</string>

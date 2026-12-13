@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.metronome
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -106,8 +111,25 @@ private fun BeatCell(uiState: MetronomeUiState, beat: Int, modifier: Modifier) {
 }
 
 @Composable
-internal fun BpmDisplay(uiState: MetronomeUiState) {
-    Text(text = uiState.settings.bpm.toString(), style = MaterialTheme.typography.displayLarge)
+internal fun BpmDisplay(uiState: MetronomeUiState, onBpmChange: (Int) -> Unit) {
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    if (isEditing) {
+        BpmInputDialog(
+            bpm = uiState.settings.bpm,
+            onConfirm = {
+                onBpmChange(it)
+                isEditing = false
+            },
+            onDismiss = { isEditing = false }
+        )
+    }
+    Text(
+        text = uiState.settings.bpm.toString(),
+        style = MaterialTheme.typography.displayLarge,
+        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
+            isEditing = true
+        }
+    )
     val isDotted = uiState.settings.clickBpm != uiState.settings.bpm
     Text(
         text = stringResource(
@@ -123,10 +145,11 @@ internal fun BpmDisplay(uiState: MetronomeUiState) {
 internal fun BpmControls(bpm: Int, onBpmChange: (Int) -> Unit, onBpmStep: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CircleButton(size = 48.dp, onClick = { onBpmStep(-5) }) { Text(stringResource(R.string.metronome_minus_5)) }
+        CircleButton(size = 44.dp, onClick = { onBpmStep(-5) }) { Text(stringResource(R.string.metronome_minus_5)) }
+        CircleButton(size = 44.dp, onClick = { onBpmStep(-1) }) { Text(stringResource(R.string.metronome_minus_1)) }
         val description = stringResource(R.string.metronome_bpm_unit)
         Slider(
             value = bpm.toFloat(),
@@ -135,7 +158,8 @@ internal fun BpmControls(bpm: Int, onBpmChange: (Int) -> Unit, onBpmStep: (Int) 
             colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.weight(1f).semantics { contentDescription = description }
         )
-        CircleButton(size = 48.dp, onClick = { onBpmStep(5) }) { Text(stringResource(R.string.metronome_plus_5)) }
+        CircleButton(size = 44.dp, onClick = { onBpmStep(1) }) { Text(stringResource(R.string.metronome_plus_1)) }
+        CircleButton(size = 44.dp, onClick = { onBpmStep(5) }) { Text(stringResource(R.string.metronome_plus_5)) }
     }
 }
 
