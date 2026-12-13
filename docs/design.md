@@ -111,7 +111,7 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, memo, rest\_seconds | session 삭제 시 함께 삭제 |
 | set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
-| active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 두 칸은 v3에서 추가 |
+| active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
 **DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, theme, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다.
 

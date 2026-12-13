@@ -11,8 +11,16 @@ data class SessionEntry(
     val restSeconds: Int,
     /** 지나간 차례에 쌓인 시간. 지금 차례의 시간은 [SessionClock]으로 더한다. */
     val activeSeconds: Int,
-    val sets: List<SessionSet>
-)
+    val sets: List<SessionSet>,
+    val categoryName: String = "",
+    val isSongCategory: Boolean = false,
+    /** 항목에 적어 둔 메모. */
+    val itemMemo: String? = null,
+    /** 이번 세션에서 적은 메모. */
+    val memo: String? = null
+) {
+    val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
+}
 
 data class ActiveSession(
     val id: String,

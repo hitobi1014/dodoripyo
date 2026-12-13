@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
+import com.dodoripyo.app.core.designsystem.ReorderableColumn
 import com.dodoripyo.app.domain.model.ItemCategory
 
 /** 손잡이를 끌어 순서를 바꾸는 카테고리 목록. 손을 떼면 [onReorder]로 새 순서를 알린다. */

@@ -126,4 +126,50 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(90, session(id).activeSeconds)
         assertTrue(PracticeItemRepository(db, CategoryRepository(db)).isTypeLocked("item"))
     }
+
+    @Test
+    fun setsCanBeAddedRemovedAndActualSurvivesCheck() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val entry = active().entries[0]
+
+        repository.addSet(entry.id, now = 1)
+        repository.setActual(entry.sets[0].id, 7, now = 2)
+        repository.setDone(entry.sets[0].id, true, now = 3)
+        repository.removeSet(entry.sets[1].id, now = 4)
+
+        val sets = active().entries[0].sets
+        assertEquals(listOf(3, 3), sets.map { it.target })
+        assertEquals(listOf(7, 3), sets.map { it.actual })
+        assertEquals(listOf(true, false), sets.map { it.isDone })
+    }
+
+    @Test
+    fun expiredSetTimerIsCheckedAtItsEndAfterRestart() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val set = active().entries[0].sets[0]
+        repository.startSetTimer(set.id, now = 1_000)
+
+        repository.completeSetTimer(now = 2_000)
+        assertEquals(false, active().entries[0].sets[0].isDone)
+
+        // 목표 3초가 지난 뒤 앱을 다시 켠 상황.
+        SessionRepository(db).completeSetTimer(now = 600_000)
+
+        assertTrue(active().entries[0].sets[0].isDone)
+        assertNull(active().clock.setTimerSetId)
+        assertEquals(34_000L, active().clock.restEndsAt)
+    }
+
+    @Test
+    fun reorderKeepsCurrentItemAndMemoIsSaved() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val ids = active().entries.map { it.id }
+
+        repository.setMemo(ids[0], " slow ", now = 1)
+        repository.reorder(ids.reversed(), now = 2)
+
+        assertEquals(ids.reversed(), active().entries.map { it.id })
+        assertEquals(1, active().clock.currentIndex)
+        assertEquals("slow", active().entries[1].memo)
+    }
 }

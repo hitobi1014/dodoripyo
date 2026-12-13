@@ -10,11 +10,12 @@ import com.dodoripyo.app.domain.model.PracticeItem
 @Composable
 fun itemSummary(item: PracticeItem): String = when (item.type) {
     ItemType.REPS -> stringResource(R.string.item_summary_reps, item.targets.joinToString("·"))
-    ItemType.TIME -> stringResource(R.string.item_summary_time, item.targets.map { duration(it) }.joinToString("·"))
+    ItemType.TIME -> stringResource(R.string.item_summary_time, item.targets.map { durationText(it) }.joinToString("·"))
 }
 
+/** 예: "10분", "1분 30초". */
 @Composable
-private fun duration(seconds: Int): String {
+fun durationText(seconds: Int): String {
     val minutes = seconds / 60
     val rest = seconds % 60
     return when {

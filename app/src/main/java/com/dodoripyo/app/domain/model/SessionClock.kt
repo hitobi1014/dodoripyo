@@ -12,7 +12,9 @@ data class SessionClock(
     val currentIndex: Int = 0,
     val pausedAt: Long? = null,
     val pausedTotalMs: Long = 0,
-    val restEndsAt: Long? = null
+    val restEndsAt: Long? = null,
+    val setTimerSetId: String? = null,
+    val setTimerEndsAt: Long? = null
 ) {
     /** 일시정지 중에는 시간이 멈춘 시각에 머문다. */
     private fun effective(now: Long): Long = pausedAt ?: now
@@ -41,7 +43,8 @@ data class SessionClock(
             pausedAt = null,
             pausedTotalMs = pausedTotalMs + paused,
             itemStartedAt = itemStartedAt + paused,
-            restEndsAt = restEndsAt?.plus(paused)
+            restEndsAt = restEndsAt?.plus(paused),
+            setTimerEndsAt = setTimerEndsAt?.plus(paused)
         )
     }
 
@@ -52,15 +55,26 @@ data class SessionClock(
 
     /**
      * [index] 항목으로 넘어간다. 두 번째 값은 지금 항목에 더할 초이며,
-     * 1초가 안 되는 나머지는 다음 항목으로 넘겨 합이 줄지 않게 한다. 휴식은 끝낸다.
+     * 1초가 안 되는 나머지는 다음 항목으로 넘겨 합이 줄지 않게 한다. 휴식과 세트 타이머는 끝낸다.
      */
     fun moveTo(index: Int, now: Long): Pair<SessionClock, Int> {
         if (index == currentIndex) return this to 0
         val spent = itemElapsedMs(now)
-        val next = copy(currentIndex = index, itemStartedAt = effective(now) - spent % 1000, restEndsAt = null)
+        val next = cancelSetTimer()
+            .copy(currentIndex = index, itemStartedAt = effective(now) - spent % 1000, restEndsAt = null)
         return next to (spent / 1000).toInt()
     }
 
     /** 첫 항목이 생겼을 때처럼 지금부터 항목 시간을 잰다. */
     fun restartItem(now: Long): SessionClock = copy(itemStartedAt = effective(now))
+
+    /** 시간형 세트의 타이머를 켠다. 쉬고 있었으면 휴식을 끝낸다. */
+    fun startSetTimer(setId: String, now: Long, seconds: Int): SessionClock =
+        copy(setTimerSetId = setId, setTimerEndsAt = effective(now) + seconds * 1000L, restEndsAt = null)
+
+    fun cancelSetTimer(): SessionClock = copy(setTimerSetId = null, setTimerEndsAt = null)
+
+    fun setTimerRemainingMs(now: Long): Long = setTimerEndsAt?.let { (it - effective(now)).coerceAtLeast(0) } ?: 0
+
+    fun isSetTimerDone(now: Long): Boolean = setTimerEndsAt != null && effective(now) >= setTimerEndsAt
 }

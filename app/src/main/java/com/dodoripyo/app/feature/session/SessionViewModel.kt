@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.domain.model.PracticeItem
@@ -20,42 +21,53 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private data class Dialogs(val isPickerOpen: Boolean = false, val isConfirmingFinish: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SessionViewModel @Inject constructor(
     private val repository: SessionRepository,
-    itemRepository: PracticeItemRepository
+    itemRepository: PracticeItemRepository,
+    instrumentRepository: InstrumentRepository
 ) : ViewModel() {
-    private val dialogs = MutableStateFlow(Dialogs())
+    private val dialog = MutableStateFlow<SessionDialog?>(null)
     private var wasPaused = false
 
     // 다시 그릴 때만 쓰며 시간을 더하지 않는다.
     private val ticker = flow {
         while (true) {
             emit(System.currentTimeMillis())
-            delay(500)
+            delay(250)
         }
     }
 
-    private val pickerGroups = repository.observeActive()
+    private val instrumentId = repository.observeActive()
         .map { it?.instrumentId }
         .filterNotNull()
         .distinctUntilChanged()
-        .flatMapLatest { itemRepository.observePickerGroups(it) }
+
+    private val pickerGroups = instrumentId.flatMapLatest { itemRepository.observePickerGroups(it) }
+
+    private val instrumentName = combine(
+        instrumentId,
+        instrumentRepository.observeInstruments(),
+        instrumentRepository.observeArchivedInstruments()
+    ) { id, active, archived -> (active + archived).firstOrNull { it.id == id }?.name.orEmpty() }
 
     val uiState: StateFlow<SessionUiState> = combine(
         repository.observeActive(),
         ticker,
-        combine(pickerGroups, dialogs) { groups, open -> groups to open }
-    ) { session, now, (groups, open) ->
-        SessionUiState(session, now, groups, open.isPickerOpen, open.isConfirmingFinish)
+        instrumentName,
+        pickerGroups,
+        dialog
+    ) { session, now, instrument, groups, open ->
+        SessionUiState(session, now, instrument, groups, open)
+    }.onEach { state ->
+        // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
+        if (state.session?.clock?.isSetTimerDone(state.now) == true) repository.completeSetTimer()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SessionUiState())
 
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
@@ -73,33 +85,65 @@ class SessionViewModel @Inject constructor(
         if (uiState.value.session?.clock?.pausedAt == null) repository.pause() else repository.resume()
     }
 
-    fun onEndRest() = edit { repository.endRest() }
+    fun onSkipRest() = edit { repository.endRest() }
 
-    fun onSelectEntry(index: Int) = edit { repository.moveTo(index) }
+    fun onSelectEntry(index: Int) {
+        dialog.value = null
+        edit { repository.moveTo(index) }
+    }
 
     fun onSetDone(setId: String, isDone: Boolean) = edit { repository.setDone(setId, isDone) }
 
-    fun onPickerOpenChange(isOpen: Boolean) = dialogs.update { it.copy(isPickerOpen = isOpen) }
+    fun onStartSetTimer(setId: String) = edit { repository.startSetTimer(setId) }
+
+    fun onCancelSetTimer() = edit { repository.cancelSetTimer() }
+
+    fun onAddSet(entryId: String) = edit { repository.addSet(entryId) }
+
+    fun onRemoveSet(setId: String) {
+        dialog.value = null
+        edit { repository.removeSet(setId) }
+    }
+
+    fun onActualChange(setId: String, actual: Int) {
+        dialog.value = null
+        edit { repository.setActual(setId, actual) }
+    }
+
+    fun onMemoSave(entryId: String, memo: String) {
+        dialog.value = null
+        edit { repository.setMemo(entryId, memo) }
+    }
+
+    fun onReorder(entryIds: List<String>) = edit { repository.reorder(entryIds) }
 
     fun onPick(item: PracticeItem) {
-        onPickerOpenChange(false)
+        dialog.value = null
         edit { repository.addItem(item.id) }
+    }
+
+    fun onOpen(target: SessionDialog) {
+        dialog.value = target
+    }
+
+    fun onDismiss() {
+        dialog.value = null
     }
 
     /** 요약을 보는 동안은 시간을 멈춘다. */
     fun onFinishRequest() {
         wasPaused = uiState.value.session?.clock?.pausedAt != null
-        dialogs.update { it.copy(isConfirmingFinish = true) }
+        dialog.value = SessionDialog.Finish
         edit { repository.pause() }
     }
 
     fun onFinishCancel() {
-        dialogs.update { it.copy(isConfirmingFinish = false) }
+        dialog.value = null
         if (!wasPaused) edit { repository.resume() }
     }
 
     fun onFinishConfirm() {
-        dialogs.update { it.copy(isConfirmingFinish = false) }
+        dialog.value = null
         edit { repository.finish() }
     }
 

@@ -19,4 +19,5 @@ object DodoSpacing {
 object DodoRadius {
     val button = 16.dp
     val card = 20.dp
+    val chip = 10.dp
 }

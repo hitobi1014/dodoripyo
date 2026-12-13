@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.library
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,16 +25,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.DodoSpacing
 
-internal val REORDER_ROW_HEIGHT = 64.dp
+val REORDER_ROW_HEIGHT = 64.dp
 
 /**
  * 손잡이를 끌어 순서를 바꾸는 목록. 행의 높이는 [REORDER_ROW_HEIGHT]여야 한다.
  * 손을 떼면 [onReorder]로 새 순서의 키를 알린다. [row]는 받은 손잡이를 행 앞에 그린다.
  */
 @Composable
-internal fun <T> ReorderableColumn(
+fun <T> ReorderableColumn(
     items: List<T>,
     keyOf: (T) -> String,
     handleDescription: @Composable (T) -> String,

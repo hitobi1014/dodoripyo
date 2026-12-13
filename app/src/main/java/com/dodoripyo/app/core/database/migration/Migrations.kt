@@ -18,3 +18,11 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("ALTER TABLE active_session_state ADD COLUMN item_started_at INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** 시간형 세트 타이머가 앱을 다시 켜도 이어지게 한다. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE active_session_state ADD COLUMN set_timer_set_id TEXT")
+        db.execSQL("ALTER TABLE active_session_state ADD COLUMN set_timer_ends_at INTEGER")
+    }
+}

@@ -1,7 +1,9 @@
 package com.dodoripyo.app.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionClockTest {
@@ -85,5 +87,25 @@ class SessionClockTest {
     fun `시계가 뒤로 가도 음수가 되지 않는다`() {
         assertEquals(0, start.elapsedMs(0))
         assertEquals(0, start.itemElapsedMs(0))
+    }
+
+    @Test
+    fun `세트 타이머는 일시정지한 만큼 늦게 끝난다`() {
+        val running = start.startRest(1_000, 60).startSetTimer("set", 2_000, 10)
+        assertNull(running.restEndsAt)
+        assertFalse(running.isSetTimerDone(11_999))
+        assertTrue(running.isSetTimerDone(12_000))
+
+        val paused = running.pause(5_000)
+        assertFalse(paused.isSetTimerDone(100_000))
+        assertEquals(7_000, paused.resume(25_000).setTimerRemainingMs(25_000))
+    }
+
+    @Test
+    fun `항목을 옮기면 세트 타이머를 끈다`() {
+        val (next, _) = start.startSetTimer("set", 2_000, 10).moveTo(1, 3_000)
+
+        assertNull(next.setTimerSetId)
+        assertNull(next.setTimerEndsAt)
     }
 }

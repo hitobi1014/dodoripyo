@@ -77,7 +77,13 @@ fun DodoripyoApp(launchViewModel: LaunchViewModel = hiltViewModel()) {
                     onOpenSession = openSession
                 )
             }
-            composable<SessionRoute> { SessionScreen(onClose = { navController.popBackStack() }) }
+            composable<SessionRoute> {
+                SessionScreen(
+                    // 접으면 어디서 시작했든 기록 탭으로 간다.
+                    onCollapse = { navController.popBackStack(LogRoute, inclusive = false) },
+                    onClose = { navController.popBackStack(LogRoute, inclusive = false) }
+                )
+            }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
