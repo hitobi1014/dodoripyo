@@ -1,0 +1,30 @@
+package com.dodoripyo.app.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import com.dodoripyo.app.core.database.entity.SetLogEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SetLogDao {
+    @Insert
+    suspend fun insert(setLog: SetLogEntity)
+
+    @Update
+    suspend fun update(setLog: SetLogEntity)
+
+    @Query("SELECT * FROM set_log WHERE session_item_id = :sessionItemId ORDER BY set_index")
+    fun observeBySessionItem(sessionItemId: String): Flow<List<SetLogEntity>>
+
+    @Query("DELETE FROM set_log WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    /** 세션을 끝낼 때 미완료 세트를 지운다(Q20). */
+    @Query(
+        "DELETE FROM set_log WHERE done_at IS NULL AND session_item_id IN " +
+            "(SELECT id FROM session_item WHERE session_id = :sessionId)"
+    )
+    suspend fun deleteUncompletedBySession(sessionId: String)
+}

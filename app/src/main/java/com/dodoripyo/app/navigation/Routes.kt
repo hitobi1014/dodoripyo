@@ -13,3 +13,7 @@ data object SongsRoute
 
 @Serializable
 data object TunerRoute
+
+/** [songId]가 없으면 새 곡 추가. [fromMetronome]이면 지금 메트로놈 설정으로 채운다. */
+@Serializable
+data class SongEditRoute(val songId: String? = null, val fromMetronome: Boolean = false)
