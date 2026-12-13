@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
 import com.dodoripyo.app.feature.instruments.InstrumentsScreen
+import com.dodoripyo.app.feature.library.CategoriesScreen
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
@@ -75,10 +76,12 @@ fun DodoripyoApp() {
                 SongsScreen(
                     onAddSong = { navController.navigate(SongEditRoute()) },
                     onEditSong = { navController.navigate(SongEditRoute(it)) },
-                    onOpenMetronome = { openTab(MetronomeRoute) }
+                    onOpenMetronome = { openTab(MetronomeRoute) },
+                    onManageCategories = { navController.navigate(CategoriesRoute) }
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
+            composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }
     }

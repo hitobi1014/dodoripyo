@@ -13,6 +13,7 @@ import com.dodoripyo.app.core.database.dao.RoutineItemDao
 import com.dodoripyo.app.core.database.dao.SessionItemDao
 import com.dodoripyo.app.core.database.dao.SetLogDao
 import com.dodoripyo.app.core.database.dao.SongDao
+import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,7 +30,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideInstrumentDao(database: AppDatabase): InstrumentDao = database.instrumentDao()

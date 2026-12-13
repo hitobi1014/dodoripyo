@@ -23,3 +23,6 @@ data object SettingsRoute
 
 @Serializable
 data object InstrumentsRoute
+
+@Serializable
+data object CategoriesRoute

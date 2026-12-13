@@ -14,6 +14,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ fun SongsScreen(
     onAddSong: () -> Unit,
     onEditSong: (String) -> Unit,
     onOpenMetronome: () -> Unit,
+    onManageCategories: () -> Unit,
     viewModel: SongsViewModel = hiltViewModel()
 ) {
     // 입력값이 한 프레임 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
@@ -65,7 +67,12 @@ fun SongsScreen(
             }
             LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
 
-            // 연습 항목과 루틴은 M3에서 만든다.
+            // 연습 항목 목록과 루틴은 다음 티켓에서 만든다.
+            if (filter.segment == LibrarySegment.ITEMS) {
+                OutlinedButton(onClick = onManageCategories, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.songs_manage_categories))
+                }
+            }
             if (filter.segment != LibrarySegment.SONGS) return@Column
 
             if (filter.isSearchOpen) {

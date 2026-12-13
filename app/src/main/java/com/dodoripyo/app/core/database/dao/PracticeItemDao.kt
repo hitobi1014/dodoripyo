@@ -33,4 +33,18 @@ interface PracticeItemDao {
 
     @Query("UPDATE practice_item SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
     suspend fun unarchive(id: String, updatedAt: Long)
+
+    /** 아직 보관하지 않은 항목만 보관한다. */
+    @Query(
+        "UPDATE practice_item SET archived_at = :archivedAt, updated_at = :archivedAt " +
+            "WHERE category_id = :categoryId AND archived_at IS NULL"
+    )
+    suspend fun archiveByCategory(categoryId: String, archivedAt: Long)
+
+    /** [archivedAt] 시각에 함께 보관된 항목만 되살린다. */
+    @Query(
+        "UPDATE practice_item SET archived_at = NULL, updated_at = :updatedAt " +
+            "WHERE category_id = :categoryId AND archived_at = :archivedAt"
+    )
+    suspend fun unarchiveByCategory(categoryId: String, archivedAt: Long, updatedAt: Long)
 }

@@ -1,0 +1,39 @@
+package com.dodoripyo.app.core.database
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
+
+    @Test
+    fun migrate1To2KeepsCategories() {
+        helper.createDatabase(NAME, 1).use {
+            it.execSQL(
+                "INSERT INTO item_category (id, name, sort_order, kind, updated_at) " +
+                    "VALUES ('c', '기본기', 1, 'CUSTOM', 5)"
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 2, true, MIGRATION_1_2).use { db ->
+            db.query("SELECT name, archived_at FROM item_category").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("기본기", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+        }
+    }
+
+    private companion object {
+        const val NAME = "migration-test"
+    }
+}
