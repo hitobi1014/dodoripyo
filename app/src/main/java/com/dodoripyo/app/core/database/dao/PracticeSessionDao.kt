@@ -1,0 +1,26 @@
+package com.dodoripyo.app.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import com.dodoripyo.app.core.database.entity.PracticeSessionEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PracticeSessionDao {
+    @Insert
+    suspend fun insert(practiceSession: PracticeSessionEntity)
+
+    @Update
+    suspend fun update(practiceSession: PracticeSessionEntity)
+
+    @Query("SELECT * FROM practice_session ORDER BY started_at DESC")
+    fun observeAll(): Flow<List<PracticeSessionEntity>>
+
+    @Query("SELECT * FROM practice_session WHERE id = :id")
+    fun observeById(id: String): Flow<PracticeSessionEntity?>
+
+    @Query("DELETE FROM practice_session WHERE id = :id")
+    suspend fun deleteById(id: String)
+}

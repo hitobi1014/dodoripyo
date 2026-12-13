@@ -1,0 +1,45 @@
+package com.dodoripyo.app.core.database.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/** song_id는 고유하다. 곡 하나에 연습 항목 하나. */
+@Entity(
+    tableName = "practice_item",
+    foreignKeys = [
+        ForeignKey(
+            entity = ItemCategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"]
+        ),
+        ForeignKey(
+            entity = SongEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["song_id"]
+        )
+    ],
+    indices = [
+        Index("category_id"),
+        Index("song_id", unique = true)
+    ]
+)
+data class PracticeItemEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "category_id") val categoryId: String,
+    val name: String,
+    val type: PracticeItemType,
+    @ColumnInfo(name = "default_targets") val defaultTargets: List<Int>,
+    @ColumnInfo(name = "rest_seconds") val restSeconds: Int,
+    val memo: String?,
+    @ColumnInfo(name = "song_id") val songId: String?,
+    @ColumnInfo(name = "xp_per_rep") val xpPerRep: Int,
+    @ColumnInfo(name = "last_bpm") val lastBpm: Int?,
+    @ColumnInfo(name = "last_beats") val lastBeats: Int?,
+    @ColumnInfo(name = "last_subdivision") val lastSubdivision: Int?,
+    @ColumnInfo(name = "last_sound") val lastSound: ClickSound?,
+    @ColumnInfo(name = "archived_at") val archivedAt: Long?,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
