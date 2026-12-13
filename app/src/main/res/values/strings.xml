@@ -11,4 +11,7 @@
     <string name="metronome_minus_1">−1</string>
     <string name="metronome_plus_1">+1</string>
     <string name="metronome_plus_5">+5</string>
+    <string name="notification_channel_metronome">메트로놈</string>
+    <string name="notification_metronome_title">메트로놈</string>
+    <string name="notification_metronome_text">재생 중</string>
 </resources>

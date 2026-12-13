@@ -51,10 +51,10 @@ flowchart TD
   VM --> P["성장 계산<br/>domain/progress, 순수 Kotlin"]
   VM --> A["오디오 엔진<br/>Metronome·Tuner Engine"]
   R -- 읽기·쓰기 --> D["Room DB · DataStore<br/>core/database, core/datastore"]
-  S["PracticeService<br/>Foreground Service, 알림"] -- 보유·제어 --> A
+  S["PracticeService<br/>Foreground Service, 알림"] -- 재생 제어 --> A
 ```
 
-오디오 엔진은 PracticeService가 들고 있어서, 화면이 바뀌거나 꺼져도 메트로놈이 끊기지 않는다. 성장 계산은 저장소가 준 기록만 받아 계산하는 순수 함수라 단위 테스트로 검증한다.
+오디오 엔진은 앱 전체에서 하나(Hilt 싱글톤)이고, 재생 중에는 PracticeService가 Foreground Service로 떠 있어서 화면이 바뀌거나 꺼져도 메트로놈이 끊기지 않는다. 재생 시작·정지는 서비스를 거치고, BPM 같은 설정 값은 정지 중에도 화면이 엔진에서 읽고 바꾼다. 성장 계산은 저장소가 준 기록만 받아 계산하는 순수 함수라 단위 테스트로 검증한다.
 
 ## 패키지 구조
 
@@ -85,7 +85,7 @@ com.dodoripyo.app
 │  ├─ designsystem/ 테마, 색, 공용 컴포넌트
 │  └─ common/       시간·UUID 등 도구
 └─ service/
-   └─ PracticeService.kt   메트로놈·진행 중 세션을 들고 있는 Foreground Service
+   └─ PracticeService.kt   메트로놈 재생·진행 중 세션을 유지하는 Foreground Service
 ```
 
 **규칙 (CLAUDE.md에 옮길 내용)**
