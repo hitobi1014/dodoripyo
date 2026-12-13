@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
@@ -21,6 +22,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -90,16 +92,35 @@ class PracticeFlowTest {
             text(string(R.string.log_recent))
             text(string(R.string.log_recent_line, string(R.string.log_today), "플루트", 15))
             described(string(R.string.badge_earned, string(R.string.achievement_first_session)))
+
+            runBlocking {
+                val session = database.practiceSessionDao().observeAll().first().single()
+                assertEquals(SessionStatus.DONE, session.status)
+                assertEquals(910, session.activeSeconds)
+                assertEquals(1, database.setLogDao().getBySession(session.id).size)
+                val items = database.sessionItemDao().getBySession(session.id)
+                assertEquals(listOf(610, 300), items.map { it.activeSeconds })
+            }
+
+            openRecordAndDelete()
         }
 
         runBlocking {
-            val session = database.practiceSessionDao().observeAll().first().single()
-            assertEquals(SessionStatus.DONE, session.status)
-            assertEquals(910, session.activeSeconds)
-            assertEquals(1, database.setLogDao().getBySession(session.id).size)
-            val items = database.sessionItemDao().getBySession(session.id)
-            assertEquals(listOf(610, 300), items.map { it.activeSeconds })
+            assertTrue(database.practiceSessionDao().observeAll().first().isEmpty())
+            assertEquals(1, database.achievementDao().observeAll().first().size)
         }
+    }
+
+    // 최근 기록 → 상세 → 항목별 이전 기록을 보고 지운다.
+    private fun openRecordAndDelete() {
+        text(string(R.string.log_recent_line, string(R.string.log_today), "플루트", 15)).performScrollTo().performClick()
+        text(string(R.string.detail_title))
+        text("롱톤").performClick()
+        text(string(R.string.record_set_line, 1, string(R.string.record_reps, 3)))
+        described(string(R.string.back)).performClick()
+        text(string(R.string.detail_delete)).performScrollTo().performClick()
+        text(string(R.string.detail_delete_confirm)).performClick()
+        text(string(R.string.home_empty_title))
     }
 
     private suspend fun prepare() {

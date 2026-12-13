@@ -1,6 +1,7 @@
 package com.dodoripyo.app.data.repository
 
 import com.dodoripyo.app.core.database.AppDatabase
+import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.model.PracticedItem
@@ -29,19 +30,29 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
                 activeSeconds = session.activeSeconds,
                 routineCompleted = session.routineCompleted,
                 memo = session.memo,
+                routineId = session.routineId,
                 items = rowsBySession[session.id].orEmpty().mapNotNull { row ->
                     val item = itemsById[row.itemId] ?: return@mapNotNull null
                     val done = setsByRow[row.id].orEmpty()
                     PracticedItem(
+                        itemId = item.id,
                         name = item.name,
                         type = ItemType.valueOf(item.type.name),
                         xpPerRep = item.xpPerRep,
                         activeSeconds = row.activeSeconds,
-                        doneSetCount = done.size,
-                        completedReps = done.sumOf { it.actual }
+                        sets = done.map { DoneSet(it.actual, it.bpm) },
+                        memo = row.memo
                     )
                 }
             )
         }
     }
+
+    fun observeRoutineName(routineId: String): Flow<String?> = database.routineDao().observeName(routineId)
+
+    /** 빈 메모는 없는 것으로 저장한다. */
+    suspend fun updateMemo(sessionId: String, memo: String, now: Long) =
+        database.practiceSessionDao().updateMemo(sessionId, memo.trim().ifEmpty { null }, now)
+
+    suspend fun delete(sessionId: String) = database.practiceSessionDao().deleteDone(sessionId)
 }

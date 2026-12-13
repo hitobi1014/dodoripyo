@@ -33,11 +33,8 @@ data class RecordSummary(
     val date: LocalDate,
     val instrumentName: String,
     val minutes: Int,
-    val items: List<RecordItem>,
-    val memo: String?
+    val itemNames: List<String>
 )
-
-data class RecordItem(val name: String, val setCount: Int, val minutes: Int)
 
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -116,9 +113,7 @@ fun summaries(records: List<PracticeRecord>, instruments: List<Instrument>, cloc
             date = record.date(clock),
             instrumentName = names[record.instrumentId].orEmpty(),
             minutes = record.activeSeconds / 60,
-            items = record.items.filter { it.isPracticed }
-                .map { RecordItem(it.name, it.doneSetCount, it.activeSeconds / 60) },
-            memo = record.memo
+            itemNames = record.items.filter { it.isPracticed }.map { it.name }
         )
     }
 }

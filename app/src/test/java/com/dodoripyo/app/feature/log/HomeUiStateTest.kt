@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.log
 
+import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
@@ -25,7 +26,7 @@ class HomeUiStateTest {
         activeSeconds = minutes * 60,
         routineCompleted = false,
         memo = null,
-        items = listOf(PracticedItem("scale", ItemType.REPS, 2, minutes * 60, 1, 5))
+        items = listOf(PracticedItem("id", "scale", ItemType.REPS, 2, minutes * 60, listOf(DoneSet(5, null))))
     )
 
     private fun state(records: List<PracticeRecord>, filter: String? = null) = homeUiState(

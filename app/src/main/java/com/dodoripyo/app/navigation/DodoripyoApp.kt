@@ -19,11 +19,13 @@ import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
 import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.library.CategoriesScreen
 import com.dodoripyo.app.feature.library.ItemEditScreen
+import com.dodoripyo.app.feature.library.ItemHistoryScreen
 import com.dodoripyo.app.feature.library.ItemsContent
 import com.dodoripyo.app.feature.library.RoutineEditScreen
 import com.dodoripyo.app.feature.library.RoutinesContent
-import com.dodoripyo.app.feature.log.HistoryScreen
 import com.dodoripyo.app.feature.log.HomeScreen
+import com.dodoripyo.app.feature.log.RecordListScreen
+import com.dodoripyo.app.feature.log.SessionDetailScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
@@ -85,10 +87,25 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenSession = openSession,
-                    onOpenHistory = { navController.navigate(HistoryRoute(it?.toString())) }
+                    onOpenList = { instrumentId, date ->
+                        navController.navigate(RecordListRoute(instrumentId, date?.toString()))
+                    },
+                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) }
                 )
             }
-            composable<HistoryRoute> { HistoryScreen(onBack = { navController.popBackStack() }) }
+            composable<RecordListRoute> {
+                RecordListScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) }
+                )
+            }
+            composable<SessionDetailRoute> {
+                SessionDetailScreen(
+                    onClose = { navController.popBackStack() },
+                    onOpenItem = { navController.navigate(ItemHistoryRoute(it)) }
+                )
+            }
+            composable<ItemHistoryRoute> { ItemHistoryScreen(onBack = { navController.popBackStack() }) }
             composable<SessionRoute> {
                 SessionScreen(
                     // 접으면 어디서 시작했든 기록 탭으로 간다.
@@ -138,7 +155,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
             composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
-            composable<ItemEditRoute> { ItemEditScreen(onClose = { navController.popBackStack() }) }
+            composable<ItemEditRoute> {
+                ItemEditScreen(
+                    onClose = { navController.popBackStack() },
+                    onOpenHistory = { navController.navigate(ItemHistoryRoute(it)) }
+                )
+            }
             composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }

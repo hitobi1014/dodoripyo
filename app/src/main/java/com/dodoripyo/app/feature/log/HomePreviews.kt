@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
 import com.dodoripyo.app.core.designsystem.Mint
 import com.dodoripyo.app.core.designsystem.Sand
+import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
@@ -37,7 +38,7 @@ private val previewRecords = (0..90 step 2).map { ago ->
         activeSeconds = (10 + ago % 7 * 10) * 60,
         routineCompleted = ago % 4 == 0,
         memo = null,
-        items = listOf(PracticedItem("Hanon 1", ItemType.REPS, 1, 540, 2, 8))
+        items = listOf(PracticedItem("hanon", "Hanon 1", ItemType.REPS, 1, 540, listOf(DoneSet(5, 80), DoneSet(3, 84))))
     )
 }
 

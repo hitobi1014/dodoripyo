@@ -280,10 +280,7 @@
     <string name="home_empty_title">아직 연습 기록이 없어요</string>
     <string name="home_empty_hint">첫 연습을 저장하면 레벨과 잔디가 자라요.</string>
     <string name="history_title">전체 기록</string>
-    <string name="history_day_title">%1$s 기록</string>
-    <string name="history_back">뒤로</string>
     <string name="history_empty">연습 기록이 없어요.</string>
-    <string name="history_item">%1$s · %2$d세트 · %3$d분</string>
     <string name="achievement_first_session">첫 연습</string>
     <string name="achievement_streak_7">7일 연속</string>
     <string name="achievement_streak_30">30일 연속</string>
@@ -302,4 +299,24 @@
     <string name="saved_current_title">칭호 \'%1$s\'</string>
     <string name="saved_badge">새 업적 · %1$s</string>
     <string name="saved_done">확인</string>
+    <string name="record_reps">%1$d회</string>
+    <string name="record_time">%1$d:%2$02d</string>
+    <string name="record_set_bpm">%1$s · %2$d BPM</string>
+    <string name="record_set_line">%1$d세트  %2$s</string>
+    <string name="detail_title">연습 기록</string>
+    <string name="detail_date_time">%1$s %2$s</string>
+    <string name="detail_time_pattern">a h:mm</string>
+    <string name="detail_instrument_minutes">%1$s · %2$d분</string>
+    <string name="detail_routine">루틴 · %1$s</string>
+    <string name="detail_memo">메모</string>
+    <string name="detail_save_memo">메모 저장</string>
+    <string name="detail_delete">기록 삭제</string>
+    <string name="detail_delete_title">이 기록을 삭제할까요?</string>
+    <string name="detail_delete_message">되돌릴 수 없어요. XP와 잔디에서도 빠지고, 받은 업적은 남아요.</string>
+    <string name="detail_delete_confirm">삭제</string>
+    <string name="detail_item_history">이전 기록</string>
+    <string name="item_history_head">%1$s · %2$s</string>
+    <string name="item_history_bpm">최고 %1$d BPM</string>
+    <string name="item_history_bpm_change">최고 %1$d BPM (%2$+d)</string>
+    <string name="item_history_total">합계 %1$s · %2$d분</string>
 </resources>

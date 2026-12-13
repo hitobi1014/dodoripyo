@@ -23,7 +23,7 @@ class ItemEditViewModel @Inject constructor(
     private val repository: PracticeItemRepository
 ) : ViewModel() {
     // 라우트 인자 이름과 같다. 없으면 새 항목이다.
-    private val itemId: String? = savedStateHandle["itemId"]
+    val itemId: String? = savedStateHandle["itemId"]
     private var original = PracticeItem("", "", "", ItemType.REPS, listOf(1))
     private var others = emptyList<PracticeItem>()
     private var isWorking = false

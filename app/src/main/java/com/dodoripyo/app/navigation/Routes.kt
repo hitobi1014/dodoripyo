@@ -38,9 +38,15 @@ data class RoutineEditRoute(val routineId: String? = null)
 @Serializable
 data object SessionRoute
 
-/** [date](yyyy-MM-dd)가 없으면 전체 기록. */
+/** 기록 목록. [instrumentId]로 거르고 [date](yyyy-MM-dd)부터 보여 준다. */
 @Serializable
-data class HistoryRoute(val date: String? = null)
+data class RecordListRoute(val instrumentId: String? = null, val date: String? = null)
+
+@Serializable
+data class SessionDetailRoute(val sessionId: String)
+
+@Serializable
+data class ItemHistoryRoute(val itemId: String)
 
 /** [resumeOnContinue]면 계속 연습할 때 일시정지를 푼다. */
 @Serializable

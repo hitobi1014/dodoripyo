@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.log
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,10 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +25,7 @@ import com.dodoripyo.app.core.designsystem.GrassCell
 import com.dodoripyo.app.core.designsystem.GrassGrid
 import com.dodoripyo.app.core.designsystem.GrassLegend
 import com.dodoripyo.app.core.designsystem.XpBar
+import com.dodoripyo.app.core.designsystem.dayText
 import com.dodoripyo.app.core.designsystem.titleText
 import java.time.LocalDate
 
@@ -97,36 +94,12 @@ internal fun GrassCard(uiState: HomeUiState, onFilter: (String?) -> Unit, onOpen
                 Text(text = stringResource(R.string.home_grass), style = MaterialTheme.typography.titleSmall)
                 Caption(stringResource(R.string.home_grass_range))
             }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
-            ) {
-                FilterChip(
-                    selected = uiState.grassInstrumentId == null,
-                    onClick = { onFilter(null) },
-                    label = { Text(stringResource(R.string.home_grass_all)) },
-                    colors = mintChipColors()
-                )
-                uiState.instruments.forEach { instrument ->
-                    FilterChip(
-                        selected = uiState.grassInstrumentId == instrument.id,
-                        onClick = { onFilter(instrument.id) },
-                        label = { Text(instrument.name) },
-                        colors = mintChipColors()
-                    )
-                }
-            }
+            InstrumentFilter(uiState.instruments, uiState.grassInstrumentId, onFilter)
             GrassGrid(cells = cells, onClick = { onOpenDay(uiState.grass[it].date) })
             GrassLegend(modifier = Modifier.align(Alignment.End))
         }
     }
 }
-
-@Composable
-private fun mintChipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-)
 
 /** 악기 색을 쓰는 레벨 카드. */
 @Composable

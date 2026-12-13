@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.dayText
 import java.time.LocalDate
 
 private const val SHOWN_NAMES = 2
@@ -24,9 +25,9 @@ private const val SHOWN_NAMES = 2
 /** 예: "어제 · 피아노 48분", "체르니 · 하농 외 2개". */
 @Composable
 internal fun RecentRecordCard(record: RecordSummary, today: LocalDate, onClick: () -> Unit) {
-    var names = record.items.take(SHOWN_NAMES).joinToString(" · ") { it.name }
-    if (record.items.size > SHOWN_NAMES) {
-        names = stringResource(R.string.log_more_items, names, record.items.size - SHOWN_NAMES)
+    var names = record.itemNames.take(SHOWN_NAMES).joinToString(" · ")
+    if (record.itemNames.size > SHOWN_NAMES) {
+        names = stringResource(R.string.log_more_items, names, record.itemNames.size - SHOWN_NAMES)
     }
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(

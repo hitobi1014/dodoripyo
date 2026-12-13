@@ -39,8 +39,9 @@ data class HomeActions(
     val onOpenSettings: () -> Unit = {},
     val onOpenInstruments: () -> Unit = {},
     val onOpenSession: () -> Unit = {},
-    /** null이면 전체 기록. */
-    val onOpenHistory: (LocalDate?) -> Unit = {},
+    /** 기록 목록. 악기와 날짜가 null이면 전체를 처음부터 보여 준다. */
+    val onOpenList: (String?, LocalDate?) -> Unit = { _, _ -> },
+    val onOpenRecord: (String) -> Unit = {},
     val onPickInstrument: (String) -> Unit = {},
     val onGrassFilter: (String?) -> Unit = {},
     val onStartFree: () -> Unit = {},
@@ -52,7 +53,8 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
     onOpenSession: () -> Unit,
-    onOpenHistory: (LocalDate?) -> Unit,
+    onOpenList: (String?, LocalDate?) -> Unit,
+    onOpenRecord: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +71,8 @@ fun HomeScreen(
             onOpenSettings = onOpenSettings,
             onOpenInstruments = onOpenInstruments,
             onOpenSession = onOpenSession,
-            onOpenHistory = onOpenHistory,
+            onOpenList = onOpenList,
+            onOpenRecord = onOpenRecord,
             onPickInstrument = viewModel::onPickInstrument,
             onGrassFilter = viewModel::onGrassFilter,
             onStartFree = viewModel::onStartFree,
@@ -111,7 +114,7 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         if (uiState.isLoading) return@Column
         if (uiState.hasRecords) {
             LevelCard(uiState)
-            GrassCard(uiState, actions.onGrassFilter, actions.onOpenHistory)
+            GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
         } else {
             EmptyCard()
         }
@@ -132,10 +135,10 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = stringResource(R.string.log_recent), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = { actions.onOpenHistory(null) }) { Text(stringResource(R.string.home_see_all)) }
+            TextButton(onClick = { actions.onOpenList(null, null) }) { Text(stringResource(R.string.home_see_all)) }
         }
         uiState.recent.forEach { record ->
-            RecentRecordCard(record, uiState.today) { actions.onOpenHistory(record.date) }
+            RecentRecordCard(record, uiState.today) { actions.onOpenRecord(record.id) }
         }
         BadgeSection(uiState.badges)
     }

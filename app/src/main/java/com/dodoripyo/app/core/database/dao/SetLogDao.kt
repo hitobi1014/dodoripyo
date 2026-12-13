@@ -25,7 +25,7 @@ interface SetLogDao {
     @Query(
         "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
             "JOIN practice_session ON practice_session.id = session_item.session_id " +
-            "WHERE practice_session.status = 'DONE' AND set_log.done_at IS NOT NULL"
+            "WHERE practice_session.status = 'DONE' AND set_log.done_at IS NOT NULL ORDER BY set_log.set_index"
     )
     fun observeDone(): Flow<List<SetLogEntity>>
 
