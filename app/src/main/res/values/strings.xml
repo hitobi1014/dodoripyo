@@ -118,4 +118,16 @@
     <string name="categories_archived">보관한 카테고리</string>
     <string name="categories_archive_title">‘%1$s’ 카테고리를 보관할까요?</string>
     <string name="categories_archive_message">안에 있는 항목 %1$d개도 함께 보관합니다.</string>
+    <string name="item_summary_reps">횟수형 · %1$s회</string>
+    <string name="item_summary_time">시간형 · %1$s</string>
+    <string name="duration_seconds">%1$d초</string>
+    <string name="duration_minutes">%1$d분</string>
+    <string name="duration_minutes_seconds">%1$d분 %2$d초</string>
+    <string name="picker_title">항목 고르기</string>
+    <string name="picker_empty">항목이 없어요</string>
+    <string name="items_add">항목 추가</string>
+    <string name="items_search_hint">항목 이름</string>
+    <string name="items_empty_filtered">조건에 맞는 항목이 없어요.</string>
+    <string name="items_collapsed">접힘</string>
+    <string name="items_expanded">펼침</string>
 </resources>

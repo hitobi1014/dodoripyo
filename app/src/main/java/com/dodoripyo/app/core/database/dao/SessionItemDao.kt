@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.database.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -20,4 +21,17 @@ interface SessionItemDao {
 
     @Query("DELETE FROM session_item WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    /** [instrumentId] 악기의 세션에서 항목을 마지막으로 쓴 시각. */
+    @Query(
+        "SELECT session_item.item_id AS item_id, MAX(practice_session.started_at) AS last_used_at " +
+            "FROM session_item JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE practice_session.instrument_id = :instrumentId GROUP BY session_item.item_id"
+    )
+    fun observeLastUsed(instrumentId: String): Flow<List<ItemLastUsed>>
 }
+
+data class ItemLastUsed(
+    @ColumnInfo(name = "item_id") val itemId: String,
+    @ColumnInfo(name = "last_used_at") val lastUsedAt: Long
+)

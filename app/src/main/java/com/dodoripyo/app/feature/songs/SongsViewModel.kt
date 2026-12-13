@@ -45,7 +45,9 @@ class SongsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SongsUiState())
 
-    fun onSegmentChange(segment: LibrarySegment) = filter.update { it.copy(segment = segment) }
+    // 검색어는 세그먼트를 옮기면 지운다.
+    fun onSegmentChange(segment: LibrarySegment) =
+        filter.update { it.copy(segment = segment, isSearchOpen = false, query = "") }
 
     // 검색창을 닫으면 검색어도 지운다.
     fun onSearchToggle() = filter.update { it.copy(isSearchOpen = !it.isSearchOpen, query = "") }

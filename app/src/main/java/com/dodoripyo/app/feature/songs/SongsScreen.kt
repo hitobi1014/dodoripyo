@@ -14,7 +14,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +34,8 @@ fun SongsScreen(
     onAddSong: () -> Unit,
     onEditSong: (String) -> Unit,
     onOpenMetronome: () -> Unit,
-    onManageCategories: () -> Unit,
+    // 연습 항목 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
+    itemsContent: @Composable (isSearchOpen: Boolean) -> Unit,
     viewModel: SongsViewModel = hiltViewModel()
 ) {
     // 입력값이 한 프레임 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
@@ -59,7 +59,7 @@ fun SongsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = stringResource(R.string.songs_title), style = MaterialTheme.typography.headlineMedium)
-                if (filter.segment == LibrarySegment.SONGS) {
+                if (filter.segment != LibrarySegment.ROUTINES) {
                     IconButton(onClick = viewModel::onSearchToggle) {
                         Icon(painterResource(R.drawable.ic_search), stringResource(R.string.songs_search))
                     }
@@ -67,12 +67,8 @@ fun SongsScreen(
             }
             LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
 
-            // 연습 항목 목록과 루틴은 다음 티켓에서 만든다.
-            if (filter.segment == LibrarySegment.ITEMS) {
-                OutlinedButton(onClick = onManageCategories, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.songs_manage_categories))
-                }
-            }
+            // 루틴은 다음 티켓에서 만든다.
+            if (filter.segment == LibrarySegment.ITEMS) itemsContent(filter.isSearchOpen)
             if (filter.segment != LibrarySegment.SONGS) return@Column
 
             if (filter.isSearchOpen) {
