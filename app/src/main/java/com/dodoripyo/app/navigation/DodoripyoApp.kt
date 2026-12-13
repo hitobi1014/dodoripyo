@@ -16,6 +16,7 @@ import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
 import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.library.CategoriesScreen
+import com.dodoripyo.app.feature.library.ItemEditScreen
 import com.dodoripyo.app.feature.library.ItemsContent
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
@@ -83,14 +84,15 @@ fun DodoripyoApp() {
                             isSearchOpen = isSearchOpen,
                             onOpenSong = { navController.navigate(SongEditRoute(it)) },
                             onManageCategories = { navController.navigate(CategoriesRoute) },
-                            // 항목 추가 화면은 M3-4에서 연결한다.
-                            onAddItem = {}
+                            onAddItem = { navController.navigate(ItemEditRoute()) },
+                            onEditItem = { navController.navigate(ItemEditRoute(it)) }
                         )
                     }
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
             composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
+            composable<ItemEditRoute> { ItemEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }
     }

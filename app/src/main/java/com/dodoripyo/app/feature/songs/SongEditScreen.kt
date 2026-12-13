@@ -10,14 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +34,7 @@ import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
@@ -74,13 +73,13 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
             )
             TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
         }
-        FormTextField(
+        DodoTextField(
             value = form.title,
             onValueChange = { viewModel.onFormChange(form.copy(title = it)) },
             label = stringResource(R.string.song_field_title),
             error = stringResource(R.string.song_error_title).takeIf { uiState.showErrors && !form.isTitleValid }
         )
-        FormTextField(
+        DodoTextField(
             value = form.composer,
             onValueChange = { viewModel.onFormChange(form.copy(composer = it)) },
             label = stringResource(R.string.song_field_composer)
@@ -91,7 +90,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
             MetronomeSettings.MAX_BPM
         )
         Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-            FormTextField(
+            DodoTextField(
                 value = form.bpm,
                 onValueChange = { viewModel.onFormChange(form.copy(bpm = it)) },
                 label = stringResource(R.string.song_field_bpm),
@@ -99,7 +98,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                 keyboardType = KeyboardType.Number,
                 modifier = Modifier.weight(1f)
             )
-            FormTextField(
+            DodoTextField(
                 value = form.targetBpm,
                 onValueChange = { viewModel.onFormChange(form.copy(targetBpm = it)) },
                 label = stringResource(R.string.song_field_target_bpm),
@@ -119,7 +118,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                 onSelect = { viewModel.onFormChange(form.copy(instrumentId = it)) }
             )
         }
-        FormTextField(
+        DodoTextField(
             value = form.memo,
             onValueChange = { viewModel.onFormChange(form.copy(memo = it)) },
             label = stringResource(R.string.song_field_memo),
@@ -137,28 +136,6 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
             }
         }
     }
-}
-
-@Composable
-private fun FormTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    error: String? = null,
-    singleLine: Boolean = true,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        singleLine = singleLine,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = modifier
-    )
 }
 
 @Composable

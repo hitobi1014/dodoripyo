@@ -26,3 +26,7 @@ data object InstrumentsRoute
 
 @Serializable
 data object CategoriesRoute
+
+/** [itemId]가 없으면 새 항목 추가. */
+@Serializable
+data class ItemEditRoute(val itemId: String? = null)

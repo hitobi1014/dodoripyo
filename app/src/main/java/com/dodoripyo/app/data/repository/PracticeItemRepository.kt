@@ -1,14 +1,19 @@
 package com.dodoripyo.app.data.repository
 
+import androidx.room.withTransaction
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
+import com.dodoripyo.app.core.database.entity.PracticeItemType
 import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeItem
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** 모든 악기가 함께 쓰는 연습 항목 라이브러리(Q18). */
 class PracticeItemRepository @Inject constructor(
@@ -38,12 +43,55 @@ class PracticeItemRepository @Inject constructor(
         }
     }
 
+    fun observeItem(id: String): Flow<PracticeItem?> = database.practiceItemDao().observeById(id).map { it?.toItem() }
+
+    /**
+     * [item]의 id가 비어 있으면 만들고 아니면 고친다. 저장한 항목의 id를 돌려준다.
+     * 곡에서 생긴 항목은 곡에서만 바꾸므로 건드리지 않는다(Q27).
+     */
+    suspend fun save(item: PracticeItem): String = database.withTransaction {
+        val dao = database.practiceItemDao()
+        val now = System.currentTimeMillis()
+        val current = if (item.id.isEmpty()) null else dao.observeById(item.id).first()
+        if (current?.songId != null) return@withTransaction current.id
+        val id = current?.id ?: UUID.randomUUID().toString()
+        val entity = PracticeItemEntity(
+            id = id,
+            categoryId = item.categoryId,
+            name = item.name.trim(),
+            type = PracticeItemType.valueOf(item.type.name),
+            defaultTargets = item.targets,
+            restSeconds = item.restSeconds,
+            memo = item.memo?.trim()?.ifEmpty { null },
+            songId = null,
+            xpPerRep = item.xpPerRep,
+            lastBpm = current?.lastBpm,
+            lastBeats = current?.lastBeats,
+            lastSubdivision = current?.lastSubdivision,
+            lastSound = current?.lastSound,
+            archivedAt = current?.archivedAt,
+            updatedAt = now
+        )
+        if (current == null) dao.insert(entity) else dao.update(entity)
+        id
+    }
+
+    /** 지난 기록이 참조하므로 지우지 않고 보관한다. */
+    suspend fun archive(id: String) {
+        val dao = database.practiceItemDao()
+        val item = dao.observeById(id).first() ?: return
+        if (item.songId == null) dao.archive(id, System.currentTimeMillis())
+    }
+
     private fun PracticeItemEntity.toItem() = PracticeItem(
         id = id,
         categoryId = categoryId,
         name = name,
         type = ItemType.valueOf(type.name),
         targets = defaultTargets,
-        songId = songId
+        songId = songId,
+        restSeconds = restSeconds,
+        memo = memo,
+        xpPerRep = xpPerRep
     )
 }

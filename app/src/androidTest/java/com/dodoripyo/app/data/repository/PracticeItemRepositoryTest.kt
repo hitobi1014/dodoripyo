@@ -7,9 +7,14 @@ import com.dodoripyo.app.core.database.instrument
 import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.session
 import com.dodoripyo.app.core.database.sessionItem
+import com.dodoripyo.app.core.database.song
+import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.PracticeItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -52,5 +57,36 @@ class PracticeItemRepositoryTest : DaoTest() {
         val items = repository.observePickerGroups("instrument").first().single().items
 
         assertEquals(listOf("b", "c", "a", "d"), items.map { it.id })
+    }
+
+    @Test
+    fun savedItemIsReadBackAndArchiveKeepsData() = runTest {
+        db.itemCategoryDao().insert(category())
+        val draft = PracticeItem("", "category", " Scale ", ItemType.REPS, listOf(5, 3, 2), memo = "m", xpPerRep = 3)
+
+        val id = repository.save(draft)
+        assertEquals(draft.copy(id = id, name = "Scale"), repository.observeItem(id).first())
+
+        repository.save(draft.copy(id = id, type = ItemType.TIME, targets = listOf(600)))
+        assertEquals(listOf(600), repository.observeItem(id).first()?.targets)
+        assertEquals(1, db.practiceItemDao().observeActive().first().size)
+
+        repository.archive(id)
+        assertEquals(emptyList<PracticeItem>(), repository.observeGroups().first().single().items)
+        assertNotNull(db.practiceItemDao().observeById(id).first()?.archivedAt)
+    }
+
+    @Test
+    fun songItemIsNotChangedHere() = runTest {
+        db.itemCategoryDao().insert(category())
+        db.songDao().insert(song())
+        db.practiceItemDao().insert(practiceItem(songId = "song"))
+
+        repository.save(PracticeItem("item", "category", "changed", ItemType.TIME, listOf(1)))
+        repository.archive("item")
+
+        val item = db.practiceItemDao().observeById("item").first()
+        assertEquals("롱톤", item?.name)
+        assertNull(item?.archivedAt)
     }
 }

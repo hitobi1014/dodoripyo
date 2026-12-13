@@ -46,6 +46,7 @@ fun ItemsContent(
     onOpenSong: (String) -> Unit,
     onManageCategories: () -> Unit,
     onAddItem: () -> Unit,
+    onEditItem: (String) -> Unit,
     viewModel: ItemsViewModel = hiltViewModel()
 ) {
     // 입력값이 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
@@ -90,8 +91,9 @@ fun ItemsContent(
                     }
                     group.items.forEach { item ->
                         item(key = item.id) {
-                            // 곡 항목은 여기서 고치지 않고 곡을 연다. 직접 만든 항목의 편집은 다음 티켓에서 한다.
-                            ItemCard(item, onClick = item.songId?.let { { onOpenSong(it) } })
+                            // 곡 항목은 여기서 고치지 않고 곡을 연다.
+                            val songId = item.songId
+                            ItemCard(item) { if (songId == null) onEditItem(item.id) else onOpenSong(songId) }
                         }
                     }
                 }
@@ -136,12 +138,12 @@ private fun CategoryHeader(group: ItemGroup, isCollapsed: Boolean, onToggle: () 
 }
 
 @Composable
-private fun ItemCard(item: PracticeItem, onClick: (() -> Unit)?) {
+private fun ItemCard(item: PracticeItem, onClick: () -> Unit) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = onClick != null) { onClick?.invoke() }
+                .clickable(onClick = onClick)
                 .padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
         ) {
