@@ -237,6 +237,9 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
 
     suspend fun endRest(now: Long = System.currentTimeMillis()) = change(now) { _, clock -> clock.endRest() }
 
+    suspend fun extendRest(seconds: Int, now: Long = System.currentTimeMillis()) =
+        change(now) { _, clock -> clock.extendRest(now, seconds) }
+
     /** 미완료 세트를 지우고(Q20) 세션을 완료한다. */
     suspend fun finish(now: Long = System.currentTimeMillis()) = database.withTransaction {
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction

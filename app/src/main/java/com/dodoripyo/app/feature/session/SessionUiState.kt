@@ -18,7 +18,8 @@ data class SessionUiState(
     val now: Long = 0,
     val instrumentName: String = "",
     val pickerGroups: List<ItemGroup> = emptyList(),
-    val dialog: SessionDialog? = null
+    val dialog: SessionDialog? = null,
+    val shouldAskNotification: Boolean = false
 ) {
     val currentEntry: SessionEntry? get() = session?.let { it.entries.getOrNull(it.clock.currentIndex) }
 }

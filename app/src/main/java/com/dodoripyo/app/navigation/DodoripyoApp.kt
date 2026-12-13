@@ -29,9 +29,12 @@ import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.merge
 
 @Composable
-fun DodoripyoApp(launchViewModel: LaunchViewModel = hiltViewModel()) {
+fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel: LaunchViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -125,7 +128,7 @@ fun DodoripyoApp(launchViewModel: LaunchViewModel = hiltViewModel()) {
         }
         // 화면 그래프가 만들어진 뒤에 받는다.
         LaunchedEffect(Unit) {
-            launchViewModel.resumeSession.collect { openSession() }
+            merge(launchViewModel.resumeSession, openSessionRequests).collect { openSession() }
         }
     }
 }

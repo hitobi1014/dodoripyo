@@ -37,6 +37,11 @@ fun SessionScreen(onCollapse: () -> Unit, onClose: () -> Unit, viewModel: Sessio
     BackHandler(onBack = onCollapse)
     val session = uiState.session ?: return
     SessionDialogs(uiState, viewModel)
+    NotificationPermissionRequest(
+        shouldAsk = uiState.shouldAskNotification,
+        onAsked = viewModel::onNotificationPermissionAsked,
+        onResult = viewModel::onNotificationPermissionResult
+    )
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = DodoSpacing.screen)) {
         SessionHeader(
@@ -78,7 +83,7 @@ fun SessionScreen(onCollapse: () -> Unit, onClose: () -> Unit, viewModel: Sessio
                         onAddSet = { viewModel.onAddSet(entry.id) }
                     )
                 }
-                RestSlot(session.clock, uiState.now, viewModel::onSkipRest)
+                RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)
                 MetronomeSlot()
             }
         }

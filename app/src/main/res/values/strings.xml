@@ -187,7 +187,6 @@
     <string name="log_start_free">자유 기록</string>
     <string name="session_title">연습 중</string>
     <string name="session_paused">일시정지</string>
-    <string name="session_resting">휴식 %1$s</string>
     <string name="session_pause">일시정지</string>
     <string name="session_resume">다시 시작</string>
     <string name="session_finish">종료</string>
@@ -222,4 +221,9 @@
     <string name="session_next">다음 항목 · %1$s</string>
     <string name="session_memo_title">이 항목 메모</string>
     <string name="session_items_title">항목 목록</string>
+    <string name="session_rest">휴식</string>
+    <string name="session_extend_rest">+15초</string>
+    <string name="notification_channel_practice">연습</string>
+    <string name="notification_rest_title">휴식</string>
+    <string name="notification_session_paused">일시정지 · %1$s</string>
 </resources>

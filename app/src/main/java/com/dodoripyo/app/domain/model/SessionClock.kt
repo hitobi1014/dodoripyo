@@ -53,6 +53,12 @@ data class SessionClock(
 
     fun endRest(): SessionClock = copy(restEndsAt = null)
 
+    /** 쉬는 중일 때만 [seconds]만큼 늘린다. */
+    fun extendRest(now: Long, seconds: Int): SessionClock {
+        val end = restEndsAt ?: return this
+        return if (end > effective(now)) copy(restEndsAt = end + seconds * 1000L) else this
+    }
+
     /**
      * [index] 항목으로 넘어간다. 두 번째 값은 지금 항목에 더할 초이며,
      * 1초가 안 되는 나머지는 다음 항목으로 넘겨 합이 줄지 않게 한다. 휴식과 세트 타이머는 끝낸다.

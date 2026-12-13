@@ -1,5 +1,6 @@
 package com.dodoripyo.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,16 +8,30 @@ import androidx.activity.enableEdgeToEdge
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
 import com.dodoripyo.app.navigation.DodoripyoApp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    // 앱이 떠 있을 때 알림을 눌러 온 요청. 새로 켤 때는 LaunchViewModel이 진행 화면을 연다.
+    private val openSessionRequests = Channel<Unit>(Channel.CONFLATED)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             DODORIPYOTheme {
-                DodoripyoApp()
+                DodoripyoApp(openSessionRequests = openSessionRequests.receiveAsFlow())
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SESSION, false)) openSessionRequests.trySend(Unit)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_SESSION = "com.dodoripyo.app.extra.OPEN_SESSION"
     }
 }

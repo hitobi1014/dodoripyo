@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
+import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.PracticeItem
+import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,15 +28,20 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private const val REST_EXTENSION_SECONDS = 15
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SessionViewModel @Inject constructor(
     private val repository: SessionRepository,
     itemRepository: PracticeItemRepository,
-    instrumentRepository: InstrumentRepository
+    instrumentRepository: InstrumentRepository,
+    private val settingsRepository: SettingsRepository,
+    private val notifier: SessionNotifier
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
     private var wasPaused = false
+    private val shouldAskNotification = MutableStateFlow(false)
 
     // 다시 그릴 때만 쓰며 시간을 더하지 않는다.
     private val ticker = flow {
@@ -62,9 +69,9 @@ class SessionViewModel @Inject constructor(
         ticker,
         instrumentName,
         pickerGroups,
-        dialog
-    ) { session, now, instrument, groups, open ->
-        SessionUiState(session, now, instrument, groups, open)
+        combine(dialog, shouldAskNotification) { open, ask -> open to ask }
+    ) { session, now, instrument, groups, (open, ask) ->
+        SessionUiState(session, now, instrument, groups, open, ask)
     }.onEach { state ->
         // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
         if (state.session?.clock?.isSetTimerDone(state.now) == true) repository.completeSetTimer()
@@ -74,12 +81,24 @@ class SessionViewModel @Inject constructor(
     val effects = effectChannel.receiveAsFlow()
 
     init {
+        viewModelScope.launch {
+            shouldAskNotification.value = !settingsRepository.isNotificationPermissionAsked()
+        }
         // 끝났거나 없는 세션의 화면은 닫는다.
         viewModelScope.launch {
             repository.observeActive().first { it == null }
             effectChannel.send(SessionEffect.Close)
         }
     }
+
+    fun onNotificationPermissionAsked() {
+        shouldAskNotification.value = false
+        edit { settingsRepository.markNotificationPermissionAsked() }
+    }
+
+    fun onNotificationPermissionResult() = notifier.refresh()
+
+    fun onExtendRest() = edit { repository.extendRest(REST_EXTENSION_SECONDS) }
 
     fun onPauseToggle() = edit {
         if (uiState.value.session?.clock?.pausedAt == null) repository.pause() else repository.resume()

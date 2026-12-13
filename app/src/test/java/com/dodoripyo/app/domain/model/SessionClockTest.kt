@@ -108,4 +108,13 @@ class SessionClockTest {
         assertNull(next.setTimerSetId)
         assertNull(next.setTimerEndsAt)
     }
+
+    @Test
+    fun `휴식은 쉬는 중에만 늘어난다`() {
+        val resting = start.startRest(1_000, 30)
+
+        assertEquals(46_000L, resting.extendRest(2_000, 15).restEndsAt)
+        assertEquals(resting, resting.extendRest(31_000, 15))
+        assertEquals(start, start.extendRest(2_000, 15))
+    }
 }

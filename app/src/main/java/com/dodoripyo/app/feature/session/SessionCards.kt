@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
@@ -70,24 +73,46 @@ private fun CategoryChip(name: String, isSong: Boolean) {
     )
 }
 
-/** 휴식 배너 자리. 남은 시간과 건너뛰기만 있고 나머지는 M4-3에서 채운다. */
+/** 쉬는 동안의 남은 시간. */
 @Composable
-internal fun RestSlot(clock: SessionClock, now: Long, onSkip: () -> Unit) {
+internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, onSkip: () -> Unit) {
     if (clock.phase(now) != SessionPhase.RESTING) return
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(DodoRadius.card))
-            .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.small),
+            .background(colors.primaryContainer, RoundedCornerShape(DodoRadius.card))
+            .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.session_resting, formatTime(remainingSeconds(clock.restRemainingMs(now)))),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.weight(1f)
-        )
-        TextButton(onClick = onSkip) { Text(stringResource(R.string.session_skip_rest)) }
+        Icon(painterResource(R.drawable.ic_timer), contentDescription = null, tint = colors.onPrimaryContainer)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.session_rest),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onPrimaryContainer
+            )
+            Text(
+                text = formatTime(remainingSeconds(clock.restRemainingMs(now))),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onPrimaryContainer
+            )
+        }
+        Button(
+            onClick = onExtend,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.surface,
+                contentColor = colors.onPrimaryContainer
+            )
+        ) { Text(stringResource(R.string.session_extend_rest)) }
+        Button(
+            onClick = onSkip,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.onPrimaryContainer,
+                contentColor = colors.surface
+            )
+        ) { Text(stringResource(R.string.session_skip_rest)) }
     }
 }
 
