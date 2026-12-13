@@ -28,4 +28,10 @@ interface ItemCategoryDao {
 
     @Query("DELETE FROM item_category WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("SELECT * FROM item_category WHERE archived_at IS NULL ORDER BY sort_order")
+    fun observeActive(): Flow<List<ItemCategoryEntity>>
+
+    @Query("SELECT * FROM item_category WHERE archived_at IS NOT NULL ORDER BY name")
+    fun observeArchived(): Flow<List<ItemCategoryEntity>>
 }

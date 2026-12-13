@@ -20,4 +20,14 @@ interface RoutineItemDao {
 
     @Query("DELETE FROM routine_item WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("SELECT * FROM routine_item ORDER BY sort_order")
+    fun observeAll(): Flow<List<RoutineItemEntity>>
+
+    /** 보관하지 않은 루틴 중 [itemId] 항목을 담은 칸의 수. */
+    @Query(
+        "SELECT COUNT(*) FROM routine_item JOIN routine ON routine.id = routine_item.routine_id " +
+            "WHERE routine_item.item_id = :itemId AND routine.archived_at IS NULL"
+    )
+    suspend fun countActiveUses(itemId: String): Int
 }

@@ -31,3 +31,13 @@ val GrassLevels = listOf(
     Color(0xFF2E9E88),
     Color(0xFF1A6556)
 )
+
+/** 사용자가 악기에 고르는 색. 첫 두 개가 기본 팔레트다. */
+val InstrumentColors = listOf(
+    Mint,
+    Sand,
+    Color(0xFFC0662F),
+    Color(0xFF3F6FA8),
+    Color(0xFF8A5A9E),
+    Color(0xFFB8506B)
+)

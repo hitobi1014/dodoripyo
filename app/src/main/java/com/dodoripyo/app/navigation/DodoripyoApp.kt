@@ -14,8 +14,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
+import com.dodoripyo.app.feature.instruments.InstrumentsScreen
+import com.dodoripyo.app.feature.library.CategoriesScreen
+import com.dodoripyo.app.feature.library.ItemEditScreen
+import com.dodoripyo.app.feature.library.ItemsContent
+import com.dodoripyo.app.feature.library.RoutineEditScreen
+import com.dodoripyo.app.feature.library.RoutinesContent
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
@@ -58,7 +65,14 @@ fun DodoripyoApp() {
             startDestination = LogRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable<LogRoute> { LogScreen() }
+            composable<LogRoute> { LogScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                )
+            }
+            composable<InstrumentsRoute> { InstrumentsScreen(onBack = { navController.popBackStack() }) }
             composable<MetronomeRoute> {
                 MetronomeScreen(onCreateSong = { navController.navigate(SongEditRoute(fromMetronome = true)) })
             }
@@ -66,10 +80,28 @@ fun DodoripyoApp() {
                 SongsScreen(
                     onAddSong = { navController.navigate(SongEditRoute()) },
                     onEditSong = { navController.navigate(SongEditRoute(it)) },
-                    onOpenMetronome = { openTab(MetronomeRoute) }
+                    onOpenMetronome = { openTab(MetronomeRoute) },
+                    routinesContent = {
+                        RoutinesContent(
+                            onAddRoutine = { navController.navigate(RoutineEditRoute()) },
+                            onEditRoutine = { navController.navigate(RoutineEditRoute(it)) }
+                        )
+                    },
+                    itemsContent = { isSearchOpen ->
+                        ItemsContent(
+                            isSearchOpen = isSearchOpen,
+                            onOpenSong = { navController.navigate(SongEditRoute(it)) },
+                            onManageCategories = { navController.navigate(CategoriesRoute) },
+                            onAddItem = { navController.navigate(ItemEditRoute()) },
+                            onEditItem = { navController.navigate(ItemEditRoute(it)) }
+                        )
+                    }
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
+            composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
+            composable<ItemEditRoute> { ItemEditScreen(onClose = { navController.popBackStack() }) }
+            composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }
     }

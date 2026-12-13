@@ -10,5 +10,6 @@ data class ItemCategoryEntity(
     val name: String,
     @ColumnInfo(name = "sort_order") val sortOrder: Int,
     val kind: CategoryKind,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "archived_at") val archivedAt: Long? = null
 )
