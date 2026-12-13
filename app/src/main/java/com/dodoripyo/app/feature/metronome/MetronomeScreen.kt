@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.metronome
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -12,19 +13,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 
 @Composable
-fun MetronomeScreen(viewModel: MetronomeViewModel = hiltViewModel()) {
+fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
+    LaunchedEffect(Unit) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is MetronomeEffect.Saved -> Toast.makeText(
+                    context,
+                    resources.getString(R.string.metronome_saved_to_song, effect.title),
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                MetronomeEffect.CreateSong -> onCreateSong()
+            }
+        }
+    }
+    if (uiState.isSongSheetOpen) {
+        SongPickerSheet(uiState, viewModel::onSongSelect, viewModel::onSongSheetDismiss)
+    }
     // 알림(정지 버튼)을 보여 주려면 Android 13+에서 알림 권한이 필요하다. 거절해도 재생은 한다.
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -49,7 +70,7 @@ fun MetronomeScreen(viewModel: MetronomeViewModel = hiltViewModel()) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
     ) {
-        MetronomeHeader(onLoadSong = viewModel::onLoadSong)
+        MetronomeHeader(uiState.selectedSong?.title, onLoadSong = viewModel::onLoadSong)
         BeatIndicator(uiState)
         BpmDisplay(uiState)
         BpmControls(uiState.settings.bpm, viewModel::onBpmChange, viewModel::onBpmStep)

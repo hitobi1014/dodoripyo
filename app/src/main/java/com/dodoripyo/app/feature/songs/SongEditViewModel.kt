@@ -7,6 +7,7 @@ import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.withMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -27,6 +28,7 @@ class SongEditViewModel @Inject constructor(
 ) : ViewModel() {
     // 라우트 인자 이름과 같다. 없으면 새 곡이다.
     private val songId: String? = savedStateHandle["songId"]
+    private val fromMetronome: Boolean = savedStateHandle["fromMetronome"] ?: false
     private var original = Song()
     private var isWorking = false
 
@@ -38,7 +40,9 @@ class SongEditViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val song = if (songId == null) {
+            val song = if (fromMetronome) {
+                Song().withMetronome(settingsRepository.metronome.first())
+            } else if (songId == null) {
                 Song(sound = settingsRepository.settings.first().defaultSound)
             } else {
                 songRepository.observeSong(songId).first()
@@ -65,7 +69,11 @@ class SongEditViewModel @Inject constructor(
             state.update { it.copy(showErrors = true) }
             return
         }
-        runAndClose { songRepository.save(form.toSong(original)) }
+        runAndClose {
+            val id = songRepository.save(form.toSong(original))
+            // 메트로놈에서 만든 곡은 바로 선택된 곡이 된다.
+            if (fromMetronome) settingsRepository.setMetronomeSongId(id)
+        }
     }
 
     fun onArchive() = runAndClose { songRepository.archive(original.id) }

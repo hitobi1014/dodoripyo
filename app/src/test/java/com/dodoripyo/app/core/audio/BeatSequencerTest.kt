@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.audio
 
+import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -62,5 +63,13 @@ class BeatSequencerTest {
         sequencer.advance(settings.copy(beatsPerBar = 2))
 
         assertEquals(0, sequencer.beatIndex)
+    }
+
+    @Test
+    fun `점4분음표 기준 6-8박자는 8분음표를 BPM의 3배로 친다`() {
+        val dotted = settings.copy(bpm = 60, beatsPerBar = 6, beatUnit = 8, bpmBasis = BpmBasis.DOTTED)
+
+        assertEquals(16_000, BeatSequencer(48_000).advance(dotted))
+        assertEquals(48_000, BeatSequencer(48_000).advance(dotted.copy(bpmBasis = BpmBasis.BEAT)))
     }
 }

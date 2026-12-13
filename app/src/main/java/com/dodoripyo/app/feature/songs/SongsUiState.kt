@@ -20,3 +20,7 @@ data class SongsUiState(
     val songs: List<Song> = emptyList(),
     val instruments: List<Instrument> = emptyList()
 )
+
+sealed interface SongsEffect {
+    data object OpenMetronome : SongsEffect
+}

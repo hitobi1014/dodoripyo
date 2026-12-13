@@ -36,6 +36,6 @@ class BeatSequencer(sampleRate: Int) {
             beatIndex == 0 && current.accentFirst -> ClickLevel.ACCENT
             else -> ClickLevel.BEAT
         }
-        return timeline.nextIntervalSamples(current.bpm, current.subdivision)
+        return timeline.nextIntervalSamples(current.clickBpm, current.subdivision)
     }
 }

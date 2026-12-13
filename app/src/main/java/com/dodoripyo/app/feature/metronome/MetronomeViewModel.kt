@@ -5,11 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.data.repository.SongRepository
+import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.withMetronome
 import com.dodoripyo.app.service.PracticeServiceController
+import com.dodoripyo.app.service.SongMetronomeLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -17,6 +24,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -24,13 +32,44 @@ import kotlinx.coroutines.launch
 class MetronomeViewModel @Inject constructor(
     private val engine: MetronomeEngine,
     private val serviceController: PracticeServiceController,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val songRepository: SongRepository,
+    private val songLoader: SongMetronomeLoader
 ) : ViewModel() {
     private val tapTempo = TapTempo()
 
-    val uiState: StateFlow<MetronomeUiState> = combine(engine.state, engine.currentBeat) { state, beat ->
-        MetronomeUiState(settings = state.settings, isPlaying = state.isPlaying, currentBeat = beat)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MetronomeUiState())
+    private val isSongSheetOpen = MutableStateFlow(false)
+    private val effectChannel = Channel<MetronomeEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
+
+    private val songs = songRepository.observeSongs()
+
+    // 보관한 곡은 선택이 없는 것으로 본다.
+    private val selectedSong = combine(songs, settingsRepository.metronomeSongId) { list, id ->
+        list.firstOrNull { it.id == id }
+    }
+
+    val uiState: StateFlow<MetronomeUiState> = combine(
+        engine.state,
+        engine.currentBeat,
+        selectedSong,
+        songs,
+        isSongSheetOpen
+    ) { state, beat, selected, list, sheetOpen ->
+        MetronomeUiState(
+            settings = state.settings,
+            isPlaying = state.isPlaying,
+            currentBeat = beat,
+            selectedSong = selected,
+            songs = list.sortedByDescending { it.updatedAt },
+            isSongSheetOpen = sheetOpen
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        // 첫 화면에 기본값(120, 4/4)이 잠깐 보이지 않게 엔진의 지금 값으로 시작한다.
+        MetronomeUiState(settings = engine.state.value.settings, isPlaying = engine.state.value.isPlaying)
+    )
 
     init {
         viewModelScope.launch {
@@ -61,7 +100,9 @@ class MetronomeViewModel @Inject constructor(
         onBpmChange(bpm)
     }
 
-    fun onBeatsPerBarChange(beats: Int) = update { it.copy(beatsPerBar = beats) }
+    // 박자 칩은 모두 4분음표 박자다.
+    fun onBeatsPerBarChange(beats: Int) =
+        update { it.copy(beatsPerBar = beats, beatUnit = 4, bpmBasis = BpmBasis.BEAT) }
 
     fun onSubdivisionChange(subdivision: Int) = update { it.copy(subdivision = subdivision) }
 
@@ -71,10 +112,33 @@ class MetronomeViewModel @Inject constructor(
 
     fun onVolumeChange(volume: Float) = update { it.copy(volume = volume) }
 
-    // 곡 연동은 M2-5에서 연결한다.
-    fun onLoadSong() = Unit
+    fun onLoadSong() {
+        isSongSheetOpen.value = true
+    }
 
-    fun onSaveToSong() = Unit
+    fun onSongSheetDismiss() {
+        isSongSheetOpen.value = false
+    }
+
+    /** [song]이 null이면 선택을 해제한다. 설정 값은 그대로 둔다. */
+    fun onSongSelect(song: Song?) {
+        isSongSheetOpen.value = false
+        viewModelScope.launch {
+            if (song == null) settingsRepository.setMetronomeSongId(null) else songLoader.load(song)
+        }
+    }
+
+    fun onSaveToSong() {
+        viewModelScope.launch {
+            val song = selectedSong.first()
+            if (song == null) {
+                effectChannel.send(MetronomeEffect.CreateSong)
+                return@launch
+            }
+            songRepository.save(song.withMetronome(engine.state.value.settings))
+            effectChannel.send(MetronomeEffect.Saved(song.title))
+        }
+    }
 
     private fun update(transform: (MetronomeSettings) -> MetronomeSettings) = engine.updateSettings(transform)
 

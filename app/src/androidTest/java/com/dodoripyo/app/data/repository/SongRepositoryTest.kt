@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -65,6 +66,7 @@ class SongRepositoryTest : DaoTest() {
         assertEquals("캐논", item?.name)
         assertEquals(DefaultDataInitializer.SONG_CATEGORY_ID, item?.categoryId)
         assertEquals(listOf(1), item?.defaultTargets)
+        assertEquals(1, db.practiceItemDao().observeActive().first().size)
     }
 
     @Test
@@ -93,5 +95,18 @@ class SongRepositoryTest : DaoTest() {
         assertEquals(id, repository.observeSongs().first().single().id)
         assertEquals(emptyList<Song>(), repository.observeArchivedSongs().first())
         assertNull(item(id)?.archivedAt)
+    }
+
+    @Test
+    fun songIsNotSavedWhenItemInsertFails() = runTest {
+        val repository = repository()
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_item BEFORE INSERT ON practice_item BEGIN SELECT RAISE(ABORT, 'fail'); END"
+        )
+
+        val result = runCatching { repository.save(draft) }
+
+        assertTrue(result.isFailure)
+        assertEquals(emptyList<Song>(), repository.observeSongs().first())
     }
 }

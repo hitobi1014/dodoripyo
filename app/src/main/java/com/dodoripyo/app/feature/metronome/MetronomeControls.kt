@@ -4,10 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
@@ -36,13 +39,24 @@ import com.dodoripyo.app.domain.model.MetronomeSettings
 import kotlin.math.roundToInt
 
 @Composable
-internal fun MetronomeHeader(onLoadSong: () -> Unit) {
+internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = stringResource(R.string.tab_metronome), style = MaterialTheme.typography.headlineMedium)
+        Column(modifier = Modifier.weight(1f).padding(end = DodoSpacing.small)) {
+            Text(text = stringResource(R.string.tab_metronome), style = MaterialTheme.typography.headlineMedium)
+            if (songTitle != null) {
+                Text(
+                    text = songTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         OutlinedButton(onClick = onLoadSong) {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(DodoSpacing.small))
@@ -53,28 +67,40 @@ internal fun MetronomeHeader(onLoadSong: () -> Unit) {
 
 @Composable
 internal fun BeatIndicator(uiState: MetronomeUiState) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
-    ) {
-        repeat(uiState.settings.beatsPerBar) { beat ->
-            val active = uiState.currentBeat == beat
-            val colors = MaterialTheme.colorScheme
-            Surface(
-                modifier = Modifier.weight(1f).height(64.dp),
-                shape = RoundedCornerShape(DodoRadius.button),
-                color = if (active) colors.primaryContainer else colors.surface,
-                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outline)
+    // 박이 많으면 칸이 좁아지므로 두 줄로 나눈다.
+    val beats = (0 until uiState.settings.beatsPerBar).toList()
+    val perRow = if (beats.size > 6) (beats.size + 1) / 2 else beats.size
+    Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        beats.chunked(perRow).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    val label = if (beat == 0 && uiState.settings.accentFirst) {
-                        stringResource(R.string.metronome_accent_beat)
-                    } else {
-                        (beat + 1).toString()
-                    }
-                    Text(text = label, style = MaterialTheme.typography.titleLarge)
-                }
+                row.forEach { beat -> BeatCell(uiState, beat, Modifier.weight(1f)) }
+                // 둘째 줄의 빈 자리를 채워 칸 너비를 맞춘다.
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+@Composable
+private fun BeatCell(uiState: MetronomeUiState, beat: Int, modifier: Modifier) {
+    val active = uiState.currentBeat == beat
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(DodoRadius.button),
+        color = if (active) colors.primaryContainer else colors.surface,
+        border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outline)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            val label = if (beat == 0 && uiState.settings.accentFirst) {
+                stringResource(R.string.metronome_accent_beat)
+            } else {
+                (beat + 1).toString()
+            }
+            Text(text = label, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -82,8 +108,12 @@ internal fun BeatIndicator(uiState: MetronomeUiState) {
 @Composable
 internal fun BpmDisplay(uiState: MetronomeUiState) {
     Text(text = uiState.settings.bpm.toString(), style = MaterialTheme.typography.displayLarge)
+    val isDotted = uiState.settings.clickBpm != uiState.settings.bpm
     Text(
-        text = stringResource(R.string.metronome_bpm_marking, stringResource(uiState.tempoMarking.labelRes)),
+        text = stringResource(
+            if (isDotted) R.string.metronome_bpm_marking_dotted else R.string.metronome_bpm_marking,
+            stringResource(uiState.tempoMarking.labelRes)
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

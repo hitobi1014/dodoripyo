@@ -9,12 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -105,7 +104,7 @@ internal fun SongFilterBar(
 }
 
 @Composable
-internal fun SongCard(song: Song, onClick: () -> Unit, onPlay: () -> Unit) {
+internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
@@ -131,19 +130,12 @@ internal fun SongCard(song: Song, onClick: () -> Unit, onPlay: () -> Unit) {
                     color = muted
                 )
             }
-            Surface(
-                onClick = onPlay,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.ic_tab_metronome),
-                        contentDescription = stringResource(R.string.songs_open_metronome)
-                    )
-                }
+            IconButton(onClick = onEdit) {
+                Icon(
+                    painterResource(R.drawable.ic_edit),
+                    contentDescription = stringResource(R.string.songs_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

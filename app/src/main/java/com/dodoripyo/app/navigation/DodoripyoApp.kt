@@ -26,6 +26,15 @@ fun DodoripyoApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
+    // 탭을 옮길 때는 탭별 화면 상태를 남긴다.
+    val openTab: (Any) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         bottomBar = {
             // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
@@ -38,13 +47,7 @@ fun DodoripyoApp() {
                         label = stringResource(tab.labelRes),
                         iconRes = tab.iconRes,
                         selected = currentDestination?.hasRoute(tab.routeClass) == true,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        onClick = { openTab(tab.route) }
                     )
                 }
             )
@@ -56,11 +59,14 @@ fun DodoripyoApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable<LogRoute> { LogScreen() }
-            composable<MetronomeRoute> { MetronomeScreen() }
+            composable<MetronomeRoute> {
+                MetronomeScreen(onCreateSong = { navController.navigate(SongEditRoute(fromMetronome = true)) })
+            }
             composable<SongsRoute> {
                 SongsScreen(
                     onAddSong = { navController.navigate(SongEditRoute()) },
-                    onEditSong = { navController.navigate(SongEditRoute(it)) }
+                    onEditSong = { navController.navigate(SongEditRoute(it)) },
+                    onOpenMetronome = { openTab(MetronomeRoute) }
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }

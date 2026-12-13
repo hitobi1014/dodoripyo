@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
+import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
@@ -34,6 +35,13 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     /** 메트로놈의 마지막 설정. 소리와 음량은 default_sound, volume 키를 함께 쓴다. */
     val metronome: Flow<MetronomeSettings> = preferences.map { it.toMetronome() }.distinctUntilChanged()
 
+    /** 메트로놈에 선택된 곡. */
+    val metronomeSongId: Flow<String?> = preferences.map { it[METRONOME_SONG_ID] }.distinctUntilChanged()
+
+    suspend fun setMetronomeSongId(id: String?) {
+        dataStore.edit { if (id == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = id }
+    }
+
     suspend fun saveMetronome(metronome: MetronomeSettings) {
         dataStore.edit {
             it[METRONOME_BPM] = metronome.bpm
@@ -42,6 +50,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
             it[DEFAULT_SOUND] = metronome.sound.name
             it[VOLUME] = metronome.volume
+            it[METRONOME_BEAT_UNIT] = metronome.beatUnit
+            it[METRONOME_BPM_BASIS] = metronome.bpmBasis.name
         }
     }
 
@@ -94,7 +104,9 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             subdivision = this[METRONOME_SUBDIVISION] ?: defaults.subdivision,
             accentFirst = this[METRONOME_ACCENT_FIRST] ?: defaults.accentFirst,
             sound = app.defaultSound,
-            volume = app.volume
+            volume = app.volume,
+            beatUnit = this[METRONOME_BEAT_UNIT] ?: defaults.beatUnit,
+            bpmBasis = enumOr(this[METRONOME_BPM_BASIS], defaults.bpmBasis)
         ).coerced()
     }
 
@@ -115,6 +127,9 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")
         val METRONOME_ACCENT_FIRST = booleanPreferencesKey("metronome_accent_first")
+        val METRONOME_BEAT_UNIT = intPreferencesKey("metronome_beat_unit")
+        val METRONOME_BPM_BASIS = stringPreferencesKey("metronome_bpm_basis")
+        val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")
     }
 }

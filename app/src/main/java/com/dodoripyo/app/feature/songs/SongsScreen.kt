@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +31,22 @@ import com.dodoripyo.app.core.designsystem.DodoSpacing
 import kotlinx.coroutines.Dispatchers
 
 @Composable
-fun SongsScreen(onAddSong: () -> Unit, onEditSong: (String) -> Unit, viewModel: SongsViewModel = hiltViewModel()) {
+fun SongsScreen(
+    onAddSong: () -> Unit,
+    onEditSong: (String) -> Unit,
+    onOpenMetronome: () -> Unit,
+    viewModel: SongsViewModel = hiltViewModel()
+) {
     // 입력값이 한 프레임 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     val filter = uiState.filter
+    LaunchedEffect(Unit) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                SongsEffect.OpenMetronome -> onOpenMetronome()
+            }
+        }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = DodoSpacing.screen),
@@ -85,7 +98,14 @@ fun SongsScreen(onAddSong: () -> Unit, onEditSong: (String) -> Unit, viewModel: 
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
                 items(uiState.songs, key = { it.id }) { song ->
-                    SongCard(song = song, onClick = { onEditSong(song.id) }, onPlay = viewModel::onPlaySong)
+                    SongCard(
+                        song = song,
+                        // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
+                        onClick = {
+                            if (song.archivedAt == null) viewModel.onSongSelect(song) else onEditSong(song.id)
+                        },
+                        onEdit = { onEditSong(song.id) }
+                    )
                 }
             }
         }

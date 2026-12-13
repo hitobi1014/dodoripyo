@@ -4,19 +4,29 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SongRepository
+import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.service.SongMetronomeLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SongsViewModel @Inject constructor(songRepository: SongRepository, instrumentRepository: InstrumentRepository) :
-    ViewModel() {
+class SongsViewModel @Inject constructor(
+    songRepository: SongRepository,
+    instrumentRepository: InstrumentRepository,
+    private val songLoader: SongMetronomeLoader
+) : ViewModel() {
     private val filter = MutableStateFlow(SongFilter())
+    private val effectChannel = Channel<SongsEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<SongsUiState> = combine(
         songRepository.observeSongs(),
@@ -46,6 +56,11 @@ class SongsViewModel @Inject constructor(songRepository: SongRepository, instrum
 
     fun onShowArchivedToggle() = filter.update { it.copy(showArchived = !it.showArchived) }
 
-    // 곡 설정을 메트로놈에 적용하는 연결은 M2-5에서 한다.
-    fun onPlaySong() = Unit
+    /** 곡 설정을 메트로놈에 적용한 뒤 화면을 옮긴다. */
+    fun onSongSelect(song: Song) {
+        viewModelScope.launch {
+            songLoader.load(song)
+            effectChannel.send(SongsEffect.OpenMetronome)
+        }
+    }
 }

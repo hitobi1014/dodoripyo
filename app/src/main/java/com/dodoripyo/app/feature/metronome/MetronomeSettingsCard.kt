@@ -56,10 +56,14 @@ internal fun MetronomeSettingsCard(
     onVolumeChange: (Float) -> Unit
 ) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        DodoSettingRow(stringResource(R.string.metronome_time_signature)) {
+        // 칩에 없는 박자(곡에서 불러온 6/8 등)는 이름 옆에 적는다.
+        val isChip = settings.beatUnit == 4 && settings.beatsPerBar in BEAT_OPTIONS
+        val timeSignature = stringResource(R.string.metronome_time_signature)
+        val signature = stringResource(R.string.metronome_signature, settings.beatsPerBar, settings.beatUnit)
+        DodoSettingRow(if (isChip) timeSignature else "$timeSignature $signature") {
             Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                 BEAT_OPTIONS.forEach { beats ->
-                    BeatChip(beats, selected = settings.beatsPerBar == beats) { onBeatsPerBarChange(beats) }
+                    BeatChip(beats, selected = isChip && settings.beatsPerBar == beats) { onBeatsPerBarChange(beats) }
                 }
             }
         }
