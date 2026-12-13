@@ -77,6 +77,10 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
     suspend fun markDefaultDataInitialized() = set(DEFAULT_DATA_INITIALIZED, true)
 
+    suspend fun isNotificationPermissionAsked(): Boolean = preferences.first()[NOTIFICATION_PERMISSION_ASKED] == true
+
+    suspend fun markNotificationPermissionAsked() = set(NOTIFICATION_PERMISSION_ASKED, true)
+
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { it[key] = value }
     }
@@ -130,6 +134,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val METRONOME_BEAT_UNIT = intPreferencesKey("metronome_beat_unit")
         val METRONOME_BPM_BASIS = stringPreferencesKey("metronome_bpm_basis")
         val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")
+        val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")
     }
 }

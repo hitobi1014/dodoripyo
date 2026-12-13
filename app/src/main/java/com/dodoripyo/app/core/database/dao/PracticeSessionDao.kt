@@ -23,4 +23,13 @@ interface PracticeSessionDao {
 
     @Query("DELETE FROM practice_session WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("SELECT * FROM practice_session WHERE status = 'IN_PROGRESS' LIMIT 1")
+    fun observeInProgress(): Flow<PracticeSessionEntity?>
+
+    @Query("SELECT * FROM practice_session WHERE status = 'DONE' ORDER BY started_at DESC LIMIT 1")
+    fun observeLatestDone(): Flow<PracticeSessionEntity?>
+
+    @Query("SELECT * FROM practice_session WHERE status = 'IN_PROGRESS' LIMIT 1")
+    suspend fun findInProgress(): PracticeSessionEntity?
 }

@@ -21,10 +21,25 @@ interface SetLogDao {
     @Query("DELETE FROM set_log WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("SELECT * FROM set_log WHERE session_item_id = :sessionItemId AND done_at IS NOT NULL ORDER BY set_index")
+    suspend fun getDone(sessionItemId: String): List<SetLogEntity>
+
     /** 세션을 끝낼 때 미완료 세트를 지운다(Q20). */
     @Query(
         "DELETE FROM set_log WHERE done_at IS NULL AND session_item_id IN " +
             "(SELECT id FROM session_item WHERE session_id = :sessionId)"
     )
     suspend fun deleteUncompletedBySession(sessionId: String)
+
+    @Query(
+        "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
+            "WHERE session_item.session_id = :sessionId ORDER BY set_log.set_index"
+    )
+    fun observeBySession(sessionId: String): Flow<List<SetLogEntity>>
+
+    @Query(
+        "SELECT set_log.* FROM set_log JOIN session_item ON session_item.id = set_log.session_item_id " +
+            "WHERE session_item.session_id = :sessionId ORDER BY set_log.set_index"
+    )
+    suspend fun getBySession(sessionId: String): List<SetLogEntity>
 }

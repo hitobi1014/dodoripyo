@@ -1,8 +1,15 @@
 package com.dodoripyo.app.feature.library
 
+import com.dodoripyo.app.domain.model.Instrument
+
 data class RoutinesUiState(
     val isLoading: Boolean = true,
     val sections: List<RoutineSection> = emptyList(),
-    /** 악기 id → 이름. */
-    val instrumentNames: Map<String, String> = emptyMap()
+    val instruments: List<Instrument> = emptyList(),
+    val defaultInstrumentId: String? = null,
+    val hasActiveSession: Boolean = false
 )
+
+sealed interface RoutinesEffect {
+    data object OpenSession : RoutinesEffect
+}

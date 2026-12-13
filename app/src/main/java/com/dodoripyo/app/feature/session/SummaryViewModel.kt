@@ -1,0 +1,145 @@
+package com.dodoripyo.app.feature.session
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.data.repository.SessionRepository
+import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.RoutineReview
+import com.dodoripyo.app.domain.progress.sessionXp
+import com.dodoripyo.app.service.SessionMetronome
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private const val KEY_MEMO = "memo"
+
+@HiltViewModel
+class SummaryViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+    private val repository: SessionRepository,
+    private val metronome: SessionMetronome,
+    private val time: Clock
+) : ViewModel() {
+    private val resumeOnContinue: Boolean = savedStateHandle["resumeOnContinue"] ?: false
+    private val isAskingRoutine = MutableStateFlow(false)
+    private var isLeaving = false
+
+    // 아래의 getStateFlow가 빈 값을 넣기 전에 본다.
+    private val hasTypedMemo = savedStateHandle.contains(KEY_MEMO)
+
+    private val effectChannel = Channel<SummaryEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
+
+    // 저장해서 세션이 없어져도 마지막 내용을 그대로 둔다.
+    private val content = repository.observeActive().filterNotNull()
+        .map { summaryOf(it, repository.routineReview(), time.millis()) }
+
+    val uiState: StateFlow<SummaryUiState> = combine(
+        content,
+        savedStateHandle.getStateFlow(KEY_MEMO, ""),
+        isAskingRoutine
+    ) { summary, memo, asking -> summary.copy(memo = memo, isAskingRoutine = asking) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SummaryUiState())
+
+    init {
+        viewModelScope.launch {
+            val session = repository.observeActive().first()
+            if (session == null) {
+                effectChannel.send(SummaryEffect.Saved)
+            } else if (!hasTypedMemo) {
+                savedStateHandle[KEY_MEMO] = session.memo.orEmpty()
+            }
+        }
+    }
+
+    fun onMemoChange(memo: String) {
+        savedStateHandle[KEY_MEMO] = memo
+    }
+
+    fun onContinue() = leave {
+        repository.setSessionMemo(savedStateHandle[KEY_MEMO] ?: "")
+        if (resumeOnContinue) repository.resume()
+        effectChannel.send(SummaryEffect.Continue)
+    }
+
+    /** 루틴과 다르게 연습했으면 먼저 루틴에 반영할지 묻는다. */
+    fun onSave() {
+        viewModelScope.launch {
+            if (repository.routineReview()?.updatedEntries != null) {
+                isAskingRoutine.update { true }
+            } else {
+                finish(applyToRoutine = false)
+            }
+        }
+    }
+
+    fun onRoutineAnswer(apply: Boolean) {
+        isAskingRoutine.value = false
+        finish(apply)
+    }
+
+    fun onRoutineDismiss() {
+        isAskingRoutine.value = false
+    }
+
+    private fun finish(applyToRoutine: Boolean) = leave {
+        metronome.stop()
+        repository.finish(memo = savedStateHandle[KEY_MEMO] ?: "", applyToRoutine = applyToRoutine)
+        effectChannel.send(SummaryEffect.Saved)
+    }
+
+    // 버튼을 두 번 눌러도 한 번만 처리한다.
+    private fun leave(block: suspend () -> Unit) {
+        if (isLeaving) return
+        isLeaving = true
+        viewModelScope.launch { block() }
+    }
+}
+
+private fun summaryOf(session: ActiveSession, review: RoutineReview?, now: Long): SummaryUiState {
+    val total = (session.clock.elapsedMs(now) / 1000).toInt()
+    val incomplete = session.entries.flatMap { entry ->
+        entry.sets.mapIndexedNotNull { index, set ->
+            if (set.isDone) null else IncompleteSet(entry.name, index + 1)
+        }
+    }
+    val items = session.entries.mapIndexedNotNull { index, entry ->
+        val running = if (index == session.clock.currentIndex) session.clock.itemElapsedMs(now) / 1000 else 0
+        val seconds = entry.activeSeconds + running.toInt()
+        val done = entry.sets.filter { it.isDone }
+        if (done.isEmpty() && seconds == 0) return@mapIndexedNotNull null
+        SummaryItem(
+            id = entry.id,
+            name = entry.name,
+            categoryName = entry.categoryName,
+            isSongCategory = entry.isSongCategory,
+            setCount = done.size,
+            reps = if (entry.type == ItemType.REPS) done.sumOf { it.actual } else null,
+            seconds = seconds,
+            bpm = done.mapNotNull { it.bpm }.lastOrNull()
+        )
+    }
+    return SummaryUiState(
+        isLoading = false,
+        activeSeconds = total,
+        doneSetCount = session.entries.sumOf { entry -> entry.sets.count { it.isDone } },
+        xp = sessionXp(total, review?.isCompleted == true),
+        incompleteCount = incomplete.size,
+        onlyIncomplete = incomplete.singleOrNull(),
+        items = items
+    )
+}

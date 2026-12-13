@@ -1,0 +1,41 @@
+package com.dodoripyo.app.domain.model
+
+data class SessionSet(
+    val id: String,
+    val target: Int,
+    val actual: Int,
+    val isDone: Boolean,
+    /** 메트로놈을 켜고 끝낸 세트의 BPM(Q22). */
+    val bpm: Int? = null
+)
+
+/** 세션에 담긴 항목. 목표와 휴식은 시작할 때 복사한 값이다. */
+data class SessionEntry(
+    val id: String,
+    val itemId: String,
+    val name: String,
+    val type: ItemType,
+    val restSeconds: Int,
+    /** 지나간 차례에 쌓인 시간. 지금 차례의 시간은 [SessionClock]으로 더한다. */
+    val activeSeconds: Int,
+    val sets: List<SessionSet>,
+    val categoryName: String = "",
+    val isSongCategory: Boolean = false,
+    /** 항목에 적어 둔 메모. */
+    val itemMemo: String? = null,
+    /** 이번 세션에서 적은 메모. */
+    val memo: String? = null
+) {
+    val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
+}
+
+data class ActiveSession(
+    val id: String,
+    val instrumentId: String,
+    val routineId: String?,
+    val clock: SessionClock,
+    val entries: List<SessionEntry>,
+    val memo: String? = null
+) {
+    val incompleteSetCount: Int get() = entries.sumOf { entry -> entry.sets.count { !it.isDone } }
+}
