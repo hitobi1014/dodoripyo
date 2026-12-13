@@ -72,7 +72,7 @@ private fun previousText(record: PreviousRecord, type: ItemType): String? {
 }
 
 @Composable
-private fun CategoryChip(name: String, isSong: Boolean) {
+internal fun CategoryChip(name: String, isSong: Boolean) {
     if (name.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     Text(

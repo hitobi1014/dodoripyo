@@ -25,12 +25,18 @@ import com.dodoripyo.app.core.designsystem.DodoSpacing
 
 /** 연습 진행 화면. 접거나 뒤로 가도 세션은 계속된다. */
 @Composable
-fun SessionScreen(onCollapse: () -> Unit, onClose: () -> Unit, viewModel: SessionViewModel = hiltViewModel()) {
+fun SessionScreen(
+    onCollapse: () -> Unit,
+    onClose: () -> Unit,
+    onOpenSummary: (resumeOnContinue: Boolean) -> Unit,
+    viewModel: SessionViewModel = hiltViewModel()
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 SessionEffect.Close -> onClose()
+                is SessionEffect.OpenSummary -> onOpenSummary(effect.resumeOnContinue)
             }
         }
     }

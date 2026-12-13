@@ -7,6 +7,7 @@ import com.dodoripyo.app.core.database.entity.CategoryKind
 import com.dodoripyo.app.core.database.entity.ClickSound as EntityClickSound
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
 import com.dodoripyo.app.core.database.entity.PracticeSessionEntity
+import com.dodoripyo.app.core.database.entity.RoutineItemEntity
 import com.dodoripyo.app.core.database.entity.SessionItemEntity
 import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.core.database.entity.SessionStatus
@@ -17,10 +18,15 @@ import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.MetronomeSource
 import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.RecentSession
+import com.dodoripyo.app.domain.model.RoutineEntry
+import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionSet
+import com.dodoripyo.app.domain.model.isRoutineCompleted
+import com.dodoripyo.app.domain.model.updatedRoutineEntries
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +72,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
             instrumentId = session.instrumentId,
             routineId = session.routineId,
             clock = state.toClock(session.startedAt),
+            memo = session.memo,
             entries = rows.mapNotNull { row ->
                 val item = itemsById[row.itemId] ?: return@mapNotNull null
                 val category = categoriesById[item.categoryId]
@@ -307,24 +314,121 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
         return SavedMetronome(bpm, beats, subdivision, sound?.let { ClickSound.valueOf(it.name) })
     }
 
-    /** 미완료 세트를 지우고(Q20) 세션을 완료한다. */
-    suspend fun finish(now: Long = System.currentTimeMillis()) = database.withTransaction {
+    /** 가장 최근에 끝낸 연습. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeRecent(): Flow<RecentSession?> = database.practiceSessionDao().observeLatestDone()
+        .flatMapLatest { session ->
+            if (session == null) return@flatMapLatest flowOf(null)
+            combine(
+                database.sessionItemDao().observeBySession(session.id),
+                database.setLogDao().observeBySession(session.id),
+                database.practiceItemDao().observeAll()
+            ) { rows, sets, items ->
+                val done = sets.filter { it.doneAt != null }.map { it.sessionItemId }.toSet()
+                val names = items.associate { it.id to it.name }
+                RecentSession(
+                    startedAt = session.startedAt,
+                    instrumentId = session.instrumentId,
+                    activeSeconds = session.activeSeconds,
+                    itemNames = rows.filter { it.id in done || it.activeSeconds > 0 }.mapNotNull { names[it.itemId] }
+                )
+            }
+        }
+
+    suspend fun setSessionMemo(memo: String, now: Long = System.currentTimeMillis()) = database.withTransaction {
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
-        val saved = database.activeSessionStateDao().get()?.toClock(session.startedAt) ?: return@withTransaction
-        val clock = completeExpiredTimer(session.id, saved, now)
-        addSeconds(session.id, clock.currentIndex, (clock.itemElapsedMs(now) / 1000).toInt(), now)
-        val sets = database.setLogDao().getBySession(session.id)
-        database.setLogDao().deleteUncompletedBySession(session.id)
-        database.practiceSessionDao().update(
-            session.copy(
-                endedAt = now,
-                activeSeconds = (clock.elapsedMs(now) / 1000).toInt(),
-                status = SessionStatus.DONE,
-                routineCompleted = session.routineId != null && sets.isNotEmpty() && sets.all { it.doneAt != null },
-                updatedAt = now
+        database.practiceSessionDao().update(session.copy(memo = memo.trim().ifEmpty { null }, updatedAt = now))
+    }
+
+    /** 진행 중 세션의 루틴 완주 여부와 루틴에 반영할 변경. 루틴으로 시작하지 않았으면 null. */
+    suspend fun routineReview(): RoutineReview? = database.withTransaction {
+        val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction null
+        val routineId = session.routineId ?: return@withTransaction null
+        review(session.id, routineId)
+    }
+
+    /**
+     * 미완료 세트를 지우고(Q20) 세션을 완료한다. [applyToRoutine]이면 바꾼 항목과 세트를 루틴에도 남긴다.
+     */
+    suspend fun finish(now: Long = System.currentTimeMillis(), memo: String? = null, applyToRoutine: Boolean = false) =
+        database.withTransaction {
+            val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
+            val saved = database.activeSessionStateDao().get()?.toClock(session.startedAt) ?: return@withTransaction
+            val clock = completeExpiredTimer(session.id, saved, now)
+            addSeconds(session.id, clock.currentIndex, (clock.itemElapsedMs(now) / 1000).toInt(), now)
+            // 미완료 세트를 지우기 전의 구성으로 판단한다.
+            val review = session.routineId?.let { review(session.id, it) }
+            if (applyToRoutine) {
+                session.routineId?.let { id -> review?.updatedEntries?.let { updateRoutine(id, it, now) } }
+            }
+            database.setLogDao().deleteUncompletedBySession(session.id)
+            database.practiceSessionDao().update(
+                session.copy(
+                    endedAt = now,
+                    activeSeconds = (clock.elapsedMs(now) / 1000).toInt(),
+                    status = SessionStatus.DONE,
+                    routineCompleted = review?.isCompleted == true,
+                    memo = memo?.trim()?.ifEmpty { null } ?: session.memo.takeIf { memo == null },
+                    updatedAt = now
+                )
             )
+            database.activeSessionStateDao().clear()
+        }
+
+    private suspend fun review(sessionId: String, routineId: String): RoutineReview? {
+        val routine = database.routineDao().observeById(routineId).first() ?: return null
+        val routineEntries = database.routineItemDao().observeByRoutine(routineId).first().mapNotNull { row ->
+            val item = database.practiceItemDao().observeById(row.itemId).first() ?: return@mapNotNull null
+            RoutineEntry(
+                id = row.id,
+                itemId = item.id,
+                name = item.name,
+                type = ItemType.valueOf(item.type.name),
+                targets = row.targets,
+                restSeconds = row.restSeconds,
+                isArchivedItem = item.archivedAt != null
+            )
+        }
+        val sets = database.setLogDao().getBySession(sessionId).groupBy { it.sessionItemId }
+        val entries = database.sessionItemDao().getBySession(sessionId).mapNotNull { row ->
+            val item = database.practiceItemDao().observeById(row.itemId).first() ?: return@mapNotNull null
+            SessionEntry(
+                id = row.id,
+                itemId = item.id,
+                name = item.name,
+                type = ItemType.valueOf(item.type.name),
+                restSeconds = row.restSeconds,
+                activeSeconds = row.activeSeconds,
+                sets = sets[row.id].orEmpty().map { SessionSet(it.id, it.target, it.actual, it.doneAt != null) }
+            )
+        }
+        val updated = updatedRoutineEntries(routineEntries, entries) { UUID.randomUUID().toString() }
+        return RoutineReview(
+            isCompleted = isRoutineCompleted(routineEntries, entries),
+            // 보관한 루틴은 고치지 않는다.
+            updatedEntries = updated.takeIf { routine.archivedAt == null }
         )
-        database.activeSessionStateDao().clear()
+    }
+
+    private suspend fun updateRoutine(routineId: String, entries: List<RoutineEntry>, now: Long) {
+        val dao = database.routineItemDao()
+        val oldIds = dao.observeByRoutine(routineId).first().map { it.id }.toSet()
+        (oldIds - entries.map { it.id }.toSet()).forEach { dao.deleteById(it) }
+        entries.forEachIndexed { index, entry ->
+            val row = RoutineItemEntity(
+                entry.id,
+                routineId,
+                entry.itemId,
+                index,
+                entry.targets,
+                entry.restSeconds,
+                now
+            )
+            if (entry.id in oldIds) dao.update(row) else dao.insert(row)
+        }
+        database.routineDao().observeById(routineId).first()?.let {
+            database.routineDao().update(it.copy(updatedAt = now))
+        }
     }
 
     private suspend fun completeExpiredTimer(

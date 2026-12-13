@@ -37,3 +37,7 @@ data class RoutineEditRoute(val routineId: String? = null)
 
 @Serializable
 data object SessionRoute
+
+/** [resumeOnContinue]면 계속 연습할 때 일시정지를 푼다. */
+@Serializable
+data class SummaryRoute(val resumeOnContinue: Boolean)

@@ -9,6 +9,7 @@ import com.dodoripyo.app.domain.model.Routine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +26,15 @@ class LogViewModel @Inject constructor(
 ) : ViewModel() {
     private val pickedId = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<LogUiState> = combine(
+    private val recent = combine(
+        sessionRepository.observeRecent(),
+        instrumentRepository.observeInstruments(),
+        instrumentRepository.observeArchivedInstruments()
+    ) { session, active, archived ->
+        session to (active + archived).firstOrNull { it.id == session?.instrumentId }?.name.orEmpty()
+    }
+
+    private val start: Flow<LogUiState> = combine(
         instrumentRepository.observeInstruments(),
         instrumentRepository.observeDefaultInstrumentId(),
         routineRepository.observeRoutines(),
@@ -33,6 +42,10 @@ class LogViewModel @Inject constructor(
         pickedId
     ) { instruments, defaultId, routines, session, picked ->
         LogUiState(false, instruments, picked, defaultId, routines, session != null)
+    }
+
+    val uiState: StateFlow<LogUiState> = combine(start, recent) { state, (session, instrument) ->
+        state.copy(recent = session, recentInstrumentName = instrument)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), LogUiState())
 
     private val effectChannel = Channel<LogEffect>(Channel.BUFFERED)

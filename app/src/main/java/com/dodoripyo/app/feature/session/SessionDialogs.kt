@@ -50,9 +50,6 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
 
         SessionDialog.Items -> ItemsSheet(session, viewModel)
 
-        SessionDialog.Finish ->
-            FinishDialog(session, uiState.now, viewModel::onFinishConfirm, viewModel::onFinishCancel)
-
         is SessionDialog.EditSet -> {
             val entry = session.entries.firstOrNull { e -> e.sets.any { it.id == dialog.setId } } ?: return
             val set = entry.sets.first { it.id == dialog.setId }
@@ -195,22 +192,4 @@ private fun ItemsSheet(session: ActiveSession, viewModel: SessionViewModel) {
             }
         }
     }
-}
-
-@Composable
-private fun FinishDialog(session: ActiveSession, now: Long, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val time = formatTime((session.clock.elapsedMs(now) / 1000).toInt())
-    val incomplete = session.incompleteSetCount
-    val message = stringResource(R.string.session_finish_time, time) + if (incomplete > 0) {
-        "\n" + stringResource(R.string.session_finish_incomplete, incomplete)
-    } else {
-        ""
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.session_finish_title)) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.session_finish)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.session_back)) } }
-    )
 }

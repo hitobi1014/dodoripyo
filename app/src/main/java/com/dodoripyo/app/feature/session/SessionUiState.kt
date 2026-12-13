@@ -9,7 +9,6 @@ import com.dodoripyo.app.domain.model.SessionEntry
 sealed interface SessionDialog {
     data object Picker : SessionDialog
     data object Items : SessionDialog
-    data object Finish : SessionDialog
     data class EditSet(val setId: String) : SessionDialog
     data class Memo(val entryId: String) : SessionDialog
 }
@@ -38,4 +37,7 @@ data class MiniMetronomeState(
 
 sealed interface SessionEffect {
     data object Close : SessionEffect
+
+    /** [resumeOnContinue]는 요약에서 계속 연습할 때 일시정지를 풀지 여부. */
+    data class OpenSummary(val resumeOnContinue: Boolean) : SessionEffect
 }

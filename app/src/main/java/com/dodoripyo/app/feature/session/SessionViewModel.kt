@@ -46,7 +46,6 @@ class SessionViewModel @Inject constructor(
     private val metronome: SessionMetronome
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
-    private var wasPaused = false
     private val shouldAskNotification = MutableStateFlow(false)
 
     // 다시 그릴 때만 쓰며 시간을 더하지 않는다.
@@ -200,21 +199,11 @@ class SessionViewModel @Inject constructor(
 
     /** 요약을 보는 동안은 시간을 멈춘다. */
     fun onFinishRequest() {
-        wasPaused = uiState.value.session?.clock?.pausedAt != null
-        dialog.value = SessionDialog.Finish
-        edit { repository.pause() }
-    }
-
-    fun onFinishCancel() {
-        dialog.value = null
-        if (!wasPaused) edit { repository.resume() }
-    }
-
-    fun onFinishConfirm() {
+        val wasPaused = uiState.value.session?.clock?.pausedAt != null
         dialog.value = null
         edit {
-            metronome.stop()
-            repository.finish()
+            repository.pause()
+            effectChannel.send(SessionEffect.OpenSummary(resumeOnContinue = !wasPaused))
         }
     }
 

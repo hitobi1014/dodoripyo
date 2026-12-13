@@ -34,7 +34,8 @@ data class ActiveSession(
     val instrumentId: String,
     val routineId: String?,
     val clock: SessionClock,
-    val entries: List<SessionEntry>
+    val entries: List<SessionEntry>,
+    val memo: String? = null
 ) {
     val incompleteSetCount: Int get() = entries.sumOf { entry -> entry.sets.count { !it.isDone } }
 }

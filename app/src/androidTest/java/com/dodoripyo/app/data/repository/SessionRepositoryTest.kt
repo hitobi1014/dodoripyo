@@ -210,4 +210,37 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(SavedMetronome(96, 3, 1), source.inSession)
         assertEquals(SavedMetronome(96, 3, 1, ClickSound.WOOD), source.last)
     }
+
+    @Test
+    fun finishKeepsMemoAndShowsAsTheRecentSession() = runTest {
+        assertNull(repository.observeRecent().first())
+        val id = repository.start("instrument", "routine", now = 1_000)
+        repository.setDone(active().entries[0].sets[0].id, true, now = 2_000)
+
+        repository.finish(now = 61_000, memo = " good ")
+
+        assertEquals("good", session(id).memo)
+        val recent = requireNotNull(repository.observeRecent().first())
+        assertEquals(60, recent.activeSeconds)
+        assertEquals(1, recent.itemNames.size)
+    }
+
+    @Test
+    fun routineChangesAreAppliedOnlyWhenAccepted() = runTest {
+        suspend fun routineTargets() = db.routineItemDao().observeByRoutine("routine").first().map { it.targets }
+        repository.start("instrument", "routine", now = 0)
+        assertNull(repository.routineReview()?.updatedEntries)
+        val original = routineTargets()
+        repository.addSet(active().entries[0].id, now = 1)
+
+        repository.finish(now = 2)
+        assertEquals(original, routineTargets())
+
+        repository.start("instrument", "routine", now = 10)
+        repository.addSet(active().entries[0].id, now = 11)
+        repository.reorder(active().entries.map { it.id }.reversed(), now = 12)
+        repository.finish(now = 13, applyToRoutine = true)
+
+        assertEquals(listOf(original[1], original[0] + original[0].last()), routineTargets())
+    }
 }

@@ -25,6 +25,7 @@ import com.dodoripyo.app.feature.library.RoutinesContent
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.session.SessionScreen
+import com.dodoripyo.app.feature.session.SummaryScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
@@ -48,7 +49,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         }
     }
 
-    val openSession: () -> Unit = { navController.navigate(SessionRoute) { launchSingleTop = true } }
+    // 요약을 보는 중에 알림을 눌러도 요약에 머문다.
+    val openSession: () -> Unit = {
+        if (navController.currentDestination?.hasRoute(SummaryRoute::class) != true) {
+            navController.navigate(SessionRoute) { launchSingleTop = true }
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -84,7 +90,14 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                 SessionScreen(
                     // 접으면 어디서 시작했든 기록 탭으로 간다.
                     onCollapse = { navController.popBackStack(LogRoute, inclusive = false) },
-                    onClose = { navController.popBackStack(LogRoute, inclusive = false) }
+                    onClose = { navController.popBackStack(LogRoute, inclusive = false) },
+                    onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } }
+                )
+            }
+            composable<SummaryRoute> {
+                SummaryScreen(
+                    onContinue = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack(LogRoute, inclusive = false) }
                 )
             }
             composable<SettingsRoute> {
