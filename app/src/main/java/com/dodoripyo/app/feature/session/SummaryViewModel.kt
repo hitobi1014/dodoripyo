@@ -10,6 +10,7 @@ import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.progress.sessionXp
 import com.dodoripyo.app.service.SessionMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,8 @@ private const val KEY_MEMO = "memo"
 class SummaryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: SessionRepository,
-    private val metronome: SessionMetronome
+    private val metronome: SessionMetronome,
+    private val time: Clock
 ) : ViewModel() {
     private val resumeOnContinue: Boolean = savedStateHandle["resumeOnContinue"] ?: false
     private val isAskingRoutine = MutableStateFlow(false)
@@ -44,7 +46,7 @@ class SummaryViewModel @Inject constructor(
 
     // 저장해서 세션이 없어져도 마지막 내용을 그대로 둔다.
     private val content = repository.observeActive().filterNotNull()
-        .map { summaryOf(it, repository.routineReview(), System.currentTimeMillis()) }
+        .map { summaryOf(it, repository.routineReview(), time.millis()) }
 
     val uiState: StateFlow<SummaryUiState> = combine(
         content,

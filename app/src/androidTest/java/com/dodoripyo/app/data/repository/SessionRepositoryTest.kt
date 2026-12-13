@@ -13,6 +13,7 @@ import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionPhase
+import java.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,7 +25,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SessionRepositoryTest : DaoTest() {
-    private val repository by lazy { SessionRepository(db) }
+    private val repository by lazy { SessionRepository(db, Clock.systemUTC()) }
 
     @Before
     fun insertRoutine() = runTest {
@@ -68,7 +69,7 @@ class SessionRepositoryTest : DaoTest() {
         repository.pause(now = 11_000)
 
         // 앱이 종료됐다가 한 시간 뒤에 다시 켜진 상황.
-        val restored = SessionRepository(db)
+        val restored = SessionRepository(db, Clock.systemUTC())
         val clock = requireNotNull(restored.observeActive().first()).clock
         assertEquals(SessionPhase.PAUSED, clock.phase(3_600_000))
         assertEquals(10_000, clock.elapsedMs(3_600_000))
@@ -157,7 +158,7 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(false, active().entries[0].sets[0].isDone)
 
         // 목표 3초가 지난 뒤 앱을 다시 켠 상황.
-        SessionRepository(db).completeSetTimer(now = 600_000)
+        SessionRepository(db, Clock.systemUTC()).completeSetTimer(now = 600_000)
 
         assertTrue(active().entries[0].sets[0].isDone)
         assertNull(active().clock.setTimerSetId)

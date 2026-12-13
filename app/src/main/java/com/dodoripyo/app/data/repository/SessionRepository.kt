@@ -27,6 +27,7 @@ import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionSet
 import com.dodoripyo.app.domain.model.isRoutineCompleted
 import com.dodoripyo.app.domain.model.updatedRoutineEntries
+import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +43,7 @@ import kotlinx.coroutines.flow.map
  * 진행 중 세션. 한 번에 하나만 있으며 모든 변경을 바로 DB에 쓴다.
  * [now]는 테스트에서 시각을 정하려고 받는다.
  */
-class SessionRepository @Inject constructor(private val database: AppDatabase) {
+class SessionRepository @Inject constructor(private val database: AppDatabase, private val time: Clock) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeActive(): Flow<ActiveSession?> = database.practiceSessionDao().observeInProgress()
         .map { it?.id }
@@ -99,7 +100,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
      * 세션을 시작하고 id를 돌려준다. 이미 진행 중이면 새로 만들지 않고 그 id를 돌려준다.
      * [routineId]가 있으면 루틴의 항목과 목표를 복사하고, 없으면 빈 세션이다.
      */
-    suspend fun start(instrumentId: String, routineId: String? = null, now: Long = System.currentTimeMillis()): String =
+    suspend fun start(instrumentId: String, routineId: String? = null, now: Long = time.millis()): String =
         database.withTransaction {
             database.practiceSessionDao().findInProgress()?.let { return@withTransaction it.id }
             val id = UUID.randomUUID().toString()
@@ -154,7 +155,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
     }
 
     /** 항목을 맨 뒤에 더한다. 목표와 휴식은 항목의 기본값이다. */
-    suspend fun addItem(itemId: String, now: Long = System.currentTimeMillis()) = change(now) { sessionId, clock ->
+    suspend fun addItem(itemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val item = database.practiceItemDao().observeById(itemId).first() ?: return@change clock
         val count = database.sessionItemDao().getBySession(sessionId).size
         insertEntry(sessionId, count, item, item.defaultTargets, item.restSeconds, now)
@@ -162,12 +163,12 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
     }
 
     /** [index] 번째 항목을 현재 항목으로 만든다. */
-    suspend fun moveTo(index: Int, now: Long = System.currentTimeMillis()) = change(now) { sessionId, clock ->
+    suspend fun moveTo(index: Int, now: Long = time.millis()) = change(now) { sessionId, clock ->
         move(sessionId, clock, index, now)
     }
 
     /** 세트를 체크하거나 되돌린다. 체크하면 그 항목에 남은 세트가 있을 때 휴식을 시작한다. */
-    suspend fun setDone(setId: String, isDone: Boolean, now: Long = System.currentTimeMillis(), bpm: Int? = null) =
+    suspend fun setDone(setId: String, isDone: Boolean, now: Long = time.millis(), bpm: Int? = null) =
         change(now) { sessionId, clock ->
             val index = itemIndexOf(sessionId, setId) ?: return@change clock
             val moved = move(sessionId, clock, index, now)
@@ -181,48 +182,44 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
         }
 
     /** 시간형 세트의 타이머를 켠다. 끝나면 [completeSetTimer]나 다음 조작 때 체크된다. */
-    suspend fun startSetTimer(setId: String, now: Long = System.currentTimeMillis()) = change(now) { sessionId, clock ->
+    suspend fun startSetTimer(setId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val index = itemIndexOf(sessionId, setId) ?: return@change clock
         val set = database.setLogDao().getBySession(sessionId).first { it.id == setId }
         move(sessionId, clock, index, now).startSetTimer(setId, now, set.target)
     }
 
-    suspend fun cancelSetTimer(now: Long = System.currentTimeMillis()) =
-        change(now) { _, clock -> clock.cancelSetTimer() }
+    suspend fun cancelSetTimer(now: Long = time.millis()) = change(now) { _, clock -> clock.cancelSetTimer() }
 
     /** 시간이 다 된 타이머의 세트를 체크한다. 아직이면 아무것도 바꾸지 않는다. */
-    suspend fun completeSetTimer(now: Long = System.currentTimeMillis(), bpm: Int? = null) =
-        change(now, bpm) { _, clock -> clock }
+    suspend fun completeSetTimer(now: Long = time.millis(), bpm: Int? = null) = change(now, bpm) { _, clock -> clock }
 
     /** 항목의 마지막에 세트를 더한다. 목표는 마지막 세트를 따른다. */
-    suspend fun addSet(sessionItemId: String, now: Long = System.currentTimeMillis()) =
-        change(now) { sessionId, clock ->
-            val row = database.sessionItemDao().getBySession(sessionId)
-                .firstOrNull { it.id == sessionItemId } ?: return@change clock
-            val sets = database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
-            val target = sets.lastOrNull()?.target
-                ?: database.practiceItemDao().observeById(row.itemId).first()?.defaultTargets?.lastOrNull()
-                ?: 1
-            val index = (sets.maxOfOrNull { it.setIndex } ?: -1) + 1
-            database.setLogDao().insert(
-                SetLogEntity(UUID.randomUUID().toString(), row.id, index, target, target, null, null, now)
-            )
-            clock
-        }
+    suspend fun addSet(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        val row = database.sessionItemDao().getBySession(sessionId)
+            .firstOrNull { it.id == sessionItemId } ?: return@change clock
+        val sets = database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
+        val target = sets.lastOrNull()?.target
+            ?: database.practiceItemDao().observeById(row.itemId).first()?.defaultTargets?.lastOrNull()
+            ?: 1
+        val index = (sets.maxOfOrNull { it.setIndex } ?: -1) + 1
+        database.setLogDao().insert(
+            SetLogEntity(UUID.randomUUID().toString(), row.id, index, target, target, null, null, now)
+        )
+        clock
+    }
 
-    suspend fun removeSet(setId: String, now: Long = System.currentTimeMillis()) = change(now) { _, clock ->
+    suspend fun removeSet(setId: String, now: Long = time.millis()) = change(now) { _, clock ->
         database.setLogDao().deleteById(setId)
         if (clock.setTimerSetId == setId) clock.cancelSetTimer() else clock
     }
 
     /** 횟수형 세트의 실제 회수를 고친다. 체크 상태는 그대로다. */
-    suspend fun setActual(setId: String, actual: Int, now: Long = System.currentTimeMillis()) =
-        change(now) { sessionId, clock ->
-            updateSet(sessionId, setId) { it.copy(actual = actual.coerceAtLeast(1), updatedAt = now) }
-            clock
-        }
+    suspend fun setActual(setId: String, actual: Int, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        updateSet(sessionId, setId) { it.copy(actual = actual.coerceAtLeast(1), updatedAt = now) }
+        clock
+    }
 
-    suspend fun setMemo(sessionItemId: String, memo: String, now: Long = System.currentTimeMillis()) =
+    suspend fun setMemo(sessionItemId: String, memo: String, now: Long = time.millis()) =
         change(now) { sessionId, clock ->
             database.sessionItemDao().getBySession(sessionId).firstOrNull { it.id == sessionItemId }?.let {
                 database.sessionItemDao().update(it.copy(memo = memo.trim().ifEmpty { null }, updatedAt = now))
@@ -231,34 +228,32 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
         }
 
     /** 항목 순서를 [sessionItemIds] 순서로 바꾼다. 현재 항목은 그대로 따라간다. */
-    suspend fun reorder(sessionItemIds: List<String>, now: Long = System.currentTimeMillis()) =
-        change(now) { sessionId, clock ->
-            val rows = database.sessionItemDao().getBySession(sessionId)
-            if (rows.map { it.id }.toSet() != sessionItemIds.toSet()) return@change clock
-            sessionItemIds.forEachIndexed { index, id ->
-                val row = rows.first { it.id == id }
-                if (row.sortOrder != index) {
-                    database.sessionItemDao().update(row.copy(sortOrder = index, updatedAt = now))
-                }
+    suspend fun reorder(sessionItemIds: List<String>, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        val rows = database.sessionItemDao().getBySession(sessionId)
+        if (rows.map { it.id }.toSet() != sessionItemIds.toSet()) return@change clock
+        sessionItemIds.forEachIndexed { index, id ->
+            val row = rows.first { it.id == id }
+            if (row.sortOrder != index) {
+                database.sessionItemDao().update(row.copy(sortOrder = index, updatedAt = now))
             }
-            val currentId = rows.getOrNull(clock.currentIndex)?.id
-            clock.copy(currentIndex = sessionItemIds.indexOf(currentId).coerceAtLeast(0))
         }
+        val currentId = rows.getOrNull(clock.currentIndex)?.id
+        clock.copy(currentIndex = sessionItemIds.indexOf(currentId).coerceAtLeast(0))
+    }
 
-    suspend fun pause(now: Long = System.currentTimeMillis()) = change(now) { _, clock -> clock.pause(now) }
+    suspend fun pause(now: Long = time.millis()) = change(now) { _, clock -> clock.pause(now) }
 
-    suspend fun resume(now: Long = System.currentTimeMillis()) = change(now) { _, clock -> clock.resume(now) }
+    suspend fun resume(now: Long = time.millis()) = change(now) { _, clock -> clock.resume(now) }
 
-    suspend fun endRest(now: Long = System.currentTimeMillis()) = change(now) { _, clock -> clock.endRest() }
+    suspend fun endRest(now: Long = time.millis()) = change(now) { _, clock -> clock.endRest() }
 
-    suspend fun extendRest(seconds: Int, now: Long = System.currentTimeMillis()) =
+    suspend fun extendRest(seconds: Int, now: Long = time.millis()) =
         change(now) { _, clock -> clock.extendRest(now, seconds) }
 
-    suspend fun setBpm(setId: String, bpm: Int?, now: Long = System.currentTimeMillis()) =
-        change(now) { sessionId, clock ->
-            updateSet(sessionId, setId) { it.copy(bpm = bpm, updatedAt = now) }
-            clock
-        }
+    suspend fun setBpm(setId: String, bpm: Int?, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        updateSet(sessionId, setId) { it.copy(bpm = bpm, updatedAt = now) }
+        clock
+    }
 
     /** 현재 세션의 칸과 그 항목에 남은 메트로놈 설정. */
     suspend fun metronomeSource(sessionItemId: String): MetronomeSource? {
@@ -274,33 +269,30 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
     }
 
     /** 쓴 설정을 세션 칸과 항목의 마지막 값에 남긴다. */
-    suspend fun saveMetronome(
-        sessionItemId: String,
-        settings: MetronomeSettings,
-        now: Long = System.currentTimeMillis()
-    ) = database.withTransaction {
-        val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
-        val row = database.sessionItemDao().getBySession(session.id).firstOrNull { it.id == sessionItemId }
-            ?: return@withTransaction
-        database.sessionItemDao().update(
-            row.copy(
-                metroBpm = settings.bpm,
-                metroBeats = settings.beatsPerBar,
-                metroSubdivision = settings.subdivision,
-                updatedAt = now
+    suspend fun saveMetronome(sessionItemId: String, settings: MetronomeSettings, now: Long = time.millis()) =
+        database.withTransaction {
+            val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
+            val row = database.sessionItemDao().getBySession(session.id).firstOrNull { it.id == sessionItemId }
+                ?: return@withTransaction
+            database.sessionItemDao().update(
+                row.copy(
+                    metroBpm = settings.bpm,
+                    metroBeats = settings.beatsPerBar,
+                    metroSubdivision = settings.subdivision,
+                    updatedAt = now
+                )
             )
-        )
-        val item = database.practiceItemDao().observeById(row.itemId).first() ?: return@withTransaction
-        database.practiceItemDao().update(
-            item.copy(
-                lastBpm = settings.bpm,
-                lastBeats = settings.beatsPerBar,
-                lastSubdivision = settings.subdivision,
-                lastSound = EntityClickSound.valueOf(settings.sound.name),
-                updatedAt = now
+            val item = database.practiceItemDao().observeById(row.itemId).first() ?: return@withTransaction
+            database.practiceItemDao().update(
+                item.copy(
+                    lastBpm = settings.bpm,
+                    lastBeats = settings.beatsPerBar,
+                    lastSubdivision = settings.subdivision,
+                    lastSound = EntityClickSound.valueOf(settings.sound.name),
+                    updatedAt = now
+                )
             )
-        )
-    }
+        }
 
     /** 끝난 세션 중 [itemId]를 가장 최근에 연습한 기록. */
     suspend fun previousRecord(itemId: String): PreviousRecord? {
@@ -335,7 +327,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
             }
         }
 
-    suspend fun setSessionMemo(memo: String, now: Long = System.currentTimeMillis()) = database.withTransaction {
+    suspend fun setSessionMemo(memo: String, now: Long = time.millis()) = database.withTransaction {
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
         database.practiceSessionDao().update(session.copy(memo = memo.trim().ifEmpty { null }, updatedAt = now))
     }
@@ -350,7 +342,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase) {
     /**
      * 미완료 세트를 지우고(Q20) 세션을 완료한다. [applyToRoutine]이면 바꾼 항목과 세트를 루틴에도 남긴다.
      */
-    suspend fun finish(now: Long = System.currentTimeMillis(), memo: String? = null, applyToRoutine: Boolean = false) =
+    suspend fun finish(now: Long = time.millis(), memo: String? = null, applyToRoutine: Boolean = false) =
         database.withTransaction {
             val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
             val saved = database.activeSessionStateDao().get()?.toClock(session.startedAt) ?: return@withTransaction

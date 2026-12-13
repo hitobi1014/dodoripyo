@@ -17,6 +17,7 @@ import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.domain.model.SessionClock
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,7 +43,8 @@ class SessionNotifier @Inject constructor(
     private val repository: SessionRepository,
     private val engine: MetronomeEngine,
     private val visibility: AppVisibility,
-    private val restAlert: RestAlert
+    private val restAlert: RestAlert,
+    private val time: Clock
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val refreshes = MutableStateFlow(0)
@@ -64,9 +66,9 @@ class SessionNotifier @Inject constructor(
 
     private suspend fun alertAtRestEnd(clock: SessionClock?) {
         val endsAt = clock?.restEndsAt ?: return
-        delay(restAlertDelay(clock, System.currentTimeMillis()) ?: return)
+        delay(restAlertDelay(clock, time.millis()) ?: return)
         // 절전으로 늦게 깨어난 경우는 울리지 않는다.
-        if (!isRestAlertOnTime(endsAt, System.currentTimeMillis())) return
+        if (!isRestAlertOnTime(endsAt, time.millis())) return
         if (visibility.isVisible.value || engine.state.value.isPlaying) restAlert.play()
     }
 
@@ -78,7 +80,7 @@ class SessionNotifier @Inject constructor(
         }
         if (!canNotify()) return
         createChannel()
-        val now = System.currentTimeMillis()
+        val now = time.millis()
         val notice = sessionNotice(clock, now)
         manager.notify(SESSION_ID, sessionNotification(notice))
         val restEndsAt = notice.restEndsAt

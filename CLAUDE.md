@@ -29,6 +29,15 @@
 ./gradlew connectedDebugAndroidTest  # 기기·에뮬레이터 테스트 (연결 필요)
 ```
 
+기기 테스트는 끝나면 앱을 지워 데이터가 사라진다. 실사용 폰이 아닌 에뮬레이터에서 돌린다.
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+# 연습 주요 흐름 UI 테스트만
+ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.dodoripyo.app.PracticeFlowTest
+```
+
 작업을 마치기 전에 빌드, 단위 테스트, ktlintCheck가 통과해야 한다.
 
 ## 패키지 구조

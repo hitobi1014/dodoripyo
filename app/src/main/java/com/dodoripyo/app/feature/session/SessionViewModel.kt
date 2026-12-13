@@ -10,6 +10,7 @@ import com.dodoripyo.app.domain.model.PracticeItem
 import com.dodoripyo.app.service.SessionMetronome
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -43,7 +44,8 @@ class SessionViewModel @Inject constructor(
     instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
     private val notifier: SessionNotifier,
-    private val metronome: SessionMetronome
+    private val metronome: SessionMetronome,
+    private val time: Clock
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
     private val shouldAskNotification = MutableStateFlow(false)
@@ -51,7 +53,7 @@ class SessionViewModel @Inject constructor(
     // 다시 그릴 때만 쓰며 시간을 더하지 않는다.
     private val ticker = flow {
         while (true) {
-            emit(System.currentTimeMillis())
+            emit(time.millis())
             delay(250)
         }
     }

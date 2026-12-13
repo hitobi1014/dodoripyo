@@ -161,12 +161,16 @@ private fun SetButton(number: Int, isDone: Boolean, type: ItemType, isRunning: B
         number
     )
     Surface(
-        modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+        modifier = Modifier.size(48.dp),
         shape = CircleShape,
         color = if (isDone) colors.primary else colors.surface,
         border = if (isDone) null else BorderStroke(2.dp, colors.outline)
     ) {
-        Box(modifier = Modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(
+            // 이름을 누르는 곳에 붙여야 행에 합쳐지지 않는다.
+            modifier = Modifier.clickable(onClick = onClick).semantics { contentDescription = description },
+            contentAlignment = Alignment.Center
+        ) {
             val icon = when {
                 isDone -> R.drawable.ic_check
                 type == ItemType.REPS -> null
