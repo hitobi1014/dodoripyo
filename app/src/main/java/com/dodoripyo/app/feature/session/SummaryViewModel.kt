@@ -7,7 +7,7 @@ import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.RoutineReview
-import com.dodoripyo.app.domain.progress.sessionXp
+import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.service.SessionMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -137,7 +137,7 @@ private fun summaryOf(session: ActiveSession, review: RoutineReview?, now: Long)
         isLoading = false,
         activeSeconds = total,
         doneSetCount = session.entries.sumOf { entry -> entry.sets.count { it.isDone } },
-        xp = sessionXp(total, review?.isCompleted == true),
+        xp = XpCalculator.sessionXp(total, review?.isCompleted == true),
         incompleteCount = incomplete.size,
         onlyIncomplete = incomplete.singleOrNull(),
         items = items
