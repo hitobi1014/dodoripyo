@@ -25,19 +25,35 @@ import com.dodoripyo.app.domain.model.ItemType
 
 /** 타입, 세트 수, 세트별 목표. */
 @Composable
-internal fun ItemSetsCard(form: ItemForm, showErrors: Boolean, onChange: (ItemForm) -> Unit) {
+internal fun ItemSetsCard(
+    form: ItemForm,
+    showErrors: Boolean,
+    onChange: (ItemForm) -> Unit,
+    showType: Boolean = true,
+    isTypeLocked: Boolean = false
+) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                ItemType.entries.forEach { type ->
-                    val label = if (type == ItemType.REPS) R.string.item_type_reps else R.string.item_type_time
-                    FilterChip(
-                        selected = form.type == type,
-                        onClick = { onChange(form.copy(type = type)) },
-                        label = { Text(stringResource(label)) }
+            if (showType) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+                    ItemType.entries.forEach { type ->
+                        val label = if (type == ItemType.REPS) R.string.item_type_reps else R.string.item_type_time
+                        FilterChip(
+                            selected = form.type == type,
+                            enabled = !isTypeLocked || form.type == type,
+                            onClick = { onChange(form.copy(type = type)) },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+                if (isTypeLocked) {
+                    Text(
+                        text = stringResource(R.string.item_type_locked),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

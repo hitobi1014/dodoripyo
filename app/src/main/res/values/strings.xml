@@ -155,4 +155,26 @@
     <string name="item_archive">보관</string>
     <string name="item_archive_title">이 항목을 보관할까요?</string>
     <string name="item_archive_message">지난 기록은 남아요. 아직 앱에서 보관을 취소할 수는 없어요.</string>
+    <string name="item_type_locked">루틴에 담긴 항목은 타입을 바꿀 수 없어요</string>
+    <string name="routines_add">루틴 추가</string>
+    <string name="routines_empty">아직 루틴이 없어요.</string>
+    <string name="routines_favorites">즐겨찾기</string>
+    <string name="routines_no_folder">폴더 없음</string>
+    <string name="routine_copy_name">%1$s 복사본</string>
+    <string name="routine_estimate">약 %1$d분</string>
+    <string name="routine_no_estimate">시간 정보 없음</string>
+    <string name="routine_favorite">즐겨찾기에 추가</string>
+    <string name="routine_unfavorite">즐겨찾기 해제</string>
+    <string name="routine_more">더보기</string>
+    <string name="routine_duplicate">복제</string>
+    <string name="routine_start">시작</string>
+    <string name="routine_archive_title">이 루틴을 보관할까요?</string>
+    <string name="routine_archive_message">지난 기록은 남아요. 아직 앱에서 보관을 취소할 수는 없어요.</string>
+    <string name="routine_edit_title">루틴 수정</string>
+    <string name="routine_field_folder">폴더 (선택)</string>
+    <string name="routine_field_instrument">악기</string>
+    <string name="routine_no_instrument">선택 안 함</string>
+    <string name="routine_archived_item">보관한 항목</string>
+    <string name="routine_remove_item">%1$s 빼기</string>
+    <string name="routine_apply">적용</string>
 </resources>

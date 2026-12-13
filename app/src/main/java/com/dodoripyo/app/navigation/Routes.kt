@@ -30,3 +30,7 @@ data object CategoriesRoute
 /** [itemId]가 없으면 새 항목 추가. */
 @Serializable
 data class ItemEditRoute(val itemId: String? = null)
+
+/** [routineId]가 없으면 새 루틴. */
+@Serializable
+data class RoutineEditRoute(val routineId: String? = null)

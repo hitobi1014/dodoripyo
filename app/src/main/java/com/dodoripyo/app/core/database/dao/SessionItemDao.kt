@@ -29,9 +29,20 @@ interface SessionItemDao {
             "WHERE practice_session.instrument_id = :instrumentId GROUP BY session_item.item_id"
     )
     fun observeLastUsed(instrumentId: String): Flow<List<ItemLastUsed>>
+
+    /** 끝난 세션에서 항목에 쓴 시간. 최근 것부터. */
+    @Query(
+        "SELECT session_item.item_id AS item_id, session_item.active_seconds AS seconds " +
+            "FROM session_item JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE practice_session.ended_at IS NOT NULL AND session_item.active_seconds > 0 " +
+            "ORDER BY practice_session.started_at DESC"
+    )
+    fun observeDurations(): Flow<List<ItemDuration>>
 }
 
 data class ItemLastUsed(
     @ColumnInfo(name = "item_id") val itemId: String,
     @ColumnInfo(name = "last_used_at") val lastUsedAt: Long
 )
+
+data class ItemDuration(@ColumnInfo(name = "item_id") val itemId: String, val seconds: Int)

@@ -51,7 +51,8 @@ class ItemEditViewModel @Inject constructor(
                 original = item
                 ItemForm.from(item)
             }
-            state.update { it.copy(isLoading = false, categories = categories) }
+            val isTypeLocked = item != null && repository.isTypeLocked(item.id)
+            state.update { it.copy(isLoading = false, categories = categories, isTypeLocked = isTypeLocked) }
             onFormChange(form)
         }
     }

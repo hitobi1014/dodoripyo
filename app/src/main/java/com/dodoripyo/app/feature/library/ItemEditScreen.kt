@@ -100,7 +100,7 @@ fun ItemEditScreen(onClose: () -> Unit, viewModel: ItemEditViewModel = hiltViewM
                 )
             }
         }
-        ItemSetsCard(form, showErrors, viewModel::onFormChange)
+        ItemSetsCard(form, showErrors, viewModel::onFormChange, isTypeLocked = uiState.isTypeLocked)
         DodoTextField(
             value = form.restSeconds,
             onValueChange = { viewModel.onFormChange(form.copy(restSeconds = it)) },

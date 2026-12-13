@@ -98,6 +98,8 @@ data class ItemEditUiState(
     /** 고를 수 있는 카테고리. '곡'은 곡에서만 만들어지므로 빠진다. */
     val categories: List<ItemCategory> = emptyList(),
     val isDuplicateName: Boolean = false,
+    /** 루틴에 담긴 항목은 타입을 바꿀 수 없다. */
+    val isTypeLocked: Boolean = false,
     /** 저장을 눌러 본 뒤에만 오류를 보여 준다. */
     val showErrors: Boolean = false
 )

@@ -36,6 +36,7 @@ fun SongsScreen(
     onOpenMetronome: () -> Unit,
     // 연습 항목 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
     itemsContent: @Composable (isSearchOpen: Boolean) -> Unit,
+    routinesContent: @Composable () -> Unit,
     viewModel: SongsViewModel = hiltViewModel()
 ) {
     // 입력값이 한 프레임 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
@@ -67,8 +68,8 @@ fun SongsScreen(
             }
             LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
 
-            // 루틴은 다음 티켓에서 만든다.
             if (filter.segment == LibrarySegment.ITEMS) itemsContent(filter.isSearchOpen)
+            if (filter.segment == LibrarySegment.ROUTINES) routinesContent()
             if (filter.segment != LibrarySegment.SONGS) return@Column
 
             if (filter.isSearchOpen) {

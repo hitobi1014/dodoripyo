@@ -24,4 +24,10 @@ interface RoutineDao {
 
     @Query("UPDATE routine SET archived_at = :archivedAt, updated_at = :archivedAt WHERE id = :id")
     suspend fun archive(id: String, archivedAt: Long)
+
+    @Query("SELECT COALESCE(MAX(sort_order), -1) FROM routine")
+    suspend fun maxSortOrder(): Int
+
+    @Query("UPDATE routine SET favorite = :favorite, updated_at = :updatedAt WHERE id = :id")
+    suspend fun setFavorite(id: String, favorite: Boolean, updatedAt: Long)
 }

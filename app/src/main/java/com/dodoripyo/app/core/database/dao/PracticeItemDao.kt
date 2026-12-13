@@ -47,4 +47,8 @@ interface PracticeItemDao {
             "WHERE category_id = :categoryId AND archived_at = :archivedAt"
     )
     suspend fun unarchiveByCategory(categoryId: String, archivedAt: Long, updatedAt: Long)
+
+    /** 보관한 항목까지. 루틴·기록이 참조하는 항목을 읽을 때 쓴다. */
+    @Query("SELECT * FROM practice_item")
+    fun observeAll(): Flow<List<PracticeItemEntity>>
 }

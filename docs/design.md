@@ -106,7 +106,7 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | item\_category | name, sort\_order, kind, archived\_at | kind = SONG 또는 CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. SONG은 보관·이름 변경 불가 |
 | practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
 | routine | name, folder, favorite, instrument\_id, sort\_order, archived\_at |  |
-| routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제 |
+| routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제. 타입은 항목에서 읽으므로 루틴에 담긴 항목은 타입을 바꾸지 못함 |
 | practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
 | session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, memo | session 삭제 시 함께 삭제 |
 | set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |

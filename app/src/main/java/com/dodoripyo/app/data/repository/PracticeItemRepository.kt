@@ -45,6 +45,9 @@ class PracticeItemRepository @Inject constructor(
 
     fun observeItem(id: String): Flow<PracticeItem?> = database.practiceItemDao().observeById(id).map { it?.toItem() }
 
+    /** 루틴에 담긴 항목은 타입을 바꾸면 루틴의 목표가 다른 뜻이 되므로 바꾸지 않는다. */
+    suspend fun isTypeLocked(id: String): Boolean = database.routineItemDao().countActiveUses(id) > 0
+
     /**
      * [item]의 id가 비어 있으면 만들고 아니면 고친다. 저장한 항목의 id를 돌려준다.
      * 곡에서 생긴 항목은 곡에서만 바꾸므로 건드리지 않는다(Q27).
@@ -59,7 +62,7 @@ class PracticeItemRepository @Inject constructor(
             id = id,
             categoryId = item.categoryId,
             name = item.name.trim(),
-            type = PracticeItemType.valueOf(item.type.name),
+            type = current?.type?.takeIf { isTypeLocked(id) } ?: PracticeItemType.valueOf(item.type.name),
             defaultTargets = item.targets,
             restSeconds = item.restSeconds,
             memo = item.memo?.trim()?.ifEmpty { null },

@@ -18,6 +18,8 @@ import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.library.CategoriesScreen
 import com.dodoripyo.app.feature.library.ItemEditScreen
 import com.dodoripyo.app.feature.library.ItemsContent
+import com.dodoripyo.app.feature.library.RoutineEditScreen
+import com.dodoripyo.app.feature.library.RoutinesContent
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
@@ -79,6 +81,12 @@ fun DodoripyoApp() {
                     onAddSong = { navController.navigate(SongEditRoute()) },
                     onEditSong = { navController.navigate(SongEditRoute(it)) },
                     onOpenMetronome = { openTab(MetronomeRoute) },
+                    routinesContent = {
+                        RoutinesContent(
+                            onAddRoutine = { navController.navigate(RoutineEditRoute()) },
+                            onEditRoutine = { navController.navigate(RoutineEditRoute(it)) }
+                        )
+                    },
                     itemsContent = { isSearchOpen ->
                         ItemsContent(
                             isSearchOpen = isSearchOpen,
@@ -93,6 +101,7 @@ fun DodoripyoApp() {
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
             composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
             composable<ItemEditRoute> { ItemEditScreen(onClose = { navController.popBackStack() }) }
+            composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
         }
     }
