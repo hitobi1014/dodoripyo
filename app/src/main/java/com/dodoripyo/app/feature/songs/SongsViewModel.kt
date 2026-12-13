@@ -35,10 +35,12 @@ class SongsViewModel @Inject constructor(
         filter
     ) { active, archived, instruments, filter ->
         val source = if (filter.showArchived) archived else active
+        // 필터로 고른 악기가 보관되면 칩이 사라지므로 필터도 푼다.
+        val instrumentId = filter.instrumentId?.takeIf { id -> instruments.any { it.id == id } }
         SongsUiState(
             isLoading = false,
-            filter = filter,
-            songs = filterSongs(source, filter.query, filter.sort, filter.instrumentId),
+            filter = filter.copy(instrumentId = instrumentId),
+            songs = filterSongs(source, filter.query, filter.sort, instrumentId),
             instruments = instruments
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SongsUiState())

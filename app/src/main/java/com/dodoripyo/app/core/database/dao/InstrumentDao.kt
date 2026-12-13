@@ -24,4 +24,10 @@ interface InstrumentDao {
 
     @Query("UPDATE instrument SET archived_at = :archivedAt, updated_at = :archivedAt WHERE id = :id")
     suspend fun archive(id: String, archivedAt: Long)
+
+    @Query("SELECT * FROM instrument WHERE archived_at IS NOT NULL ORDER BY name")
+    fun observeArchived(): Flow<List<InstrumentEntity>>
+
+    @Query("UPDATE instrument SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
+    suspend fun unarchive(id: String, updatedAt: Long)
 }

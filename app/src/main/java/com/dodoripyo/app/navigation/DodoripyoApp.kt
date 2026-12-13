@@ -14,8 +14,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
+import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.log.LogScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
@@ -58,7 +60,14 @@ fun DodoripyoApp() {
             startDestination = LogRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable<LogRoute> { LogScreen() }
+            composable<LogRoute> { LogScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                )
+            }
+            composable<InstrumentsRoute> { InstrumentsScreen(onBack = { navController.popBackStack() }) }
             composable<MetronomeRoute> {
                 MetronomeScreen(onCreateSong = { navController.navigate(SongEditRoute(fromMetronome = true)) })
             }
