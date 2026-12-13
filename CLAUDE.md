@@ -56,7 +56,7 @@ com.dodoripyo.app
 - Composable에서 Repository, DAO, 오디오 엔진을 직접 부르지 않는다.
 - Room 엔티티는 `core/database` 밖으로 나가지 않는다. Repository가 domain 모델로 바꿔 내보낸다.
 - `domain/progress`는 android.* 를 import하지 않는다. 단위 테스트로 검증한다.
-- 오디오 엔진은 하나의 인스턴스를 PracticeService가 보유한다. 메트로놈 탭과 미니 메트로놈은 같은 엔진을 쓴다.
+- 오디오 엔진은 Hilt 싱글톤 인스턴스 하나다. 재생 시작·정지는 PracticeService를 거치고, 서비스가 재생 중 Foreground 상태를 관리한다. 메트로놈 탭과 미니 메트로놈은 같은 엔진을 쓴다.
 
 ## 데이터 규칙
 
