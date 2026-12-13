@@ -50,8 +50,13 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
             }
         }
     }
-    BackHandler(onBack = viewModel::onContinue)
+    val result = uiState.result
+    BackHandler(onBack = if (result == null) viewModel::onContinue else viewModel::onDone)
     if (uiState.isLoading) return
+    if (result != null) {
+        SavedContent(result, viewModel::onDone)
+        return
+    }
     if (uiState.isAskingRoutine) {
         RoutineDialog(viewModel::onRoutineAnswer, viewModel::onRoutineDismiss)
     }
@@ -68,15 +73,6 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
         ) {
             if (uiState.incompleteCount > 0) IncompleteWarning(uiState)
             StatRow(uiState)
-            // 레벨 업·칭호 카드 자리. M5에서 채운다.
-            DodoCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.summary_level_soon),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(DodoSpacing.card)
-                )
-            }
             Text(text = stringResource(R.string.summary_items), style = MaterialTheme.typography.titleSmall)
             uiState.items.forEach { SummaryRow(it) }
             Text(text = stringResource(R.string.summary_memo), style = MaterialTheme.typography.titleSmall)

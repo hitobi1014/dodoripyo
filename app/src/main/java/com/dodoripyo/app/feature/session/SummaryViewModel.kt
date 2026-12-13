@@ -3,10 +3,12 @@ package com.dodoripyo.app.feature.session
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.data.repository.SaveSessionUseCase
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.RoutineReview
+import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.service.SessionMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,11 +34,13 @@ class SummaryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: SessionRepository,
     private val metronome: SessionMetronome,
+    private val saveSession: SaveSessionUseCase,
     private val time: Clock
 ) : ViewModel() {
     private val resumeOnContinue: Boolean = savedStateHandle["resumeOnContinue"] ?: false
     private val isAskingRoutine = MutableStateFlow(false)
     private var isLeaving = false
+    private val result = MutableStateFlow<SessionSavedResult?>(null)
 
     // 아래의 getStateFlow가 빈 값을 넣기 전에 본다.
     private val hasTypedMemo = savedStateHandle.contains(KEY_MEMO)
@@ -47,12 +51,16 @@ class SummaryViewModel @Inject constructor(
     // 저장해서 세션이 없어져도 마지막 내용을 그대로 둔다.
     private val content = repository.observeActive().filterNotNull()
         .map { summaryOf(it, repository.routineReview(), time.millis()) }
+        // 화면이 가려진 사이에 저장이 끝나도 결과를 그릴 수 있게 마지막 내용을 쥐고 있는다.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .filterNotNull()
 
     val uiState: StateFlow<SummaryUiState> = combine(
         content,
         savedStateHandle.getStateFlow(KEY_MEMO, ""),
-        isAskingRoutine
-    ) { summary, memo, asking -> summary.copy(memo = memo, isAskingRoutine = asking) }
+        isAskingRoutine,
+        result
+    ) { summary, memo, asking, saved -> summary.copy(memo = memo, isAskingRoutine = asking, result = saved) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SummaryUiState())
 
     init {
@@ -98,8 +106,12 @@ class SummaryViewModel @Inject constructor(
 
     private fun finish(applyToRoutine: Boolean) = leave {
         metronome.stop()
-        repository.finish(memo = savedStateHandle[KEY_MEMO] ?: "", applyToRoutine = applyToRoutine)
-        effectChannel.send(SummaryEffect.Saved)
+        val saved = saveSession(savedStateHandle[KEY_MEMO] ?: "", applyToRoutine)
+        if (saved == null) effectChannel.send(SummaryEffect.Saved) else result.value = saved
+    }
+
+    fun onDone() {
+        viewModelScope.launch { effectChannel.send(SummaryEffect.Saved) }
     }
 
     // 버튼을 두 번 눌러도 한 번만 처리한다.

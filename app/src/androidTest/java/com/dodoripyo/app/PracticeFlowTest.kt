@@ -80,10 +80,16 @@ class PracticeFlowTest {
             clock.advanceSeconds(120)
             text(string(R.string.summary_save)).performClick()
 
+            // 저장하면 얻은 XP와 새 업적을 보여 준다.
+            described(string(R.string.saved_xp, 15))
+            text(string(R.string.saved_badge, string(R.string.achievement_first_session)))
+            text(string(R.string.saved_done)).performClick()
+
             // 저장하고 돌아오면 레벨 카드가 바로 바뀐다.
             text(string(R.string.home_xp, 15, 40))
             text(string(R.string.log_recent))
             text(string(R.string.log_recent_line, string(R.string.log_today), "플루트", 15))
+            described(string(R.string.badge_earned, string(R.string.achievement_first_session)))
         }
 
         runBlocking {

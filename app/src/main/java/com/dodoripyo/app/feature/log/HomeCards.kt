@@ -29,20 +29,8 @@ import com.dodoripyo.app.core.designsystem.GrassCell
 import com.dodoripyo.app.core.designsystem.GrassGrid
 import com.dodoripyo.app.core.designsystem.GrassLegend
 import com.dodoripyo.app.core.designsystem.XpBar
-import com.dodoripyo.app.domain.progress.LevelCalculator
-import com.dodoripyo.app.domain.progress.Title
+import com.dodoripyo.app.core.designsystem.titleText
 import java.time.LocalDate
-
-@Composable
-private fun titleText(level: Int): String = stringResource(
-    when (LevelCalculator.title(level)) {
-        Title.BEGINNER -> R.string.title_beginner
-        Title.STUDENT -> R.string.title_student
-        Title.PERFORMER -> R.string.title_performer
-        Title.SKILLED -> R.string.title_skilled
-        Title.MAESTRO -> R.string.title_maestro
-    }
-)
 
 /** 전체 레벨, 칭호, 연속 연습일, XP 바. */
 @Composable

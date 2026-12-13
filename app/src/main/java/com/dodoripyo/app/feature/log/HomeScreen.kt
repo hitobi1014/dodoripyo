@@ -116,7 +116,11 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
             EmptyCard()
         }
         StartSection(uiState, actions) { isChoosingRoutine = true }
-        if (!uiState.hasRecords) return@Column
+        if (!uiState.hasRecords) {
+            // 기록이 없어도 받은 업적은 남는다.
+            if (uiState.badges.any { it.count > 0 }) BadgeSection(uiState.badges)
+            return@Column
+        }
 
         if (uiState.growth.isNotEmpty()) {
             Text(text = stringResource(R.string.home_growth), style = MaterialTheme.typography.titleSmall)
@@ -133,6 +137,7 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         uiState.recent.forEach { record ->
             RecentRecordCard(record, uiState.today) { actions.onOpenHistory(record.date) }
         }
+        BadgeSection(uiState.badges)
     }
 }
 

@@ -23,4 +23,14 @@ object ProgressRules {
     val GRASS_LEVEL_MINUTES = listOf(1, 15, 30, 60)
 
     const val DEFAULT_STREAK_MIN_MINUTES = 10
+
+    const val SECONDS_PER_HOUR = 3_600L
+
+    /** 연속 연습일 업적. */
+    const val SHORT_STREAK_DAYS = 7
+    const val LONG_STREAK_DAYS = 30
+
+    /** 누적 연습 시간 업적. */
+    const val SHORT_TOTAL_HOURS = 10
+    const val LONG_TOTAL_HOURS = 100
 }

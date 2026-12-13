@@ -3,6 +3,8 @@ package com.dodoripyo.app.feature.log
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.model.Routine
+import com.dodoripyo.app.domain.progress.Achievement
+import com.dodoripyo.app.domain.progress.AchievementType
 import com.dodoripyo.app.domain.progress.GrassCalculator
 import com.dodoripyo.app.domain.progress.GrassDay
 import com.dodoripyo.app.domain.progress.LevelCalculator
@@ -19,6 +21,9 @@ private const val RECENT_COUNT = 3
 
 /** 잔디는 이번 주를 포함해 이만큼의 주를 보여 준다. */
 private const val GRASS_WEEKS = 53
+
+/** 업적 종류 하나. [count]는 얻은 수이고 곡 업적만 2 이상이 된다. */
+data class Badge(val type: AchievementType, val count: Int)
 
 data class InstrumentGrowth(val instrument: Instrument, val progress: LevelProgress)
 
@@ -50,7 +55,8 @@ data class HomeUiState(
     /** 잔디에 적용한 악기. null이면 전체. */
     val grassInstrumentId: String? = null,
     val growth: List<InstrumentGrowth> = emptyList(),
-    val recent: List<RecordSummary> = emptyList()
+    val recent: List<RecordSummary> = emptyList(),
+    val badges: List<Badge> = emptyList()
 ) {
     val selectedId: String?
         get() = pickedId?.takeIf { id -> instruments.any { it.id == id } }
@@ -70,7 +76,8 @@ data class HomeData(
     val defaultId: String?,
     val routines: List<Routine>,
     val hasActiveSession: Boolean,
-    val streakMinMinutes: Int
+    val streakMinMinutes: Int,
+    val achievements: List<Achievement> = emptyList()
 )
 
 /** 기록에서 성장 값을 계산해 화면 상태를 만든다. */
@@ -96,7 +103,8 @@ fun homeUiState(data: HomeData, pickedId: String?, grassInstrumentId: String?, c
         growth = data.instruments.map {
             InstrumentGrowth(it, LevelCalculator.progress(XpCalculator.instrumentXp(sessions, it.id)))
         },
-        recent = summaries(data.records.take(RECENT_COUNT), data.instruments + data.archivedInstruments, clock)
+        recent = summaries(data.records.take(RECENT_COUNT), data.instruments + data.archivedInstruments, clock),
+        badges = AchievementType.entries.map { type -> Badge(type, data.achievements.count { it.type == type }) }
     )
 }
 
