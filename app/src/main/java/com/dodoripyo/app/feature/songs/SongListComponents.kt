@@ -36,7 +36,7 @@ internal fun LibrarySegments(selected: LibrarySegment, onSelect: (LibrarySegment
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(DodoRadius.button)
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(DodoSpacing.tiny)) {
             LibrarySegment.entries.forEach { segment ->
                 val label = when (segment) {
                     LibrarySegment.SONGS -> R.string.tab_songs
@@ -110,7 +110,7 @@ internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit) {
             modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {
                 Text(text = song.title, style = MaterialTheme.typography.titleSmall)
                 val signature = stringResource(R.string.songs_signature, song.beatsPerBar, song.beatUnit)
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant

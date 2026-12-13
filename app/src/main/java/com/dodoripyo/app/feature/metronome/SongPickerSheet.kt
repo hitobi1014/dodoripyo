@@ -37,7 +37,8 @@ internal fun SongPickerSheet(uiState: MetronomeUiState, onSelect: (Song?) -> Uni
             }
             items(uiState.songs, key = { it.id }) { song ->
                 val signature = stringResource(R.string.metronome_signature, song.beatsPerBar, song.beatUnit)
-                val detail = listOfNotNull(song.composer, signature, "${song.bpm} BPM").joinToString(" · ")
+                val bpm = stringResource(R.string.metronome_bpm_value, song.bpm)
+                val detail = listOfNotNull(song.composer, signature, bpm).joinToString(" · ")
                 PickerRow(song.title, detail) { onSelect(song) }
             }
         }

@@ -171,7 +171,7 @@ internal fun TransportControls(
     onSaveToSong: () -> Unit
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CircleButton(size = 72.dp, onClick = onTapTempo) { Text(stringResource(R.string.metronome_tap)) }

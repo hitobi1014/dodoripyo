@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
@@ -95,7 +94,7 @@ fun SongsScreen(
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
                 // 마지막 카드가 추가 버튼에 가리지 않게 한다.
-                contentPadding = PaddingValues(bottom = 96.dp)
+                contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
             ) {
                 items(uiState.songs, key = { it.id }) { song ->
                     SongCard(

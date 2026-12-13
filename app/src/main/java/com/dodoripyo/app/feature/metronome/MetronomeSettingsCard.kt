@@ -96,7 +96,10 @@ internal fun MetronomeSettingsCard(
                 value = settings.volume,
                 onValueChange = onVolumeChange,
                 colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.weight(1f).padding(start = 48.dp).semantics { contentDescription = description }
+                modifier = Modifier.weight(1f).padding(start = DodoSpacing.xLarge).semantics {
+                    contentDescription =
+                        description
+                }
             )
         }
     }

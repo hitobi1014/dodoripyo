@@ -4,6 +4,7 @@
     <string name="tab_metronome">메트로놈</string>
     <string name="tab_songs">곡</string>
     <string name="tab_tuner">튜너</string>
+    <string name="metronome_bpm_value">%1$d BPM</string>
     <string name="metronome_bpm_unit">BPM</string>
     <string name="metronome_play">재생</string>
     <string name="metronome_stop">정지</string>
