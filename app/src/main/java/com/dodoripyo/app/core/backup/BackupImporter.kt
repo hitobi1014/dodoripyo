@@ -12,6 +12,9 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.legacyAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
@@ -65,8 +68,9 @@ class BackupImporter @Inject constructor(
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,
             beatsPerBar = backup.metronomeBeatsPerBar,
-            subdivision = backup.metronomeSubdivision,
-            accentFirst = backup.metronomeAccentFirst,
+            rhythm = Rhythm.of(backup.metronomeRhythm, backup.metronomeSubdivision),
+            accents = decodeAccents(backup.metronomeAccents)
+                ?: legacyAccents(backup.metronomeBeatsPerBar, backup.metronomeAccentFirst),
             sound = app.defaultSound,
             volume = app.volume,
             beatUnit = backup.metronomeBeatUnit,

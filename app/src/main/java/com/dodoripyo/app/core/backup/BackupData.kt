@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = 2
     }
 }
 
@@ -54,7 +54,9 @@ data class BackupSettings(
     val metronomeAccentFirst: Boolean,
     val metronomeBeatUnit: Int,
     val metronomeBpmBasis: String,
-    val metronomeSongId: String?
+    val metronomeSongId: String?,
+    val metronomeRhythm: String? = null,
+    val metronomeAccents: String? = null
 )
 
 @Serializable
@@ -82,7 +84,9 @@ data class BackupSong(
     val sound: String,
     val instrumentId: String?,
     val archivedAt: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val rhythm: String? = null,
+    val accents: String? = null
 )
 
 @Serializable
@@ -111,7 +115,10 @@ data class BackupPracticeItem(
     val lastSubdivision: Int?,
     val lastSound: String?,
     val archivedAt: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val lastBeatUnit: Int? = null,
+    val lastRhythm: String? = null,
+    val lastAccents: String? = null
 )
 
 @Serializable
@@ -164,7 +171,10 @@ data class BackupSessionItem(
     val metroSubdivision: Int?,
     val memo: String?,
     val restSeconds: Int,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val metroBeatUnit: Int? = null,
+    val metroRhythm: String? = null,
+    val metroAccents: String? = null
 )
 
 @Serializable

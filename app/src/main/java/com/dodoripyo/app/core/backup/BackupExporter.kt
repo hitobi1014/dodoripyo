@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.readBackupTables
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.encodeAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.OutputStream
@@ -75,7 +76,9 @@ class BackupExporter @Inject constructor(
                 metronomeAccentFirst = metronome.accentFirst,
                 metronomeBeatUnit = metronome.beatUnit,
                 metronomeBpmBasis = metronome.bpmBasis.name,
-                metronomeSongId = settingsRepository.metronomeSongId.first()
+                metronomeSongId = settingsRepository.metronomeSongId.first(),
+                metronomeRhythm = metronome.rhythm.name,
+                metronomeAccents = encodeAccents(metronome.resolvedAccents())
             )
         )
     }

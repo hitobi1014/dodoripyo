@@ -197,7 +197,7 @@ class BackupJsonTest {
                 "practiceSessions", "sessionItems", "setLogs", "achievements", "activeSessionStates"
             )
         keys.forEach { assertTrue(it, json.contains("\"$it\":")) }
-        assertTrue(json.startsWith("{\"formatVersion\":1,"))
+        assertTrue(json.startsWith("{\"formatVersion\":2,"))
     }
 
     @Test

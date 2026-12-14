@@ -16,6 +16,10 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.encodeAccents
+import com.dodoripyo.app.domain.model.legacyAccents
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,6 +53,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
             it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[METRONOME_RHYTHM] = metronome.rhythm.name
+            it[METRONOME_ACCENTS] = encodeAccents(metronome.resolvedAccents())
             it[DEFAULT_SOUND] = metronome.sound.name
             it[VOLUME] = metronome.volume
             it[METRONOME_BEAT_UNIT] = metronome.beatUnit
@@ -73,6 +79,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
             it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[METRONOME_RHYTHM] = metronome.rhythm.name
+            it[METRONOME_ACCENTS] = encodeAccents(metronome.resolvedAccents())
             it[METRONOME_BEAT_UNIT] = metronome.beatUnit
             it[METRONOME_BPM_BASIS] = metronome.bpmBasis.name
         }
@@ -125,11 +133,13 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     private fun Preferences.toMetronome(): MetronomeSettings {
         val defaults = MetronomeSettings()
         val app = toSettings()
+        val beats = this[METRONOME_BEATS] ?: defaults.beatsPerBar
         return MetronomeSettings(
             bpm = this[METRONOME_BPM] ?: defaults.bpm,
-            beatsPerBar = this[METRONOME_BEATS] ?: defaults.beatsPerBar,
-            subdivision = this[METRONOME_SUBDIVISION] ?: defaults.subdivision,
-            accentFirst = this[METRONOME_ACCENT_FIRST] ?: defaults.accentFirst,
+            beatsPerBar = beats,
+            rhythm = Rhythm.of(this[METRONOME_RHYTHM], this[METRONOME_SUBDIVISION] ?: 1),
+            accents = decodeAccents(this[METRONOME_ACCENTS])
+                ?: legacyAccents(beats, this[METRONOME_ACCENT_FIRST] ?: true),
             sound = app.defaultSound,
             volume = app.volume,
             beatUnit = this[METRONOME_BEAT_UNIT] ?: defaults.beatUnit,
@@ -154,6 +164,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")
         val METRONOME_ACCENT_FIRST = booleanPreferencesKey("metronome_accent_first")
+        val METRONOME_RHYTHM = stringPreferencesKey("metronome_rhythm")
+        val METRONOME_ACCENTS = stringPreferencesKey("metronome_accents")
         val METRONOME_BEAT_UNIT = intPreferencesKey("metronome_beat_unit")
         val METRONOME_BPM_BASIS = stringPreferencesKey("metronome_bpm_basis")
         val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")

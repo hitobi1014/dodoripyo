@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
+import com.dodoripyo.app.core.database.migration.MIGRATION_4_5
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,6 +51,26 @@ class MigrationTest {
         helper.runMigrationsAndValidate(NAME, 4, true, MIGRATION_3_4).close()
     }
 
+    @Test
+    fun migrate4To5KeepsSongAndAddsRhythmColumns() {
+        helper.createDatabase(NAME, 4).use {
+            it.execSQL(
+                "INSERT INTO song (id, title, bpm, beats_per_bar, beat_unit, bpm_basis, subdivision, " +
+                    "accent_first, sound, updated_at) VALUES ('s', '곡', 90, 3, 4, 'BEAT', 3, 0, 'WOOD', 5)"
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 5, true, MIGRATION_4_5).use { db ->
+            db.query("SELECT subdivision, accent_first, rhythm, accents FROM song").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(3, it.getInt(0))
+                assertEquals(0, it.getInt(1))
+                assertTrue(it.isNull(2))
+                assertTrue(it.isNull(3))
+            }
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -62,7 +83,7 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, AppDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
         try {
             db.query("SELECT name FROM instrument", null).use {

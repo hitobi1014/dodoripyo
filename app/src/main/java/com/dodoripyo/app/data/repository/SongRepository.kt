@@ -7,9 +7,16 @@ import com.dodoripyo.app.core.database.entity.ClickSound as EntityClickSound
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemType
 import com.dodoripyo.app.core.database.entity.SongEntity
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.canonicalAccents
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.encodeAccents
+import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.model.resolveAccents
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -94,8 +101,12 @@ class SongRepository @Inject constructor(
         beatsPerBar = beatsPerBar,
         beatUnit = beatUnit,
         bpmBasis = BpmBasis.valueOf(bpmBasis.name),
-        subdivision = subdivision,
-        accentFirst = accentFirst,
+        rhythm = Rhythm.of(rhythm, subdivision),
+        accents = canonicalAccents(
+            decodeAccents(accents) ?: legacyAccents(beatsPerBar, accentFirst),
+            beatsPerBar,
+            beatUnit
+        ),
         sound = ClickSound.valueOf(sound.name),
         instrumentId = instrumentId,
         updatedAt = updatedAt,
@@ -112,8 +123,10 @@ class SongRepository @Inject constructor(
         beatsPerBar = beatsPerBar,
         beatUnit = beatUnit,
         bpmBasis = EntityBpmBasis.valueOf(bpmBasis.name),
-        subdivision = subdivision,
-        accentFirst = accentFirst,
+        subdivision = rhythm.split,
+        accentFirst = resolveAccents(accents, beatsPerBar, beatUnit).first() == BeatAccent.ACCENT,
+        rhythm = rhythm.name,
+        accents = encodeAccents(resolveAccents(accents, beatsPerBar, beatUnit)),
         sound = EntityClickSound.valueOf(sound.name),
         instrumentId = instrumentId,
         archivedAt = archivedAt,

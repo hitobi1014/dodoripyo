@@ -10,6 +10,8 @@ import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.legacyAccents
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -129,8 +131,8 @@ class SettingsRepositoryTest {
         val last = MetronomeSettings(
             bpm = 77,
             beatsPerBar = 6,
-            subdivision = 3,
-            accentFirst = false,
+            rhythm = Rhythm.TRIPLET,
+            accents = legacyAccents(6, false),
             sound = ClickSound.WOOD,
             volume = 0.3f
         )
@@ -142,7 +144,7 @@ class SettingsRepositoryTest {
     @Test
     fun `범위를 벗어난 메트로놈 저장값은 범위 안으로 읽는다`() = runTest {
         val repository = SettingsRepository(createDataStore())
-        repository.saveMetronome(MetronomeSettings(bpm = 999, subdivision = 0))
+        repository.saveMetronome(MetronomeSettings(bpm = 999).withSubdivision(0))
 
         assertEquals(300, repository.metronome.first().bpm)
         assertEquals(1, repository.metronome.first().subdivision)

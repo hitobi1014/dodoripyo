@@ -104,9 +104,9 @@ class MetronomeViewModel @Inject constructor(
     fun onBeatsPerBarChange(beats: Int) =
         update { it.copy(beatsPerBar = beats, beatUnit = 4, bpmBasis = BpmBasis.BEAT) }
 
-    fun onSubdivisionChange(subdivision: Int) = update { it.copy(subdivision = subdivision) }
+    fun onSubdivisionChange(subdivision: Int) = update { it.withSubdivision(subdivision) }
 
-    fun onAccentFirstToggle() = update { it.copy(accentFirst = !it.accentFirst) }
+    fun onAccentFirstToggle() = update { it.withAccentFirst(!it.accentFirst) }
 
     fun onSoundChange(sound: ClickSound) = update { it.copy(sound = sound) }
 

@@ -11,8 +11,9 @@ data class Song(
     val beatsPerBar: Int = 4,
     val beatUnit: Int = 4,
     val bpmBasis: BpmBasis = BpmBasis.BEAT,
-    val subdivision: Int = 1,
-    val accentFirst: Boolean = true,
+    val rhythm: Rhythm = Rhythm.QUARTER,
+    /** 박별 강세. 비어 있으면 박자의 기본 강세다. */
+    val accents: List<BeatAccent> = emptyList(),
     val sound: ClickSound = ClickSound.CLICK,
     val instrumentId: String? = null,
     val updatedAt: Long = 0,

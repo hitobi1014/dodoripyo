@@ -102,8 +102,13 @@ class MetronomeEngine @Inject constructor() {
                 if (untilNextClick <= 0) {
                     untilNextClick = sequencer.advance(settings)
                     if (sequencer.isBeatStart) beatEvents.offer(framesFilled, sequencer.beatIndex)
-                    clip = clips[settings.sound.ordinal][sequencer.level.ordinal]
-                    clipPos = 0
+                    val level = sequencer.level
+                    if (level == null) {
+                        clipPos = -1
+                    } else {
+                        clip = clips[settings.sound.ordinal][level.ordinal]
+                        clipPos = 0
+                    }
                 }
                 if (clipPos >= 0) {
                     buffer[i] = (clip[clipPos] * volume).toInt().toShort()

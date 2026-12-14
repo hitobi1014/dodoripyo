@@ -38,6 +38,7 @@ import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Rhythm
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -175,21 +176,21 @@ private fun SongMetronomeCard(form: SongForm, onChange: (SongForm) -> Unit) {
         HorizontalDivider(color = divider)
         DodoMenuRow(
             label = stringResource(R.string.metronome_subdivision),
-            selected = form.subdivision,
+            selected = form.rhythm.split,
             options = listOf(
                 1 to stringResource(R.string.metronome_subdivision_none),
                 2 to stringResource(R.string.metronome_subdivision_eighth),
                 3 to stringResource(R.string.metronome_subdivision_triplet),
                 4 to stringResource(R.string.metronome_subdivision_sixteenth)
             ),
-            onSelect = { onChange(form.copy(subdivision = it)) }
+            onSelect = { onChange(form.copy(rhythm = Rhythm.ofSubdivision(it))) }
         )
         HorizontalDivider(color = divider)
         DodoSettingRow(
             label = stringResource(R.string.metronome_accent_first),
-            modifier = Modifier.clickable { onChange(form.copy(accentFirst = !form.accentFirst)) }
+            modifier = Modifier.clickable { onChange(form.withAccentFirst(!form.accentFirst)) }
         ) {
-            Switch(checked = form.accentFirst, onCheckedChange = { onChange(form.copy(accentFirst = it)) })
+            Switch(checked = form.accentFirst, onCheckedChange = { onChange(form.withAccentFirst(it)) })
         }
         HorizontalDivider(color = divider)
         DodoMenuRow(

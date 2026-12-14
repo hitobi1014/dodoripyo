@@ -1,7 +1,9 @@
 package com.dodoripyo.app.core.audio
 
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Rhythm
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,7 +29,7 @@ class BeatSequencerTest {
 
     @Test
     fun `첫 박 강세를 끄면 모두 보통 박이다`() {
-        val levels = BeatSequencer(48_000).take(4, settings.copy(accentFirst = false)).map { it.second }
+        val levels = BeatSequencer(48_000).take(4, settings.withAccentFirst(false)).map { it.second }
 
         assertEquals(List(4) { ClickLevel.BEAT }, levels)
     }
@@ -35,7 +37,7 @@ class BeatSequencerTest {
     @Test
     fun `세분박은 박 사이를 같은 간격으로 나눈다`() {
         val sequencer = BeatSequencer(48_000)
-        val triplet = settings.copy(subdivision = 3)
+        val triplet = settings.copy(rhythm = Rhythm.TRIPLET)
 
         val intervals = List(3) { sequencer.advance(triplet) }
 
@@ -46,8 +48,8 @@ class BeatSequencerTest {
     @Test
     fun `BPM과 세분박 변경은 다음 박부터 적용된다`() {
         val sequencer = BeatSequencer(48_000)
-        val before = settings.copy(subdivision = 2)
-        val after = settings.copy(bpm = 60, subdivision = 1)
+        val before = settings.copy(rhythm = Rhythm.EIGHTH)
+        val after = settings.copy(bpm = 60, rhythm = Rhythm.QUARTER)
 
         assertEquals(12_000, sequencer.advance(before))
         assertEquals(12_000, sequencer.advance(after)) // 같은 박의 남은 세분박
@@ -71,5 +73,54 @@ class BeatSequencerTest {
 
         assertEquals(16_000, BeatSequencer(48_000).advance(dotted))
         assertEquals(48_000, BeatSequencer(48_000).advance(dotted.copy(bpmBasis = BpmBasis.BEAT)))
+    }
+
+    private fun levels(latest: MetronomeSettings, count: Int): List<ClickLevel?> {
+        val sequencer = BeatSequencer(48_000)
+        return List(count) {
+            sequencer.advance(latest)
+            sequencer.level
+        }
+    }
+
+    @Test
+    fun `셔플은 셋 중 가운데 칸을 쉰다`() {
+        val expected = listOf(ClickLevel.ACCENT, null, ClickLevel.SUBDIVISION, ClickLevel.BEAT)
+
+        assertEquals(expected, levels(settings.copy(rhythm = Rhythm.SHUFFLE), 4))
+    }
+
+    @Test
+    fun `뒷박만이면 뒷박이 박의 세기로 울린다`() {
+        val expected = listOf(null, ClickLevel.ACCENT, null, ClickLevel.BEAT)
+
+        assertEquals(expected, levels(settings.copy(rhythm = Rhythm.OFFBEAT), 4))
+    }
+
+    @Test
+    fun `소리 없는 박은 나눠 치는 칸까지 조용하다`() {
+        val muted = settings.copy(
+            beatsPerBar = 2,
+            rhythm = Rhythm.EIGHTH,
+            accents = listOf(BeatAccent.MUTE, BeatAccent.ACCENT)
+        )
+
+        assertEquals(listOf(null, null, ClickLevel.ACCENT, ClickLevel.SUBDIVISION), levels(muted, 4))
+    }
+
+    @Test
+    fun `쉬는 칸이 있어도 간격은 같다`() {
+        val sequencer = BeatSequencer(48_000)
+        val shuffle = settings.copy(rhythm = Rhythm.SHUFFLE)
+
+        assertEquals(List(6) { 8_000 }, List(6) { sequencer.advance(shuffle) })
+    }
+
+    @Test
+    fun `6_8은 셋씩 묶은 첫 박이 강세다`() {
+        val sixEight = settings.copy(beatsPerBar = 6, beatUnit = 8)
+        val strong = levels(sixEight, 6).map { it == ClickLevel.ACCENT }
+
+        assertEquals(listOf(true, false, false, true, false, false), strong)
     }
 }
