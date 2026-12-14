@@ -1,37 +1,183 @@
 package com.dodoripyo.app.feature.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.R
+import com.dodoripyo.app.core.audio.MetronomeEngine
+import com.dodoripyo.app.core.backup.BackupData
+import com.dodoripyo.app.core.backup.BackupError
+import com.dodoripyo.app.core.backup.BackupExporter
+import com.dodoripyo.app.core.backup.BackupImporter
+import com.dodoripyo.app.core.backup.ExportResult
+import com.dodoripyo.app.core.backup.ImportResult
+import com.dodoripyo.app.core.backup.ParseResult
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.AccentColor
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.NoteNaming
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val instrumentRepository: InstrumentRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val metronome: MetronomeEngine,
+    private val exporter: BackupExporter,
+    private val importer: BackupImporter
 ) : ViewModel() {
+    private val backup = MutableStateFlow(BackupUiState())
+    private var pendingImport: BackupData? = null
+    private val effectChannel = Channel<SettingsEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
+
     val uiState: StateFlow<SettingsUiState> = combine(
         instrumentRepository.observeInstruments(),
         instrumentRepository.observeDefaultInstrumentId(),
-        settingsRepository.settings.map { it.accent }.distinctUntilChanged(),
+        settingsRepository.settings,
+        backup,
         ::SettingsUiState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SettingsUiState())
 
-    fun onDefaultInstrumentChange(id: String) {
-        viewModelScope.launch { instrumentRepository.setDefault(id) }
+    fun onDefaultInstrumentChange(id: String) = save { instrumentRepository.setDefault(id) }
+
+    fun onAccentChange(accent: AccentColor) = save { settingsRepository.setAccent(accent) }
+
+    fun onA4Step(delta: Int) = save {
+        settingsRepository.setA4Hz(settingsRepository.settings.first().a4Hz + delta)
     }
 
-    fun onAccentChange(accent: AccentColor) {
-        viewModelScope.launch { settingsRepository.setAccent(accent) }
+    fun onNamingChange(naming: NoteNaming) = save { settingsRepository.setNoteNaming(naming) }
+
+    fun onStreakMinutesChange(minutes: Int) = save { settingsRepository.setStreakMinMinutes(minutes) }
+
+    // 메트로놈 엔진은 자기 값을 다시 저장하므로, 저장소만 바꾸면 옛 값으로 덮어쓴다.
+    fun onSoundChange(sound: ClickSound) {
+        metronome.updateSettings { it.copy(sound = sound) }
+        save { settingsRepository.setDefaultSound(sound) }
+    }
+
+    fun onVolumeChange(volume: Float) {
+        metronome.updateSettings { it.copy(volume = volume) }
+        save { settingsRepository.setVolume(volume) }
+    }
+
+    fun onExportClick() {
+        if (backup.value.isBusy) return
+        viewModelScope.launch {
+            effectChannel.send(
+                if (exporter.hasActiveSession()) {
+                    SettingsEffect.Message(R.string.backup_session_in_progress)
+                } else {
+                    SettingsEffect.PickBackupFile(exporter.defaultFileName())
+                }
+            )
+        }
+    }
+
+    fun onBackupFilePicked(uri: Uri) {
+        viewModelScope.launch {
+            backup.update { it.copy(isExporting = true) }
+            val message = when (exporter.export(uri)) {
+                ExportResult.SAVED -> R.string.backup_saved
+                ExportResult.SESSION_IN_PROGRESS -> R.string.backup_session_in_progress
+                ExportResult.FAILED -> R.string.backup_failed
+            }
+            backup.update { it.copy(isExporting = false) }
+            effectChannel.send(SettingsEffect.Message(message))
+        }
+    }
+
+    fun onImportClick() {
+        if (backup.value.isBusy) return
+        viewModelScope.launch {
+            effectChannel.send(
+                if (importer.hasActiveSession()) {
+                    SettingsEffect.Message(R.string.backup_import_session_in_progress)
+                } else {
+                    SettingsEffect.PickImportFile
+                }
+            )
+        }
+    }
+
+    fun onImportFilePicked(uri: Uri) {
+        viewModelScope.launch {
+            backup.update { it.copy(isReading = true) }
+            when (val result = importer.read(uri)) {
+                is ParseResult.Valid -> {
+                    pendingImport = result.data
+                    backup.update { it.copy(isReading = false, confirm = result.data.summary()) }
+                }
+
+                is ParseResult.Invalid -> {
+                    backup.update { it.copy(isReading = false) }
+                    effectChannel.send(SettingsEffect.Message(result.error.messageRes))
+                }
+            }
+        }
+    }
+
+    fun onImportCancel() {
+        pendingImport = null
+        backup.update { it.copy(confirm = null) }
+    }
+
+    fun onImportConfirm() {
+        val data = pendingImport ?: return
+        pendingImport = null
+        backup.update { it.copy(confirm = null, isImporting = true) }
+        viewModelScope.launch {
+            val result = importer.restore(data)
+            backup.update { it.copy(isImporting = false) }
+            effectChannel.send(
+                when (result) {
+                    ImportResult.DONE -> {
+                        // 엔진이 옛 값을 다시 저장하지 않게 새 값을 넣는다.
+                        val restored = settingsRepository.metronome.first()
+                        metronome.updateSettings { restored }
+                        SettingsEffect.Imported(R.string.backup_imported)
+                    }
+
+                    ImportResult.SETTINGS_FAILED -> SettingsEffect.Imported(R.string.backup_settings_failed)
+
+                    ImportResult.SESSION_IN_PROGRESS ->
+                        SettingsEffect.Message(R.string.backup_import_session_in_progress)
+
+                    ImportResult.FAILED -> SettingsEffect.Message(R.string.backup_import_failed)
+                }
+            )
+        }
+    }
+
+    // 곡과 세션은 화면에 보이는 것만 센다.
+    private fun BackupData.summary() = BackupSummary(
+        exportedAt = exportedAt,
+        sessionCount = tables.practiceSessions.count { it.status == "DONE" },
+        songCount = tables.songs.count { it.archivedAt == null }
+    )
+
+    private val BackupError.messageRes: Int
+        get() = when (this) {
+            BackupError.UNREADABLE -> R.string.backup_error_unreadable
+            BackupError.INVALID_FORMAT -> R.string.backup_error_format
+            BackupError.UNSUPPORTED_VERSION -> R.string.backup_error_version
+            BackupError.BROKEN_DATA -> R.string.backup_error_broken
+        }
+
+    private fun save(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 }

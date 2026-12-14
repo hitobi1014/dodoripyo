@@ -29,6 +29,7 @@ import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoValueText
+import com.dodoripyo.app.core.designsystem.SOUND_LABELS
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 
@@ -39,12 +40,6 @@ private val SUBDIVISION_LABELS = listOf(
     2 to R.string.metronome_subdivision_eighth,
     3 to R.string.metronome_subdivision_triplet,
     4 to R.string.metronome_subdivision_sixteenth
-)
-
-private val SOUND_LABELS = listOf(
-    ClickSound.CLICK to R.string.metronome_sound_click,
-    ClickSound.WOOD to R.string.metronome_sound_wood,
-    ClickSound.ELECTRONIC to R.string.metronome_sound_beep
 )
 
 @Composable

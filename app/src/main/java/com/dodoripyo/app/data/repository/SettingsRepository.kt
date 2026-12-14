@@ -56,6 +56,28 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         }
     }
 
+    /** 백업의 설정을 한 번에 쓴다. 권한을 물었는지 같은 기기 상태는 그대로 둔다. */
+    suspend fun restore(app: AppSettings, metronome: MetronomeSettings, songId: String?) {
+        dataStore.edit {
+            val instrumentId = app.defaultInstrumentId
+            if (instrumentId == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = instrumentId
+            if (songId == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = songId
+            it[A4_HZ] = app.a4Hz.coerceIn(A4_HZ_RANGE)
+            it[NOTE_NAMING] = app.noteNaming.name
+            it[DEFAULT_SOUND] = app.defaultSound.name
+            it[VOLUME] = app.volume.coerceIn(0f, 1f)
+            it[ACCENT_COLOR] = app.accent.name
+            it[STREAK_MIN_MINUTES] = app.streakMinMinutes
+            it[LAST_TAB] = app.lastTab.name
+            it[METRONOME_BPM] = metronome.bpm
+            it[METRONOME_BEATS] = metronome.beatsPerBar
+            it[METRONOME_SUBDIVISION] = metronome.subdivision
+            it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[METRONOME_BEAT_UNIT] = metronome.beatUnit
+            it[METRONOME_BPM_BASIS] = metronome.bpmBasis.name
+        }
+    }
+
     suspend fun setDefaultInstrumentId(id: String?) {
         dataStore.edit { if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id }
     }

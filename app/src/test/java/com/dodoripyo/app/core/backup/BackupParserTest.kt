@@ -1,0 +1,96 @@
+package com.dodoripyo.app.core.backup
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BackupParserTest {
+    private val instrument = BackupInstrument("instrument", "플루트", -1, null, 1)
+    private val category = BackupItemCategory("category", "기본기", 0, "CUSTOM", 1, null)
+    private val item = BackupPracticeItem(
+        "item", "category", "롱톤", "REPS", listOf(5), 60, null, null, 1, null, null, null, null, null, 1
+    )
+    private val session =
+        BackupSession("session", "instrument", null, 1, 2, 1, "DONE", "LIVE", false, null, 2)
+    private val sessionItem = BackupSessionItem("sessionItem", "session", "item", 0, 1, null, null, null, null, 60, 1)
+    private val setLog = BackupSetLog("set", "sessionItem", 0, 5, 5, null, 1, 1)
+    private val tables = BackupTables(
+        instruments = listOf(instrument),
+        songs = emptyList(),
+        itemCategories = listOf(category),
+        practiceItems = listOf(item),
+        routines = emptyList(),
+        routineItems = emptyList(),
+        practiceSessions = listOf(session),
+        sessionItems = listOf(sessionItem),
+        setLogs = listOf(setLog),
+        achievements = emptyList(),
+        activeSessionStates = emptyList()
+    )
+    private val data = BackupData(
+        formatVersion = BackupData.FORMAT_VERSION,
+        appVersion = "1.0",
+        exportedAt = 1,
+        dbSchemaVersion = 4,
+        tables = tables,
+        settings = BackupSettings(
+            null, 440, "LETTER", "CLICK", 1f, "MINT", 10, "LOG", 120, 4, 1, true, 4, "BEAT", null
+        )
+    )
+
+    private fun json(value: BackupData) = ByteArrayOutputStream().also { BackupJson.write(value, it) }.toString("UTF-8")
+
+    private fun parse(text: String) = parseBackup { ByteArrayInputStream(text.toByteArray()) }
+
+    private fun assertError(error: BackupError, text: String) = assertEquals(ParseResult.Invalid(error), parse(text))
+
+    private fun assertBroken(tables: BackupTables) =
+        assertError(BackupError.BROKEN_DATA, json(data.copy(tables = tables)))
+
+    @Test
+    fun `정상 파일은 통과한다`() {
+        assertEquals(ParseResult.Valid(data), parse(json(data)))
+    }
+
+    @Test
+    fun `깨진 JSON과 다른 파일은 거부한다`() {
+        val text = json(data)
+
+        listOf("", "그냥 글", "[]", "{}", text.dropLast(10), "$text}").forEach {
+            assertError(BackupError.INVALID_FORMAT, it)
+        }
+    }
+
+    @Test
+    fun `필수 필드가 빠지면 거부한다`() {
+        assertError(BackupError.INVALID_FORMAT, json(data).replace("\"name\":\"플루트\",", ""))
+    }
+
+    @Test
+    fun `미래 버전 파일은 모양이 달라도 버전으로 거부한다`() {
+        assertError(BackupError.UNSUPPORTED_VERSION, """{"formatVersion":2,"something":[1]}""")
+        assertError(BackupError.UNSUPPORTED_VERSION, json(data.copy(dbSchemaVersion = 99)))
+    }
+
+    @Test
+    fun `참조가 깨진 파일은 거부한다`() {
+        assertBroken(tables.copy(practiceSessions = emptyList()))
+        assertBroken(tables.copy(sessionItems = emptyList()))
+        assertBroken(tables.copy(practiceItems = listOf(item.copy(categoryId = "none"))))
+        assertBroken(tables.copy(practiceItems = listOf(item.copy(songId = "none"))))
+        assertBroken(tables.copy(practiceSessions = listOf(session.copy(instrumentId = "none"))))
+    }
+
+    @Test
+    fun `겹치는 id와 모르는 값은 거부한다`() {
+        assertBroken(tables.copy(setLogs = listOf(setLog, setLog)))
+        assertBroken(tables.copy(practiceSessions = listOf(session.copy(status = "PAUSED"))))
+    }
+
+    @Test
+    fun `읽지 못하면 알려 준다`() {
+        assertEquals(ParseResult.Invalid(BackupError.UNREADABLE), parseBackup { throw IOException() })
+    }
+}

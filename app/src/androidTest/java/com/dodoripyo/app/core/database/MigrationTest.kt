@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.database
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,6 +48,31 @@ class MigrationTest {
         helper.createDatabase(NAME, 3).close()
 
         helper.runMigrationsAndValidate(NAME, 4, true, MIGRATION_3_4).close()
+    }
+
+    /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
+    @Test
+    fun oldestDatabaseOpensWithAllMigrations() {
+        helper.createDatabase(NAME, 1).use {
+            it.execSQL(
+                "INSERT INTO instrument (id, name, color, archived_at, updated_at) " +
+                    "VALUES ('i', '플루트', 1, NULL, 5)"
+            )
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, NAME)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .build()
+        try {
+            db.query("SELECT name FROM instrument", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("플루트", it.getString(0))
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(NAME)
+        }
     }
 
     private companion object {

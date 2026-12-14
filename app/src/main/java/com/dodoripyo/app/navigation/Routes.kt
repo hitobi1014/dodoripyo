@@ -22,6 +22,9 @@ data class SongEditRoute(val songId: String? = null, val fromMetronome: Boolean 
 data object SettingsRoute
 
 @Serializable
+data object LicensesRoute
+
+@Serializable
 data object InstrumentsRoute
 
 @Serializable

@@ -1,19 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 이상의 자동 백업 규칙 (D9).
+    include를 적으면 적은 것만 백업한다. 캐시는 넣지 않았으므로 빠진다.
+    진행 중 세션 상태는 DB 테이블이라 따로 뺄 파일이 없다.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- DB는 -wal 파일까지 있어야 최신 기록이 남으므로 폴더째 넣는다. -->
+        <include domain="database" path="." />
+        <!-- DataStore 설정 -->
+        <include domain="file" path="datastore/" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <include domain="database" path="." />
+        <include domain="file" path="datastore/" />
     </device-transfer>
-    -->
 </data-extraction-rules>

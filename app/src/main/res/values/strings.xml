@@ -92,6 +92,61 @@
     <string name="back">뒤로</string>
     <string name="settings_title">설정</string>
     <string name="settings_default_instrument">기본 악기</string>
+    <string name="settings_section_practice">연습</string>
+    <string name="settings_section_display">화면</string>
+    <string name="settings_section_data">데이터</string>
+    <string name="settings_section_about">앱 정보</string>
+    <string name="settings_streak">연속 연습일 기준</string>
+    <string name="settings_minutes">하루 %1$d분</string>
+    <string name="settings_default_sound">기본 소리</string>
+    <string name="settings_backup_export">백업 내보내기</string>
+    <string name="settings_backup_import">백업 가져오기</string>
+    <string name="settings_version">버전</string>
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <string name="settings_privacy">개인정보처리방침</string>
+    <string name="settings_pending">준비 중</string>
+    <!-- 오픈소스 이름과 저작권자. 번역하지 않는다. -->
+    <string name="library_androidx" translatable="false">AndroidX, Jetpack Compose, Material 3, Room, DataStore</string>
+    <string name="library_kotlin" translatable="false">Kotlin, kotlinx.coroutines, kotlinx.serialization</string>
+    <string name="library_dagger" translatable="false">Dagger, Hilt</string>
+    <string name="library_okio" translatable="false">Okio</string>
+    <string name="library_guava" translatable="false">Guava ListenableFuture</string>
+    <string name="library_jsr305" translatable="false">JSR 305 annotations</string>
+    <string name="library_jspecify" translatable="false">JSpecify</string>
+    <string name="library_inject" translatable="false">javax.inject, jakarta.inject</string>
+    <string name="library_protobuf" translatable="false">Protocol Buffers (DataStore)</string>
+    <string name="library_pretendard" translatable="false">Pretendard</string>
+    <string name="library_space_grotesk" translatable="false">Space Grotesk</string>
+    <string name="license_owner_android" translatable="false">The Android Open Source Project</string>
+    <string name="license_owner_jetbrains" translatable="false">JetBrains</string>
+    <string name="license_owner_dagger" translatable="false">The Dagger Authors</string>
+    <string name="license_owner_square" translatable="false">Square</string>
+    <string name="license_owner_google" translatable="false">Google</string>
+    <string name="license_owner_jsr305" translatable="false">FindBugs</string>
+    <string name="license_owner_jspecify" translatable="false">The JSpecify Authors</string>
+    <string name="license_owner_inject" translatable="false">The JSR-330 Expert Group</string>
+    <string name="license_owner_pretendard" translatable="false">Kil Hyung-jin</string>
+    <string name="license_owner_space_grotesk" translatable="false">The Space Grotesk Project Authors</string>
+    <string name="license_apache" translatable="false">Apache License 2.0</string>
+    <string name="license_bsd3" translatable="false">BSD 3-Clause</string>
+    <string name="license_ofl" translatable="false">SIL Open Font License 1.1</string>
+    <string name="settings_license_count">%1$d개</string>
+    <string name="settings_close">닫기</string>
+    <string name="backup_saved">백업 파일을 저장했어요.</string>
+    <string name="backup_failed">백업을 저장하지 못했어요. 다른 위치를 골라 다시 해 주세요.</string>
+    <string name="backup_session_in_progress">진행 중인 연습이 있어요. 연습을 끝낸 뒤 내보내 주세요.</string>
+    <string name="backup_importing">백업을 가져오는 중이에요.</string>
+    <string name="backup_date_pattern">yyyy년 M월 d일 HH:mm</string>
+    <string name="backup_confirm_message">%1$s에 만든 백업\n연습 기록 %2$d개 · 곡 %3$d개\n\n지금 데이터가 이 백업으로 바뀌어요.</string>
+    <string name="backup_confirm">가져오기</string>
+    <string name="backup_imported">백업을 가져왔어요.</string>
+    <string name="backup_settings_failed">기록은 가져왔지만 설정은 바꾸지 못했어요.</string>
+    <string name="backup_import_failed">가져오지 못했어요. 지금 데이터는 그대로예요.</string>
+    <string name="backup_import_session_in_progress">진행 중인 연습이 있어요. 연습을 끝낸 뒤 가져와 주세요.</string>
+    <string name="backup_error_unreadable">파일을 읽지 못했어요.</string>
+    <string name="backup_error_format">도돌이표 백업 파일이 아니거나 내용이 깨졌어요.</string>
+    <string name="backup_error_version">이 버전의 앱에서는 열 수 없는 백업이에요. 앱을 업데이트해 주세요.</string>
+    <string name="backup_error_broken">백업 내용이 서로 맞지 않아 가져올 수 없어요.</string>
     <string name="settings_accent">강조 색</string>
     <string name="accent_mint">네온 민트</string>
     <string name="accent_violet">일렉트릭 바이올렛</string>

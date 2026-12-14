@@ -64,7 +64,7 @@
 | body | Pretendard Regular/Medium | 14sp | 본문, 목록 |
 | label | Pretendard | 12–13sp | 보조 설명, 탭 이름 |
 
-- 두 글꼴 모두 SIL OFL. `res/font/`에 넣고 라이선스 원문을 `docs/licenses/`에 둔다. 오픈소스 라이선스 화면에 표기.
+- 두 글꼴 모두 SIL OFL. `res/font/`에 넣고 라이선스 원문을 `docs/licenses/`에 둔다. 설정의 오픈소스 라이선스 화면은 직접 관리하는 목록(`feature/settings/OpenSourceList.kt`, 원문은 `res/raw/`)이며, 라이브러리나 글꼴을 바꾸면 함께 고친다.
 - Space Grotesk에는 한글이 없다. 숫자와 영문 표기(Lv, XP, BPM)에만 쓰고 한글이 섞이면 Pretendard로 나눈다.
 - 기존 Jua, Noto Sans KR은 교체 후 지운다.
 

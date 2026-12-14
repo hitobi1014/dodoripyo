@@ -30,6 +30,7 @@ import com.dodoripyo.app.feature.metronome.MetronomeScreen
 import com.dodoripyo.app.feature.session.ManualEntryScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
+import com.dodoripyo.app.feature.settings.LicensesScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
@@ -126,9 +127,16 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) },
+                    onOpenLicenses = { navController.navigate(LicensesRoute) },
+                    onImported = {
+                        navController.popBackStack(LogRoute, inclusive = false)
+                        // 다른 탭에 남은 화면은 바뀌기 전 데이터를 가리킨다.
+                        listOf(MetronomeRoute, SongsRoute, TunerRoute).forEach { navController.clearBackStack(it) }
+                    }
                 )
             }
+            composable<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }
             composable<InstrumentsRoute> { InstrumentsScreen(onBack = { navController.popBackStack() }) }
             composable<MetronomeRoute> {
                 MetronomeScreen(onCreateSong = { navController.navigate(SongEditRoute(fromMetronome = true)) })

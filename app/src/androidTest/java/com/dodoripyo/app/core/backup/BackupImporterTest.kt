@@ -1,0 +1,143 @@
+package com.dodoripyo.app.core.backup
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dodoripyo.app.core.database.AppDatabase
+import com.dodoripyo.app.core.database.achievement
+import com.dodoripyo.app.core.database.activeState
+import com.dodoripyo.app.core.database.entity.SessionStatus
+import com.dodoripyo.app.core.database.insertSessionParents
+import com.dodoripyo.app.core.database.instrument
+import com.dodoripyo.app.core.database.readBackupTables
+import com.dodoripyo.app.core.database.replaceBackupTables
+import com.dodoripyo.app.core.database.routine
+import com.dodoripyo.app.core.database.routineItem
+import com.dodoripyo.app.core.database.session
+import com.dodoripyo.app.core.database.sessionItem
+import com.dodoripyo.app.core.database.setLog
+import com.dodoripyo.app.core.database.song
+import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.AccentColor
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.NoteNaming
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupImporterTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val clock = Clock.fixed(Instant.parse("2026-03-10T12:00:00Z"), ZoneOffset.UTC)
+    private val scope = CoroutineScope(Dispatchers.IO + Job())
+    private val source = Device()
+    private val target = Device()
+
+    /** 폰 한 대의 DB와 설정. */
+    private inner class Device {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val file = File(context.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file })
+        val exporter = BackupExporter(context, db, settings, clock)
+        val importer = BackupImporter(context, db, settings)
+
+        suspend fun export(): BackupData {
+            val output = ByteArrayOutputStream()
+            assertEquals(ExportResult.SAVED, exporter.write(output))
+            val parsed = parseBackup { ByteArrayInputStream(output.toByteArray()) }
+            return (parsed as ParseResult.Valid).data
+        }
+
+        fun close() {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @After
+    fun close() {
+        scope.cancel()
+        source.close()
+        target.close()
+    }
+
+    private suspend fun Device.fill() {
+        db.insertSessionParents()
+        db.instrumentDao().insert(instrument("archived").copy(archivedAt = 5))
+        db.songDao().insert(song())
+        db.routineDao().insert(routine())
+        db.routineItemDao().insert(routineItem())
+        db.practiceSessionDao().insert(session().copy(status = SessionStatus.DONE))
+        db.sessionItemDao().insert(sessionItem())
+        db.setLogDao().insert(setLog())
+        db.achievementDao().insert(achievement())
+        settings.saveMetronome(MetronomeSettings(bpm = 96, sound = ClickSound.WOOD, volume = 0.5f))
+        settings.setDefaultInstrumentId("instrument")
+        settings.setMetronomeSongId("song")
+        settings.setA4Hz(442)
+        settings.setNoteNaming(NoteNaming.SOLFEGE)
+        settings.setAccent(AccentColor.CORAL)
+        settings.setStreakMinMinutes(20)
+    }
+
+    @Test
+    fun exportThenImportKeepsEverything() = runBlocking {
+        source.fill()
+        val backup = source.export()
+        target.db.instrumentDao().insert(instrument("other"))
+
+        assertEquals(ImportResult.DONE, target.importer.restore(backup))
+
+        assertEquals(backup, target.export())
+    }
+
+    @Test
+    fun failureInTheMiddleKeepsTheOriginalData() = runBlocking {
+        source.fill()
+        val before = source.db.readBackupTables()
+        // 검증을 건너뛰고 거의 끝에 넣는 테이블에서 실패하게 한다.
+        val broken = before.copy(setLogs = before.setLogs.map { it.copy(sessionItemId = "missing") })
+
+        assertTrue(runCatching { source.db.replaceBackupTables(broken) }.isFailure)
+
+        assertEquals(before, source.db.readBackupTables())
+    }
+
+    @Test
+    fun failedImportKeepsSettings() = runBlocking {
+        source.fill()
+        val backup = source.export()
+        val broken = backup.tables.copy(setLogs = backup.tables.setLogs.map { it.copy(sessionItemId = "missing") })
+
+        assertEquals(ImportResult.FAILED, target.importer.restore(backup.copy(tables = broken)))
+
+        assertEquals(440, target.export().settings.a4Hz)
+    }
+
+    @Test
+    fun refusesWhileASessionIsInProgress() = runBlocking {
+        source.fill()
+        val backup = source.export()
+        target.db.insertSessionParents()
+        target.db.practiceSessionDao().insert(session())
+        target.db.activeSessionStateDao().upsert(activeState())
+        val before = target.db.readBackupTables()
+
+        assertEquals(ImportResult.SESSION_IN_PROGRESS, target.importer.restore(backup))
+
+        assertEquals(before, target.db.readBackupTables())
+    }
+}
