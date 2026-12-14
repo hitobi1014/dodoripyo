@@ -76,7 +76,11 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
     ) {
         MetronomeHeader(uiState.selectedSong?.title, onLoadSong = viewModel::onLoadSong)
         BeatBoxes(uiState.settings.resolvedAccents(), uiState.currentBeat, viewModel::onBeatTap)
-        Caption(stringResource(R.string.metronome_accent_hint))
+        Caption(
+            stringResource(
+                if (uiState.isCountIn) R.string.metronome_counting_in else R.string.metronome_accent_hint
+            )
+        )
         BpmDisplay(uiState, viewModel::onBpmChange)
         BpmControls(uiState.settings.bpm, viewModel::onBpmChange, viewModel::onBpmStep)
         TransportControls(uiState.isPlaying, viewModel::onTapTempo, onTogglePlay, viewModel::onSaveToSong)
@@ -87,6 +91,7 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
             onMeterChange = viewModel::onTimeSignatureChange,
             onRhythmChange = viewModel::onRhythmChange
         )
+        PracticeAidsCard(uiState.aids, viewModel::onCountInChange, viewModel::onTrainerChange)
         MetronomeSettingsCard(uiState.settings, viewModel::onSoundChange, viewModel::onVolumeChange)
     }
 }

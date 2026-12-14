@@ -9,17 +9,27 @@ import java.util.concurrent.atomic.AtomicLong
 class BeatEventQueue(private val capacity: Int = 64) {
     private val frames = LongArray(capacity)
     private val beats = IntArray(capacity)
+    private val bpms = IntArray(capacity)
+    private val countIns = BooleanArray(capacity)
     private val written = AtomicLong()
 
     // 읽기 스레드 전용
     private var read = 0L
     private var audibleBeat = NONE
 
-    fun offer(frame: Long, beat: Int) {
+    /** 마지막으로 [beatAt]이 돌려준 박의 BPM. */
+    var audibleBpm = 0
+        private set
+    var isAudibleCountIn = false
+        private set
+
+    fun offer(frame: Long, beat: Int, bpm: Int = 0, isCountIn: Boolean = false) {
         val index = written.get()
         val slot = (index % capacity).toInt()
         frames[slot] = frame
         beats[slot] = beat
+        bpms[slot] = bpm
+        countIns[slot] = isCountIn
         written.set(index + 1)
     }
 
@@ -29,7 +39,10 @@ class BeatEventQueue(private val capacity: Int = 64) {
         // 너무 밀렸으면 덮어쓴 칸은 건너뛴다.
         if (end - read > capacity) read = end - capacity
         while (read < end && frames[(read % capacity).toInt()] <= playedFrames) {
-            audibleBeat = beats[(read % capacity).toInt()]
+            val slot = (read % capacity).toInt()
+            audibleBeat = beats[slot]
+            audibleBpm = bpms[slot]
+            isAudibleCountIn = countIns[slot]
             read++
         }
         return audibleBeat

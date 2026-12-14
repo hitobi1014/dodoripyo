@@ -56,7 +56,13 @@ data class BackupSettings(
     val metronomeBpmBasis: String,
     val metronomeSongId: String?,
     val metronomeRhythm: String? = null,
-    val metronomeAccents: String? = null
+    val metronomeAccents: String? = null,
+    val countInBars: Int = 0,
+    val tempoTrainerOn: Boolean = false,
+    val tempoTrainerStartBpm: Int = 80,
+    val tempoTrainerTargetBpm: Int = 120,
+    val tempoTrainerStep: Int = 4,
+    val tempoTrainerEveryBars: Int = 4
 )
 
 @Serializable

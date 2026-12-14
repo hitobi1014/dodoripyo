@@ -13,7 +13,10 @@ data class MetronomeSettings(
     val bpmBasis: BpmBasis = BpmBasis.BEAT
 ) {
     /** 1분에 울리는 박 수. 8분음표 박자에서 점4분음표 기준이면 [bpm]의 3배다(Q2). */
-    val clickBpm: Int get() = if (beatUnit == 8 && bpmBasis == BpmBasis.DOTTED) bpm * 3 else bpm
+    val clickBpm: Int get() = clickBpmFor(bpm)
+
+    /** [bpm]으로 칠 때의 클릭 BPM. 오디오 스레드에서도 부른다. */
+    fun clickBpmFor(bpm: Int): Int = if (beatUnit == 8 && bpmBasis == BpmBasis.DOTTED) bpm * 3 else bpm
 
     /** [beat](0부터)의 세기. 오디오 스레드에서도 부르므로 할당하지 않는다. */
     fun accent(beat: Int): BeatAccent =

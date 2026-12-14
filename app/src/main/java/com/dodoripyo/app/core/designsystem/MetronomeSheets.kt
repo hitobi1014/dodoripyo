@@ -91,7 +91,7 @@ private fun RowScope.PickerCard(label: String, isCompact: Boolean, onClick: () -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickerSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun PickerSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

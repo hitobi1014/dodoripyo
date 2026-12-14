@@ -55,6 +55,7 @@ class BackupExporter @Inject constructor(
         if (tables.activeSessionStates.isNotEmpty()) return null
         val app = settingsRepository.settings.first()
         val metronome = settingsRepository.metronome.first()
+        val aids = settingsRepository.practiceAids.first()
         return BackupData(
             formatVersion = BackupData.FORMAT_VERSION,
             appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
@@ -78,7 +79,13 @@ class BackupExporter @Inject constructor(
                 metronomeBpmBasis = metronome.bpmBasis.name,
                 metronomeSongId = settingsRepository.metronomeSongId.first(),
                 metronomeRhythm = metronome.rhythm.name,
-                metronomeAccents = encodeAccents(metronome.resolvedAccents())
+                metronomeAccents = encodeAccents(metronome.resolvedAccents()),
+                countInBars = aids.countInBars,
+                tempoTrainerOn = aids.trainer.isOn,
+                tempoTrainerStartBpm = aids.trainer.startBpm,
+                tempoTrainerTargetBpm = aids.trainer.targetBpm,
+                tempoTrainerStep = aids.trainer.step,
+                tempoTrainerEveryBars = aids.trainer.everyBars
             )
         )
     }
