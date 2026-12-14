@@ -103,6 +103,10 @@
     <string name="settings_section_display">화면</string>
     <string name="settings_section_data">데이터</string>
     <string name="settings_section_about">앱 정보</string>
+    <string name="settings_section_etc">기타</string>
+    <string name="settings_release_notes">업데이트 소식</string>
+    <!-- 업데이트 내역을 적는 공개 페이지 주소. 비어 있으면 "준비 중"으로 보인다. -->
+    <string name="release_notes_url" translatable="false"></string>
     <string name="settings_streak">연속 연습일 기준</string>
     <string name="settings_minutes">하루 %1$d분</string>
     <string name="settings_default_sound">기본 소리</string>

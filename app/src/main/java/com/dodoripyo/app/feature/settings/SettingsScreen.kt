@@ -57,6 +57,7 @@ fun SettingsScreen(
             DisplaySection(uiState, viewModel)
             BackupSection(uiState.backup, viewModel::onExportClick, viewModel::onImportClick)
             AboutSection(onOpenLicenses)
+            EtcSection()
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -137,20 +138,27 @@ private fun AboutSection(onOpenLicenses: () -> Unit) {
             DodoValueText(stringResource(R.string.settings_license_count, OPEN_SOURCES.size))
         }
         RowDivider()
-        PrivacyRow(stringResource(R.string.privacy_policy_url))
+        LinkRow(R.string.settings_privacy, stringResource(R.string.privacy_policy_url))
     }
 }
 
-/** 주소를 아직 정하지 않았으면 자리만 보여 준다. */
 @Composable
-private fun PrivacyRow(url: String) {
+private fun EtcSection() {
+    SettingsSection(R.string.settings_section_etc) {
+        LinkRow(R.string.settings_release_notes, stringResource(R.string.release_notes_url))
+    }
+}
+
+/** 브라우저로 여는 항목. 주소를 아직 정하지 않았으면 자리만 보여 준다. */
+@Composable
+private fun LinkRow(label: Int, url: String) {
     if (url.isBlank()) {
-        PendingRow(R.string.settings_privacy)
+        PendingRow(label)
         return
     }
     val uriHandler = LocalUriHandler.current
     DodoSettingRow(
-        label = stringResource(R.string.settings_privacy),
+        label = stringResource(label),
         // 브라우저가 없는 기기에서는 openUri가 예외를 던진다.
         modifier = Modifier.clickable { runCatching { uriHandler.openUri(url) } }
     ) {}
