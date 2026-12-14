@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,10 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.Sand
+import com.dodoripyo.app.core.designsystem.SandSoft
 import com.dodoripyo.app.core.designsystem.durationText
+import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.SessionClock
@@ -78,10 +81,10 @@ internal fun CategoryChip(name: String, isSong: Boolean) {
     Text(
         text = name,
         style = MaterialTheme.typography.labelMedium,
-        color = if (isSong) colors.onPrimaryContainer else colors.onSecondaryContainer,
+        color = if (isSong) colors.onPrimaryContainer else Sand,
         modifier = Modifier
             .background(
-                if (isSong) colors.primaryContainer else colors.secondaryContainer,
+                if (isSong) colors.primaryContainer else SandSoft,
                 RoundedCornerShape(DodoRadius.chip)
             )
             .padding(horizontal = DodoSpacing.small, vertical = DodoSpacing.tiny)
@@ -109,19 +112,19 @@ internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, on
                 color = colors.onPrimaryContainer
             )
             Text(
-                text = formatTime(remainingSeconds(clock.restRemainingMs(now))),
+                text = numberText(formatTime(remainingSeconds(clock.restRemainingMs(now)))),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.onPrimaryContainer
             )
         }
-        Button(
+        DodoButton(
             onClick = onExtend,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.surface,
                 contentColor = colors.onPrimaryContainer
             )
         ) { Text(stringResource(R.string.session_extend_rest)) }
-        Button(
+        DodoButton(
             onClick = onSkip,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.onPrimaryContainer,

@@ -2,6 +2,7 @@ package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ fun DodoTextField(
 ) {
     val message = error ?: warning
     OutlinedTextField(
+        shape = MaterialTheme.shapes.medium,
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },

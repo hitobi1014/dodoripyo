@@ -22,11 +22,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 
 private const val DAYS_PER_WEEK = 7
-private val CellShape = RoundedCornerShape(4.dp)
+private val CellShape = RoundedCornerShape(DodoRadius.bar)
 
 /** 잔디 한 칸. [level]은 0~4다. */
 data class GrassCell(val level: Int, val description: String)
@@ -45,6 +44,7 @@ fun GrassGrid(cells: List<GrassCell>, onClick: (Int) -> Unit, modifier: Modifier
         val size = with(LocalDensity.current) { cellPx.toDp() }
         val width = with(LocalDensity.current) { (cellPx * visibleColumns + gapPx * (visibleColumns - 1)).toDp() }
         val weeks = cells.indices.chunked(DAYS_PER_WEEK).asReversed()
+        val colors = grassColors(MaterialTheme.colorScheme.primary)
         LazyRow(
             modifier = Modifier.width(width).align(Alignment.Center),
             reverseLayout = true,
@@ -58,7 +58,7 @@ fun GrassGrid(cells: List<GrassCell>, onClick: (Int) -> Unit, modifier: Modifier
                             modifier = Modifier
                                 .size(size)
                                 .clip(CellShape)
-                                .background(GrassLevels[cell.level])
+                                .background(colors[cell.level])
                                 .clickable { onClick(index) }
                                 .semantics { contentDescription = cell.description }
                         )
@@ -80,7 +80,9 @@ fun GrassLegend(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = stringResource(R.string.grass_less), style = style, color = color)
-        GrassLevels.forEach { Box(modifier = Modifier.size(DodoSpacing.medium).clip(CellShape).background(it)) }
+        grassColors(MaterialTheme.colorScheme.primary).forEach {
+            Box(modifier = Modifier.size(DodoSpacing.medium).clip(CellShape).background(it))
+        }
         Text(text = stringResource(R.string.grass_more), style = style, color = color)
     }
 }

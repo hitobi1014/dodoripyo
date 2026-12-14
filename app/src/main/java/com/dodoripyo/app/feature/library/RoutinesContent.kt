@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.InstrumentChips
@@ -132,8 +132,8 @@ fun RoutinesContent(
             onClick = onAddRoutine,
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routines_add)) },
             text = { Text(stringResource(R.string.routines_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = DodoSpacing.screen)
         )
     }
@@ -203,7 +203,7 @@ private fun RoutineCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { Muted(summary) }
-                Button(onClick = onStart, enabled = count > 0) { Text(stringResource(R.string.routine_start)) }
+                DodoButton(onClick = onStart, enabled = count > 0) { Text(stringResource(R.string.routine_start)) }
             }
         }
     }

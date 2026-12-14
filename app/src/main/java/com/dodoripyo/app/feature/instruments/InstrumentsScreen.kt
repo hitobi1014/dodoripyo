@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +35,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 
 // 편집 창이 새 악기를 만드는 중이라는 표시.
@@ -107,8 +107,8 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
             // 확장 버튼은 글자의 접근성 정보를 지우므로 아이콘에 이름을 준다.
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.instruments_add)) },
             text = { Text(stringResource(R.string.instruments_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
         )
     }
@@ -125,7 +125,7 @@ private fun InstrumentRow(instrument: Instrument, onClick: (() -> Unit)?, traili
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(20.dp).background(Color(instrument.color), CircleShape))
+            Box(modifier = Modifier.size(20.dp).background(instrumentColor(instrument.color), CircleShape))
             Text(
                 text = instrument.name,
                 style = MaterialTheme.typography.titleSmall,

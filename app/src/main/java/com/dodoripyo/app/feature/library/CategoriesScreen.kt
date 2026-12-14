@@ -93,8 +93,8 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
             onClick = { editingId = NEW_CATEGORY },
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.categories_add)) },
             text = { Text(stringResource(R.string.categories_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
         )
     }

@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
@@ -99,12 +99,12 @@ fun SessionDetailScreen(
             label = stringResource(R.string.detail_memo),
             singleLine = false
         )
-        Button(
+        DodoButton(
             onClick = viewModel::onSaveMemo,
             enabled = uiState.isMemoChanged,
             modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
         ) { Text(stringResource(R.string.detail_save_memo)) }
-        OutlinedButton(
+        DodoOutlinedButton(
             onClick = { isConfirmingDelete = true },
             modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
         ) { Text(stringResource(R.string.detail_delete)) }

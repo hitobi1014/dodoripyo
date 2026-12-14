@@ -14,7 +14,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.ItemPickerSheet
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
@@ -79,7 +79,7 @@ private fun SetDialog(set: SessionSet, type: ItemType, viewModel: SessionViewMod
                 if (isReps) {
                     NumberField(actual, { actual = it }, R.string.session_actual_label, actualValue == null)
                 } else if (!set.isDone) {
-                    OutlinedButton(onClick = {
+                    DodoOutlinedButton(onClick = {
                         viewModel.onSetDone(set.id, true)
                         viewModel.onDismiss()
                     }) { Text(stringResource(R.string.session_complete_now)) }
@@ -110,6 +110,7 @@ private fun SetDialog(set: SessionSet, type: ItemType, viewModel: SessionViewMod
 @Composable
 private fun NumberField(value: String, onValueChange: (String) -> Unit, label: Int, isError: Boolean) {
     OutlinedTextField(
+        shape = MaterialTheme.shapes.medium,
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },
@@ -125,7 +126,11 @@ private fun MemoDialog(initial: String, onSave: (String) -> Unit, onDismiss: () 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.session_memo_title)) },
-        text = { OutlinedTextField(value = memo, onValueChange = { memo = it }, minLines = 3) },
+        text = {
+            OutlinedTextField(shape = MaterialTheme.shapes.medium, value = memo, onValueChange = {
+                memo = it
+            }, minLines = 3)
+        },
         confirmButton = { TextButton(onClick = { onSave(memo) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
@@ -184,7 +189,7 @@ private fun ItemsSheet(session: ActiveSession, viewModel: SessionViewModel) {
                     }
                 }
             }
-            OutlinedButton(
+            DodoOutlinedButton(
                 onClick = { viewModel.onOpen(SessionDialog.Picker) },
                 modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
             ) {

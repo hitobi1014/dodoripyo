@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.neonGlow
+import com.dodoripyo.app.core.designsystem.numberText
 
 /** − BPM + 재생과 박 표시 막대. */
 @Composable
@@ -64,7 +67,7 @@ internal fun MiniMetronome(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Text(text = settings.bpm.toString(), style = MaterialTheme.typography.headlineMedium)
+                    Text(text = numberText(settings.bpm.toString()), style = MaterialTheme.typography.headlineMedium)
                     Text(
                         text = stringResource(R.string.session_bpm_unit),
                         style = MaterialTheme.typography.bodySmall,
@@ -73,7 +76,11 @@ internal fun MiniMetronome(
                     )
                 }
                 StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
-                FilledIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
+                FilledIconButton(
+                    onClick = onToggle,
+                    modifier = Modifier.size(56.dp),
+                    shape = RoundedCornerShape(DodoRadius.button)
+                ) {
                     Icon(
                         painterResource(if (state.isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
                         stringResource(
@@ -88,12 +95,19 @@ internal fun MiniMetronome(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                 repeat(settings.beatsPerBar) { index ->
-                    val color = if (state.isPlaying && state.beat == index) {
+                    val isCurrent = state.isPlaying && state.beat == index
+                    val color = if (isCurrent) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.surfaceVariant
                     }
-                    Box(modifier = Modifier.weight(1f).height(DodoSpacing.small).background(color, CircleShape))
+                    Box(
+                        modifier = Modifier.weight(
+                            1f
+                        ).height(DodoSpacing.small)
+                            .then(if (isCurrent) Modifier.neonGlow(color, DodoRadius.bar) else Modifier)
+                            .background(color, RoundedCornerShape(DodoRadius.bar))
+                    )
                 }
             }
         }
@@ -105,6 +119,7 @@ private fun StepButton(label: Int, description: Int, onClick: () -> Unit) {
     val name = stringResource(description)
     OutlinedIconButton(
         onClick = onClick,
+        shape = RoundedCornerShape(DodoRadius.button),
         modifier = Modifier.size(48.dp).semantics { contentDescription = name }
     ) {
         Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)

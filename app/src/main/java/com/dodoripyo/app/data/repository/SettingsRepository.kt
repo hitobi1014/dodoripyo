@@ -8,13 +8,13 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
-import com.dodoripyo.app.domain.model.ThemeMode
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,7 +67,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
     suspend fun setVolume(volume: Float) = set(VOLUME, volume.coerceIn(0f, 1f))
 
-    suspend fun setTheme(theme: ThemeMode) = set(THEME, theme.name)
+    suspend fun setAccent(accent: AccentColor) = set(ACCENT_COLOR, accent.name)
 
     suspend fun setStreakMinMinutes(minutes: Int) = set(STREAK_MIN_MINUTES, minutes)
 
@@ -93,7 +93,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             noteNaming = enumOr(this[NOTE_NAMING], defaults.noteNaming),
             defaultSound = enumOr(this[DEFAULT_SOUND], defaults.defaultSound),
             volume = this[VOLUME] ?: defaults.volume,
-            theme = enumOr(this[THEME], defaults.theme),
+            accent = enumOr(this[ACCENT_COLOR], defaults.accent),
             streakMinMinutes = this[STREAK_MIN_MINUTES] ?: defaults.streakMinMinutes,
             lastTab = enumOr(this[LAST_TAB], defaults.lastTab)
         )
@@ -124,7 +124,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val NOTE_NAMING = stringPreferencesKey("note_naming")
         val DEFAULT_SOUND = stringPreferencesKey("default_sound")
         val VOLUME = floatPreferencesKey("volume")
-        val THEME = stringPreferencesKey("theme")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val STREAK_MIN_MINUTES = intPreferencesKey("streak_min_minutes")
         val LAST_TAB = stringPreferencesKey("last_tab")
         val METRONOME_BPM = intPreferencesKey("metronome_bpm")

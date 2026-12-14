@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -38,8 +36,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.neonGlow
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import kotlin.math.roundToInt
 
@@ -62,7 +62,7 @@ internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
                 )
             }
         }
-        OutlinedButton(onClick = onLoadSong) {
+        DodoOutlinedButton(onClick = onLoadSong) {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(DodoSpacing.small))
             Text(stringResource(R.string.metronome_load_song))
@@ -94,7 +94,7 @@ private fun BeatCell(uiState: MetronomeUiState, beat: Int, modifier: Modifier) {
     val active = uiState.currentBeat == beat
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.height(64.dp),
+        modifier = modifier.height(64.dp).then(if (active) Modifier.neonGlow(colors.primary) else Modifier),
         shape = RoundedCornerShape(DodoRadius.button),
         color = if (active) colors.primaryContainer else colors.surface,
         border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outline)
@@ -190,8 +190,8 @@ internal fun TransportControls(
 private fun PlayButton(@DrawableRes iconRes: Int, description: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(96.dp),
-        shape = CircleShape,
+        modifier = Modifier.size(96.dp).neonGlow(MaterialTheme.colorScheme.primary),
+        shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.primary
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -205,7 +205,7 @@ private fun CircleButton(size: Dp, onClick: () -> Unit, content: @Composable () 
     Surface(
         onClick = onClick,
         modifier = Modifier.size(size),
-        shape = CircleShape,
+        shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {

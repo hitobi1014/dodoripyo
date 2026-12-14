@@ -113,7 +113,7 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
-**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, theme, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다.
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
@@ -150,7 +150,7 @@ class SessionViewModel(...) : ViewModel() {
 | 메트로놈 | BPM, 박자, 세분박, 악센트, 소리, 음량, 재생 중, 현재 박, 선택된 곡 | 재생·정지, 값 변경, 탭 템포, 곡에 저장 |
 | 곡 | 곡 목록(목표 진행률), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 추가·수정·보관 |
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
-| 설정 | 기본 악기, 기준음, 표기, 기본 소리, 테마, 연속일 기준 | 값 변경, 백업 내보내기·가져오기, 악기 관리로 이동 |
+| 설정 | 기본 악기, 기준음, 표기, 기본 소리, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준 | 값 변경, 백업 내보내기·가져오기, 악기 관리로 이동 |
 
 ## 핵심 엔진
 

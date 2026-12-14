@@ -19,7 +19,7 @@ data class DodoBottomBarItem(
     val onClick: () -> Unit
 )
 
-/** 하단 탭. 선택 탭은 mint + Bold, 나머지는 inkMuted. */
+/** 하단 탭. 선택 탭은 accent + Bold, 나머지는 inkMuted. */
 @Composable
 fun DodoBottomBar(items: List<DodoBottomBarItem>) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {

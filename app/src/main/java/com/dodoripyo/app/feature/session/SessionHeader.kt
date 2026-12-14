@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +22,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
+import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ActiveSession
 
 @Composable
@@ -53,7 +54,7 @@ internal fun SessionHeader(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = formatClock((session.clock.elapsedMs(now) / 1000).toInt()),
+                    text = numberText(formatClock((session.clock.elapsedMs(now) / 1000).toInt())),
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onPauseToggle) {
@@ -65,13 +66,7 @@ internal fun SessionHeader(
                 }
             }
         }
-        Button(
-            onClick = onFinish,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.onSurface,
-                contentColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
+        DodoOutlinedButton(onClick = onFinish) {
             Text(stringResource(R.string.session_finish))
         }
     }
@@ -102,7 +97,11 @@ internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
                 index == session.clock.currentIndex -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 else -> MaterialTheme.colorScheme.surfaceVariant
             }
-            Box(modifier = Modifier.weight(1f).height(DodoSpacing.small).background(color, CircleShape))
+            Box(
+                modifier = Modifier.weight(
+                    1f
+                ).height(DodoSpacing.small).background(color, RoundedCornerShape(DodoRadius.bar))
+            )
         }
     }
 }

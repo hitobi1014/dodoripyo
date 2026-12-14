@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +24,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
@@ -82,12 +82,12 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
             onBack = onClose
         )
         val button = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
-        OutlinedButton(onClick = { isPickingDate = true }, modifier = button) {
+        DodoOutlinedButton(onClick = { isPickingDate = true }, modifier = button) {
             Text(stringResource(R.string.manual_date, dayText(uiState.date, uiState.today)))
         }
         val time = DateTimeFormatter.ofPattern(stringResource(R.string.detail_time_pattern), Locale.KOREA)
             .format(uiState.time)
-        OutlinedButton(onClick = { isPickingTime = true }, modifier = button) {
+        DodoOutlinedButton(onClick = { isPickingTime = true }, modifier = button) {
             Text(stringResource(R.string.manual_time, time))
         }
         DodoTextField(
@@ -100,7 +100,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
         )
         InstrumentChips(uiState.instruments, uiState.instrumentId, viewModel::onInstrument)
         uiState.items.forEach { ManualItemCard(it, uiState.showErrors, viewModel) }
-        OutlinedButton(onClick = { viewModel.onPickerOpenChange(true) }, modifier = button) {
+        DodoOutlinedButton(onClick = { viewModel.onPickerOpenChange(true) }, modifier = button) {
             Text(stringResource(R.string.session_add_item))
         }
         DodoTextField(
@@ -116,7 +116,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
                 color = MaterialTheme.colorScheme.error
             )
         }
-        Button(onClick = viewModel::onSave, modifier = button) { Text(stringResource(R.string.save)) }
+        DodoButton(onClick = viewModel::onSave, modifier = button) { Text(stringResource(R.string.save)) }
     }
 }
 

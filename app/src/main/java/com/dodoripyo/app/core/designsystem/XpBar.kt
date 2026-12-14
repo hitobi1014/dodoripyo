@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,8 +18,12 @@ fun XpBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Materia
         modifier = modifier
             .fillMaxWidth()
             .height(DodoSpacing.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(DodoRadius.bar))
     ) {
-        Box(modifier = Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color, CircleShape))
+        Box(
+            modifier = Modifier.fillMaxWidth(
+                fraction.coerceIn(0f, 1f)
+            ).fillMaxHeight().neonGlow(color, DodoRadius.bar).background(color, RoundedCornerShape(DodoRadius.bar))
+        )
     }
 }

@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.metronome
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +44,7 @@ internal fun BpmInputDialog(bpm: Int, onConfirm: (Int) -> Unit, onDismiss: () ->
         title = { Text(stringResource(R.string.metronome_bpm_input_title)) },
         text = {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.medium,
                 value = input,
                 onValueChange = { new ->
                     if (new.text.length <= 3 && new.text.all { it.isDigit() }) input = new

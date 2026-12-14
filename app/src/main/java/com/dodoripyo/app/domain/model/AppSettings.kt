@@ -7,7 +7,7 @@ data class AppSettings(
     val noteNaming: NoteNaming = NoteNaming.LETTER,
     val defaultSound: ClickSound = ClickSound.CLICK,
     val volume: Float = 1f,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val accent: AccentColor = AccentColor.MINT,
     val streakMinMinutes: Int = 10,
     val lastTab: AppTab = AppTab.LOG
 )
@@ -19,6 +19,7 @@ enum class NoteNaming { LETTER, SOLFEGE }
 
 enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL }
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** 화면의 강조 색. 실제 색 값은 core/designsystem에 있다. */
+enum class AccentColor { MINT, VIOLET, CYAN, LIME, CORAL, AMBER }
 
 enum class AppTab { LOG, METRONOME, SONGS, TUNER }

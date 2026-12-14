@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.library
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +34,7 @@ internal fun CategoryDialog(
         text = {
             Column {
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.categories_name)) },
