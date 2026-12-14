@@ -29,7 +29,12 @@ import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.NoteNaming
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenInstruments: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenInstruments: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DodoSpacing.screen),
@@ -46,7 +51,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenInstruments: () -> Unit, viewModel:
             RowDivider()
             PendingRow(R.string.settings_backup_import)
         }
-        AboutSection()
+        AboutSection(onOpenLicenses)
     }
 }
 
@@ -131,13 +136,18 @@ private fun DisplaySection(uiState: SettingsUiState, viewModel: SettingsViewMode
 }
 
 @Composable
-private fun AboutSection() {
+private fun AboutSection(onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     SettingsSection(R.string.settings_section_about) {
         DodoSettingRow(stringResource(R.string.settings_version)) { DodoValueText(version) }
         RowDivider()
-        PendingRow(R.string.settings_licenses)
+        DodoSettingRow(
+            label = stringResource(R.string.settings_licenses),
+            modifier = Modifier.clickable(onClick = onOpenLicenses)
+        ) {
+            DodoValueText(stringResource(R.string.settings_license_count, OPEN_SOURCES.size))
+        }
         RowDivider()
         PendingRow(R.string.settings_privacy)
     }
