@@ -1,0 +1,52 @@
+package com.dodoripyo.app.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import com.dodoripyo.app.core.database.entity.AchievementEntity
+import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
+import com.dodoripyo.app.core.database.entity.InstrumentEntity
+import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
+import com.dodoripyo.app.core.database.entity.PracticeItemEntity
+import com.dodoripyo.app.core.database.entity.PracticeSessionEntity
+import com.dodoripyo.app.core.database.entity.RoutineEntity
+import com.dodoripyo.app.core.database.entity.RoutineItemEntity
+import com.dodoripyo.app.core.database.entity.SessionItemEntity
+import com.dodoripyo.app.core.database.entity.SetLogEntity
+import com.dodoripyo.app.core.database.entity.SongEntity
+
+/** 백업용으로 테이블 전체를 읽는다. 보관한 행도 거르지 않는다. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM instrument ORDER BY id")
+    suspend fun getInstruments(): List<InstrumentEntity>
+
+    @Query("SELECT * FROM song ORDER BY id")
+    suspend fun getSongs(): List<SongEntity>
+
+    @Query("SELECT * FROM item_category ORDER BY id")
+    suspend fun getItemCategories(): List<ItemCategoryEntity>
+
+    @Query("SELECT * FROM practice_item ORDER BY id")
+    suspend fun getPracticeItems(): List<PracticeItemEntity>
+
+    @Query("SELECT * FROM routine ORDER BY id")
+    suspend fun getRoutines(): List<RoutineEntity>
+
+    @Query("SELECT * FROM routine_item ORDER BY id")
+    suspend fun getRoutineItems(): List<RoutineItemEntity>
+
+    @Query("SELECT * FROM practice_session ORDER BY id")
+    suspend fun getPracticeSessions(): List<PracticeSessionEntity>
+
+    @Query("SELECT * FROM session_item ORDER BY id")
+    suspend fun getSessionItems(): List<SessionItemEntity>
+
+    @Query("SELECT * FROM set_log ORDER BY id")
+    suspend fun getSetLogs(): List<SetLogEntity>
+
+    @Query("SELECT * FROM achievement ORDER BY id")
+    suspend fun getAchievements(): List<AchievementEntity>
+
+    @Query("SELECT * FROM active_session_state ORDER BY id")
+    suspend fun getActiveSessionStates(): List<ActiveSessionStateEntity>
+}

@@ -1,8 +1,12 @@
 package com.dodoripyo.app.feature.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.R
 import com.dodoripyo.app.core.audio.MetronomeEngine
+import com.dodoripyo.app.core.backup.BackupExporter
+import com.dodoripyo.app.core.backup.ExportResult
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.AccentColor
@@ -10,10 +14,13 @@ import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.NoteNaming
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -21,12 +28,18 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
-    private val metronome: MetronomeEngine
+    private val metronome: MetronomeEngine,
+    private val exporter: BackupExporter
 ) : ViewModel() {
+    private val isExporting = MutableStateFlow(false)
+    private val effectChannel = Channel<SettingsEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
+
     val uiState: StateFlow<SettingsUiState> = combine(
         instrumentRepository.observeInstruments(),
         instrumentRepository.observeDefaultInstrumentId(),
         settingsRepository.settings,
+        isExporting,
         ::SettingsUiState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SettingsUiState())
 
@@ -51,6 +64,32 @@ class SettingsViewModel @Inject constructor(
     fun onVolumeChange(volume: Float) {
         metronome.updateSettings { it.copy(volume = volume) }
         save { settingsRepository.setVolume(volume) }
+    }
+
+    fun onExportClick() {
+        if (isExporting.value) return
+        viewModelScope.launch {
+            effectChannel.send(
+                if (exporter.hasActiveSession()) {
+                    SettingsEffect.Message(R.string.backup_session_in_progress)
+                } else {
+                    SettingsEffect.PickBackupFile(exporter.defaultFileName())
+                }
+            )
+        }
+    }
+
+    fun onBackupFilePicked(uri: Uri) {
+        viewModelScope.launch {
+            isExporting.value = true
+            val message = when (exporter.export(uri)) {
+                ExportResult.SAVED -> R.string.backup_saved
+                ExportResult.SESSION_IN_PROGRESS -> R.string.backup_session_in_progress
+                ExportResult.FAILED -> R.string.backup_failed
+            }
+            isExporting.value = false
+            effectChannel.send(SettingsEffect.Message(message))
+        }
     }
 
     private fun save(block: suspend () -> Unit) {

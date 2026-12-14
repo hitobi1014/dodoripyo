@@ -132,6 +132,9 @@
     <string name="license_ofl" translatable="false">SIL Open Font License 1.1</string>
     <string name="settings_license_count">%1$d개</string>
     <string name="settings_close">닫기</string>
+    <string name="backup_saved">백업 파일을 저장했어요.</string>
+    <string name="backup_failed">백업을 저장하지 못했어요. 다른 위치를 골라 다시 해 주세요.</string>
+    <string name="backup_session_in_progress">진행 중인 연습이 있어요. 연습을 끝낸 뒤 내보내 주세요.</string>
     <string name="settings_accent">강조 색</string>
     <string name="accent_mint">네온 민트</string>
     <string name="accent_violet">일렉트릭 바이올렛</string>

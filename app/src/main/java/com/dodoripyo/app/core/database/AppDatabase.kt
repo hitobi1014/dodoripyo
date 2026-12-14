@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.dodoripyo.app.core.database.dao.AchievementDao
 import com.dodoripyo.app.core.database.dao.ActiveSessionStateDao
+import com.dodoripyo.app.core.database.dao.BackupDao
 import com.dodoripyo.app.core.database.dao.InstrumentDao
 import com.dodoripyo.app.core.database.dao.ItemCategoryDao
 import com.dodoripyo.app.core.database.dao.PracticeItemDao
@@ -40,11 +41,13 @@ import com.dodoripyo.app.core.database.entity.SongEntity
         AchievementEntity::class,
         ActiveSessionStateEntity::class
     ],
-    version = 4,
+    version = AppDatabase.VERSION,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun backupDao(): BackupDao
+
     abstract fun instrumentDao(): InstrumentDao
 
     abstract fun songDao(): SongDao
@@ -66,4 +69,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun achievementDao(): AchievementDao
 
     abstract fun activeSessionStateDao(): ActiveSessionStateDao
+
+    companion object {
+        const val VERSION = 4
+    }
 }

@@ -1,0 +1,203 @@
+package com.dodoripyo.app.core.backup
+
+import kotlinx.serialization.Serializable
+
+/**
+ * 백업 파일 하나의 내용. Room 엔티티와 따로 두어 스키마가 바뀌어도 파일 형식을 지킨다.
+ * enum은 이름 문자열로, 시각은 epoch 밀리초로 담는다.
+ * 형식을 바꾸면 [FORMAT_VERSION]을 올린다.
+ */
+@Serializable
+data class BackupData(
+    val formatVersion: Int,
+    val appVersion: String,
+    val exportedAt: Long,
+    val dbSchemaVersion: Int,
+    val tables: BackupTables,
+    val settings: BackupSettings
+) {
+    companion object {
+        const val FORMAT_VERSION = 1
+    }
+}
+
+/** Room의 테이블 11개. 보관한 행도 모두 담는다. */
+@Serializable
+data class BackupTables(
+    val instruments: List<BackupInstrument>,
+    val songs: List<BackupSong>,
+    val itemCategories: List<BackupItemCategory>,
+    val practiceItems: List<BackupPracticeItem>,
+    val routines: List<BackupRoutine>,
+    val routineItems: List<BackupRoutineItem>,
+    val practiceSessions: List<BackupSession>,
+    val sessionItems: List<BackupSessionItem>,
+    val setLogs: List<BackupSetLog>,
+    val achievements: List<BackupAchievement>,
+    val activeSessionStates: List<BackupActiveSession>
+)
+
+/** 사용자 설정과 메트로놈의 마지막 값. 권한을 물었는지 같은 기기 상태는 담지 않는다. */
+@Serializable
+data class BackupSettings(
+    val defaultInstrumentId: String?,
+    val a4Hz: Int,
+    val noteNaming: String,
+    val defaultSound: String,
+    val volume: Float,
+    val accentColor: String,
+    val streakMinMinutes: Int,
+    val lastTab: String,
+    val metronomeBpm: Int,
+    val metronomeBeatsPerBar: Int,
+    val metronomeSubdivision: Int,
+    val metronomeAccentFirst: Boolean,
+    val metronomeBeatUnit: Int,
+    val metronomeBpmBasis: String,
+    val metronomeSongId: String?
+)
+
+@Serializable
+data class BackupInstrument(
+    val id: String,
+    val name: String,
+    val color: Int,
+    val archivedAt: Long?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupSong(
+    val id: String,
+    val title: String,
+    val composer: String?,
+    val memo: String?,
+    val bpm: Int,
+    val targetBpm: Int?,
+    val beatsPerBar: Int,
+    val beatUnit: Int,
+    val bpmBasis: String,
+    val subdivision: Int,
+    val accentFirst: Boolean,
+    val sound: String,
+    val instrumentId: String?,
+    val archivedAt: Long?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupItemCategory(
+    val id: String,
+    val name: String,
+    val sortOrder: Int,
+    val kind: String,
+    val updatedAt: Long,
+    val archivedAt: Long?
+)
+
+@Serializable
+data class BackupPracticeItem(
+    val id: String,
+    val categoryId: String,
+    val name: String,
+    val type: String,
+    val defaultTargets: List<Int>,
+    val restSeconds: Int,
+    val memo: String?,
+    val songId: String?,
+    val xpPerRep: Int,
+    val lastBpm: Int?,
+    val lastBeats: Int?,
+    val lastSubdivision: Int?,
+    val lastSound: String?,
+    val archivedAt: Long?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupRoutine(
+    val id: String,
+    val name: String,
+    val folder: String?,
+    val favorite: Boolean,
+    val instrumentId: String?,
+    val sortOrder: Int,
+    val archivedAt: Long?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupRoutineItem(
+    val id: String,
+    val routineId: String,
+    val itemId: String,
+    val sortOrder: Int,
+    val targets: List<Int>,
+    val restSeconds: Int,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupSession(
+    val id: String,
+    val instrumentId: String,
+    val routineId: String?,
+    val startedAt: Long,
+    val endedAt: Long?,
+    val activeSeconds: Int,
+    val status: String,
+    val source: String,
+    val routineCompleted: Boolean,
+    val memo: String?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupSessionItem(
+    val id: String,
+    val sessionId: String,
+    val itemId: String,
+    val sortOrder: Int,
+    val activeSeconds: Int,
+    val metroBpm: Int?,
+    val metroBeats: Int?,
+    val metroSubdivision: Int?,
+    val memo: String?,
+    val restSeconds: Int,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupSetLog(
+    val id: String,
+    val sessionItemId: String,
+    val setIndex: Int,
+    val target: Int,
+    val actual: Int,
+    val bpm: Int?,
+    val doneAt: Long?,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupAchievement(
+    val id: String,
+    val type: String,
+    val refId: String?,
+    val achievedAt: Long,
+    val updatedAt: Long
+)
+
+@Serializable
+data class BackupActiveSession(
+    val id: String,
+    val sessionId: String,
+    val currentItemIndex: Int,
+    val restEndsAt: Long?,
+    val pausedAt: Long?,
+    val pausedTotalMs: Long,
+    val itemStartedAt: Long,
+    val setTimerSetId: String?,
+    val setTimerEndsAt: Long?,
+    val updatedAt: Long
+)
