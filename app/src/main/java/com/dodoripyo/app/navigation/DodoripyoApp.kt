@@ -1,5 +1,11 @@
 package com.dodoripyo.app.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -14,6 +20,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -44,6 +52,22 @@ import com.dodoripyo.app.feature.tuner.TunerScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
+
+private const val TRANSITION_MILLIS = 180
+
+private val NavDestination.isTopLevel: Boolean
+    get() = TopLevelDestination.entries.any { hasRoute(it.routeClass) }
+
+/**
+ * 하단 탭끼리는 같은 층의 화면이라 효과 없이 바로 바꾼다.
+ * None을 쓰면 이전 화면과 한 프레임 겹쳐 보여, 두 화면을 같은 프레임에 맞바꾸는 snap을 쓴다.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeSpec(): FiniteAnimationSpec<Float> =
+    if (initialState.destination.isTopLevel && targetState.destination.isTopLevel) {
+        snap()
+    } else {
+        tween(TRANSITION_MILLIS)
+    }
 
 @Composable
 fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel: LaunchViewModel = hiltViewModel()) {
@@ -91,9 +115,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
     Scaffold(
         bottomBar = {
             // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
-            val isTopLevel = currentDestination == null ||
-                TopLevelDestination.entries.any { currentDestination.hasRoute(it.routeClass) }
-            if (!isTopLevel) return@Scaffold
+            if (currentDestination?.isTopLevel == false) return@Scaffold
             DodoBottomBar(
                 items = TopLevelDestination.entries.map { tab ->
                     DodoBottomBarItem(
@@ -109,7 +131,10 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         NavHost(
             navController = navController,
             startDestination = LogRoute,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            // 뒤로 가기도 같은 효과를 쓴다. 손가락으로 미는 동안의 효과는 기본값 그대로다.
+            enterTransition = { fadeIn(fadeSpec()) },
+            exitTransition = { fadeOut(fadeSpec()) }
         ) {
             composable<LogRoute> {
                 HomeScreen(
