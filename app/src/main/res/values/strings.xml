@@ -344,4 +344,24 @@
     <string name="manual_error_sets_too_long">시간 세트의 합이 총 시간보다 길어요.</string>
     <string name="manual_error_daily_limit">하루에는 %1$d분까지 기록할 수 있어요. 이 날은 이미 %2$d분이 있어요.</string>
     <string name="session_add_item">항목 추가</string>
+
+    <!-- 음 이름. C부터 B까지 순서를 바꾸지 않는다. -->
+    <string-array name="note_names_letter">
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+        <item>F</item>
+        <item>G</item>
+        <item>A</item>
+        <item>B</item>
+    </string-array>
+    <string-array name="note_names_solfege">
+        <item>도</item>
+        <item>레</item>
+        <item>미</item>
+        <item>파</item>
+        <item>솔</item>
+        <item>라</item>
+        <item>시</item>
+    </string-array>
 </resources>
