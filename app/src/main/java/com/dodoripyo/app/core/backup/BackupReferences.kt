@@ -1,0 +1,41 @@
+package com.dodoripyo.app.core.backup
+
+/** id가 겹치지 않고, 다른 행을 가리키는 값이 모두 파일 안에 있는지 확인한다. */
+internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
+    val idLists = listOf(
+        instruments.map { it.id },
+        songs.map { it.id },
+        itemCategories.map { it.id },
+        practiceItems.map { it.id },
+        routines.map { it.id },
+        routineItems.map { it.id },
+        practiceSessions.map { it.id },
+        sessionItems.map { it.id },
+        setLogs.map { it.id },
+        achievements.map { it.id },
+        activeSessionStates.map { it.id }
+    )
+    if (idLists.any { it.size != it.toSet().size }) return false
+    // 곡 하나에 연습 항목 하나.
+    val linkedSongs = practiceItems.mapNotNull { it.songId }
+    if (linkedSongs.size != linkedSongs.toSet().size) return false
+
+    val instrumentIds = instruments.map { it.id }.toSet()
+    val songIds = songs.map { it.id }.toSet()
+    val categoryIds = itemCategories.map { it.id }.toSet()
+    val itemIds = practiceItems.map { it.id }.toSet()
+    val routineIds = routines.map { it.id }.toSet()
+    val sessionIds = practiceSessions.map { it.id }.toSet()
+    val sessionItemIds = sessionItems.map { it.id }.toSet()
+
+    songs.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
+        practiceItems.all { it.categoryId in categoryIds && (it.songId == null || it.songId in songIds) } &&
+        routines.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
+        routineItems.all { it.routineId in routineIds && it.itemId in itemIds } &&
+        practiceSessions.all {
+            it.instrumentId in instrumentIds && (it.routineId == null || it.routineId in routineIds)
+        } &&
+        sessionItems.all { it.sessionId in sessionIds && it.itemId in itemIds } &&
+        setLogs.all { it.sessionItemId in sessionItemIds } &&
+        activeSessionStates.all { it.sessionId in sessionIds }
+}

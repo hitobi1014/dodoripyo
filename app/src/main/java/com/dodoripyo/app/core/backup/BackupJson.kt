@@ -3,6 +3,7 @@ package com.dodoripyo.app.core.backup
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
@@ -11,6 +12,13 @@ import kotlinx.serialization.json.encodeToStream
 @OptIn(ExperimentalSerializationApi::class)
 object BackupJson {
     private val json = Json { encodeDefaults = true }
+    private val headerJson = Json { ignoreUnknownKeys = true }
+
+    @Serializable
+    private data class Header(val formatVersion: Int)
+
+    fun readFormatVersion(input: InputStream): Int =
+        headerJson.decodeFromStream(Header.serializer(), input).formatVersion
 
     fun write(data: BackupData, output: OutputStream) = json.encodeToStream(BackupData.serializer(), data, output)
 

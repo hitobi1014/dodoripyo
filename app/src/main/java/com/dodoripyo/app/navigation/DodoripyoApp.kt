@@ -128,7 +128,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
-                    onOpenLicenses = { navController.navigate(LicensesRoute) }
+                    onOpenLicenses = { navController.navigate(LicensesRoute) },
+                    onImported = {
+                        navController.popBackStack(LogRoute, inclusive = false)
+                        // 다른 탭에 남은 화면은 바뀌기 전 데이터를 가리킨다.
+                        listOf(MetronomeRoute, SongsRoute, TunerRoute).forEach { navController.clearBackStack(it) }
+                    }
                 )
             }
             composable<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }

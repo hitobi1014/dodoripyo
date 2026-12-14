@@ -1,29 +1,23 @@
 package com.dodoripyo.app.feature.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,29 +32,19 @@ import com.dodoripyo.app.core.designsystem.SOUND_LABELS
 import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.NoteNaming
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenInstruments: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onImported: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val createFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> uri?.let(viewModel::onBackupFilePicked) }
-    LaunchedEffect(Unit) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                is SettingsEffect.PickBackupFile -> createFile.launch(effect.fileName)
-                is SettingsEffect.Message -> launch { snackbar.showSnackbar(resources.getString(effect.text)) }
-            }
-        }
-    }
+    BackupEffects(viewModel, snackbar, onImported)
+    BackupDialogs(uiState.backup, viewModel::onImportConfirm, viewModel::onImportCancel)
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DodoSpacing.screen),
@@ -71,25 +55,10 @@ fun SettingsScreen(
             TunerSection(uiState, viewModel)
             MetronomeSection(uiState, viewModel)
             DisplaySection(uiState, viewModel)
-            // 백업은 M7-2, M7-3에서 연결한다.
-            SettingsSection(R.string.settings_section_data) {
-                ExportRow(uiState.isExporting, viewModel::onExportClick)
-                RowDivider()
-                PendingRow(R.string.settings_backup_import)
-            }
+            BackupSection(uiState.backup, viewModel::onExportClick, viewModel::onImportClick)
             AboutSection(onOpenLicenses)
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-@Composable
-private fun ExportRow(isExporting: Boolean, onClick: () -> Unit) {
-    DodoSettingRow(
-        label = stringResource(R.string.settings_backup_export),
-        modifier = Modifier.clickable(enabled = !isExporting, onClick = onClick)
-    ) {
-        if (isExporting) CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.card))
     }
 }
 

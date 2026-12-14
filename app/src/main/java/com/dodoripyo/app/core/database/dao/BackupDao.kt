@@ -1,6 +1,7 @@
 package com.dodoripyo.app.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
@@ -14,7 +15,7 @@ import com.dodoripyo.app.core.database.entity.SessionItemEntity
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
 
-/** 백업용으로 테이블 전체를 읽는다. 보관한 행도 거르지 않는다. */
+/** 백업용으로 테이블 전체를 읽고, 가져오기 때 전체를 바꾼다. 보관한 행도 거르지 않는다. */
 @Dao
 interface BackupDao {
     @Query("SELECT * FROM instrument ORDER BY id")
@@ -49,4 +50,70 @@ interface BackupDao {
 
     @Query("SELECT * FROM active_session_state ORDER BY id")
     suspend fun getActiveSessionStates(): List<ActiveSessionStateEntity>
+
+    @Insert
+    suspend fun insertInstruments(rows: List<InstrumentEntity>)
+
+    @Query("DELETE FROM instrument")
+    suspend fun deleteInstruments()
+
+    @Insert
+    suspend fun insertSongs(rows: List<SongEntity>)
+
+    @Query("DELETE FROM song")
+    suspend fun deleteSongs()
+
+    @Insert
+    suspend fun insertItemCategories(rows: List<ItemCategoryEntity>)
+
+    @Query("DELETE FROM item_category")
+    suspend fun deleteItemCategories()
+
+    @Insert
+    suspend fun insertPracticeItems(rows: List<PracticeItemEntity>)
+
+    @Query("DELETE FROM practice_item")
+    suspend fun deletePracticeItems()
+
+    @Insert
+    suspend fun insertRoutines(rows: List<RoutineEntity>)
+
+    @Query("DELETE FROM routine")
+    suspend fun deleteRoutines()
+
+    @Insert
+    suspend fun insertRoutineItems(rows: List<RoutineItemEntity>)
+
+    @Query("DELETE FROM routine_item")
+    suspend fun deleteRoutineItems()
+
+    @Insert
+    suspend fun insertPracticeSessions(rows: List<PracticeSessionEntity>)
+
+    @Query("DELETE FROM practice_session")
+    suspend fun deletePracticeSessions()
+
+    @Insert
+    suspend fun insertSessionItems(rows: List<SessionItemEntity>)
+
+    @Query("DELETE FROM session_item")
+    suspend fun deleteSessionItems()
+
+    @Insert
+    suspend fun insertSetLogs(rows: List<SetLogEntity>)
+
+    @Query("DELETE FROM set_log")
+    suspend fun deleteSetLogs()
+
+    @Insert
+    suspend fun insertAchievements(rows: List<AchievementEntity>)
+
+    @Query("DELETE FROM achievement")
+    suspend fun deleteAchievements()
+
+    @Insert
+    suspend fun insertActiveSessionStates(rows: List<ActiveSessionStateEntity>)
+
+    @Query("DELETE FROM active_session_state")
+    suspend fun deleteActiveSessionStates()
 }

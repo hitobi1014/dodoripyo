@@ -15,15 +15,75 @@ import com.dodoripyo.app.core.backup.BackupSong
 import com.dodoripyo.app.core.backup.BackupTables
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
+import com.dodoripyo.app.core.database.entity.BpmBasis
+import com.dodoripyo.app.core.database.entity.CategoryKind
+import com.dodoripyo.app.core.database.entity.ClickSound
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
+import com.dodoripyo.app.core.database.entity.PracticeItemType
 import com.dodoripyo.app.core.database.entity.PracticeSessionEntity
 import com.dodoripyo.app.core.database.entity.RoutineEntity
 import com.dodoripyo.app.core.database.entity.RoutineItemEntity
 import com.dodoripyo.app.core.database.entity.SessionItemEntity
+import com.dodoripyo.app.core.database.entity.SessionSource
+import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
+
+/**
+ * 모든 테이블을 한 트랜잭션에서 비우고 [tables]로 채운다. 중간에 실패하면 원래 데이터가 남는다.
+ * 진행 중인 연습이 있으면 아무것도 바꾸지 않고 false를 돌려준다.
+ */
+suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = withTransaction {
+    if (activeSessionStateDao().get() != null) {
+        false
+    } else {
+        val dao = backupDao()
+        // 참조하는 쪽부터 지우고, 참조되는 쪽부터 넣는다.
+        dao.deleteActiveSessionStates()
+        dao.deleteAchievements()
+        dao.deleteSetLogs()
+        dao.deleteSessionItems()
+        dao.deletePracticeSessions()
+        dao.deleteRoutineItems()
+        dao.deleteRoutines()
+        dao.deletePracticeItems()
+        dao.deleteItemCategories()
+        dao.deleteSongs()
+        dao.deleteInstruments()
+        dao.insertInstruments(tables.instruments.map { it.toEntity() })
+        dao.insertSongs(tables.songs.map { it.toEntity() })
+        dao.insertItemCategories(tables.itemCategories.map { it.toEntity() })
+        dao.insertPracticeItems(tables.practiceItems.map { it.toEntity() })
+        dao.insertRoutines(tables.routines.map { it.toEntity() })
+        dao.insertRoutineItems(tables.routineItems.map { it.toEntity() })
+        dao.insertPracticeSessions(tables.practiceSessions.map { it.toEntity() })
+        dao.insertSessionItems(tables.sessionItems.map { it.toEntity() })
+        dao.insertSetLogs(tables.setLogs.map { it.toEntity() })
+        dao.insertAchievements(tables.achievements.map { it.toEntity() })
+        dao.insertActiveSessionStates(tables.activeSessionStates.map { it.toEntity() })
+        true
+    }
+}
+
+/** DB의 enum 이름이 아닌 값이 있으면 false. 그런 값이 들어가면 읽을 때 앱이 죽는다. */
+fun hasKnownValues(tables: BackupTables): Boolean = try {
+    tables.instruments.forEach { it.toEntity() }
+    tables.songs.forEach { it.toEntity() }
+    tables.itemCategories.forEach { it.toEntity() }
+    tables.practiceItems.forEach { it.toEntity() }
+    tables.routines.forEach { it.toEntity() }
+    tables.routineItems.forEach { it.toEntity() }
+    tables.practiceSessions.forEach { it.toEntity() }
+    tables.sessionItems.forEach { it.toEntity() }
+    tables.setLogs.forEach { it.toEntity() }
+    tables.achievements.forEach { it.toEntity() }
+    tables.activeSessionStates.forEach { it.toEntity() }
+    true
+} catch (e: IllegalArgumentException) {
+    false
+}
 
 /** 모든 테이블을 한 트랜잭션에서 읽어 서로 어긋나지 않게 한다. */
 suspend fun AppDatabase.readBackupTables(): BackupTables = withTransaction {
@@ -165,6 +225,140 @@ internal fun AchievementEntity.toBackup() = BackupAchievement(
 )
 
 internal fun ActiveSessionStateEntity.toBackup() = BackupActiveSession(
+    id = id,
+    sessionId = sessionId,
+    currentItemIndex = currentItemIndex,
+    restEndsAt = restEndsAt,
+    pausedAt = pausedAt,
+    pausedTotalMs = pausedTotalMs,
+    itemStartedAt = itemStartedAt,
+    setTimerSetId = setTimerSetId,
+    setTimerEndsAt = setTimerEndsAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupInstrument.toEntity() = InstrumentEntity(
+    id = id,
+    name = name,
+    color = color,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupSong.toEntity() = SongEntity(
+    id = id,
+    title = title,
+    composer = composer,
+    memo = memo,
+    bpm = bpm,
+    targetBpm = targetBpm,
+    beatsPerBar = beatsPerBar,
+    beatUnit = beatUnit,
+    bpmBasis = enumValueOf<BpmBasis>(bpmBasis),
+    subdivision = subdivision,
+    accentFirst = accentFirst,
+    sound = enumValueOf<ClickSound>(sound),
+    instrumentId = instrumentId,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupItemCategory.toEntity() = ItemCategoryEntity(
+    id = id,
+    name = name,
+    sortOrder = sortOrder,
+    kind = enumValueOf<CategoryKind>(kind),
+    updatedAt = updatedAt,
+    archivedAt = archivedAt
+)
+
+private fun BackupPracticeItem.toEntity() = PracticeItemEntity(
+    id = id,
+    categoryId = categoryId,
+    name = name,
+    type = enumValueOf<PracticeItemType>(type),
+    defaultTargets = defaultTargets,
+    restSeconds = restSeconds,
+    memo = memo,
+    songId = songId,
+    xpPerRep = xpPerRep,
+    lastBpm = lastBpm,
+    lastBeats = lastBeats,
+    lastSubdivision = lastSubdivision,
+    lastSound = lastSound?.let { enumValueOf<ClickSound>(it) },
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupRoutine.toEntity() = RoutineEntity(
+    id = id,
+    name = name,
+    folder = folder,
+    favorite = favorite,
+    instrumentId = instrumentId,
+    sortOrder = sortOrder,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupRoutineItem.toEntity() = RoutineItemEntity(
+    id = id,
+    routineId = routineId,
+    itemId = itemId,
+    sortOrder = sortOrder,
+    targets = targets,
+    restSeconds = restSeconds,
+    updatedAt = updatedAt
+)
+
+private fun BackupSession.toEntity() = PracticeSessionEntity(
+    id = id,
+    instrumentId = instrumentId,
+    routineId = routineId,
+    startedAt = startedAt,
+    endedAt = endedAt,
+    activeSeconds = activeSeconds,
+    status = enumValueOf<SessionStatus>(status),
+    source = enumValueOf<SessionSource>(source),
+    routineCompleted = routineCompleted,
+    memo = memo,
+    updatedAt = updatedAt
+)
+
+private fun BackupSessionItem.toEntity() = SessionItemEntity(
+    id = id,
+    sessionId = sessionId,
+    itemId = itemId,
+    sortOrder = sortOrder,
+    activeSeconds = activeSeconds,
+    metroBpm = metroBpm,
+    metroBeats = metroBeats,
+    metroSubdivision = metroSubdivision,
+    memo = memo,
+    restSeconds = restSeconds,
+    updatedAt = updatedAt
+)
+
+private fun BackupSetLog.toEntity() = SetLogEntity(
+    id = id,
+    sessionItemId = sessionItemId,
+    setIndex = setIndex,
+    target = target,
+    actual = actual,
+    bpm = bpm,
+    doneAt = doneAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupAchievement.toEntity() = AchievementEntity(
+    id = id,
+    type = type,
+    refId = refId,
+    achievedAt = achievedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupActiveSession.toEntity() = ActiveSessionStateEntity(
     id = id,
     sessionId = sessionId,
     currentItemIndex = currentItemIndex,
