@@ -3,6 +3,7 @@ package com.dodoripyo.app.core.designsystem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import com.dodoripyo.app.domain.model.AccentColor
 
 // docs/ui-guide.md 2. 색 토큰
 val NeonMint = Color(0xFF3DF5B0)
@@ -22,6 +23,17 @@ val Track = Color(0xFF272C32)
 val WarnBg = Color(0xFF2E2410)
 val WarnText = Color(0xFFFFC861)
 val OffPitch = Color(0xFFFF8A4C)
+
+/** 설정에서 고른 강조 색의 값. */
+val AccentColor.color: Color
+    get() = when (this) {
+        AccentColor.MINT -> NeonMint
+        AccentColor.VIOLET -> Color(0xFFA584FF)
+        AccentColor.CYAN -> Color(0xFF36D6FF)
+        AccentColor.LIME -> Color(0xFFC6FF3D)
+        AccentColor.CORAL -> Color(0xFFFF6B8F)
+        AccentColor.AMBER -> Color(0xFFFFB938)
+    }
 
 private val GrassEmpty = Color(0xFF23282E)
 

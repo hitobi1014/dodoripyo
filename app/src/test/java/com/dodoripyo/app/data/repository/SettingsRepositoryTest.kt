@@ -4,12 +4,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
+import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
-import com.dodoripyo.app.domain.model.ThemeMode
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -39,7 +39,7 @@ class SettingsRepositoryTest {
         assertEquals(NoteNaming.LETTER, settings.noteNaming)
         assertEquals(ClickSound.CLICK, settings.defaultSound)
         assertEquals(1f, settings.volume, 0f)
-        assertEquals(ThemeMode.SYSTEM, settings.theme)
+        assertEquals(AccentColor.MINT, settings.accent)
         assertEquals(10, settings.streakMinMinutes)
         assertEquals(AppTab.LOG, settings.lastTab)
     }
@@ -53,7 +53,7 @@ class SettingsRepositoryTest {
         repository.setNoteNaming(NoteNaming.SOLFEGE)
         repository.setDefaultSound(ClickSound.WOOD)
         repository.setVolume(0.5f)
-        repository.setTheme(ThemeMode.DARK)
+        repository.setAccent(AccentColor.CORAL)
         repository.setStreakMinMinutes(20)
         repository.setLastTab(AppTab.TUNER)
 
@@ -63,7 +63,7 @@ class SettingsRepositoryTest {
             noteNaming = NoteNaming.SOLFEGE,
             defaultSound = ClickSound.WOOD,
             volume = 0.5f,
-            theme = ThemeMode.DARK,
+            accent = AccentColor.CORAL,
             streakMinMinutes = 20,
             lastTab = AppTab.TUNER
         )
@@ -97,9 +97,9 @@ class SettingsRepositoryTest {
     @Test
     fun `알 수 없는 저장값은 기본값으로 읽는다`() = runTest {
         val dataStore = createDataStore()
-        dataStore.edit { it[stringPreferencesKey("theme")] = "SEPIA" }
+        dataStore.edit { it[stringPreferencesKey("accent_color")] = "SEPIA" }
 
-        assertEquals(ThemeMode.SYSTEM, SettingsRepository(dataStore).settings.first().theme)
+        assertEquals(AccentColor.MINT, SettingsRepository(dataStore).settings.first().accent)
     }
 
     @Test

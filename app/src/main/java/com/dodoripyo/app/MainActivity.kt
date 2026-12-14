@@ -7,8 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
+import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.navigation.DodoripyoApp
+import com.dodoripyo.app.navigation.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -18,14 +23,23 @@ class MainActivity : ComponentActivity() {
     // 앱이 떠 있을 때 알림을 눌러 온 요청. 새로 켤 때는 LaunchViewModel이 진행 화면을 연다.
     private val openSessionRequests = Channel<Unit>(Channel.CONFLATED)
 
+    private val themeViewModel: ThemeViewModel by viewModels()
+
+    // 색을 바꿔도 같은 Flow를 넘겨야 알림 요청 수집이 다시 시작되지 않는다.
+    private val openSessions = openSessionRequests.receiveAsFlow()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 앱이 항상 어두우므로 휴대폰이 라이트 모드여도 막대 아이콘은 밝게 둔다.
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
-            DODORIPYOTheme {
-                DodoripyoApp(openSessionRequests = openSessionRequests.receiveAsFlow())
+            val accent by themeViewModel.accent.collectAsStateWithLifecycle()
+            // 저장한 색을 읽기 전에 그리면 기본 색이 잠깐 보인다. 그동안은 창 바탕만 둔다.
+            accent?.let {
+                DODORIPYOTheme(accent = it.color) {
+                    DodoripyoApp(openSessionRequests = openSessions)
+                }
             }
         }
     }

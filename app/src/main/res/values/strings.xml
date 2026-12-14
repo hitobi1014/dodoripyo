@@ -92,6 +92,13 @@
     <string name="back">뒤로</string>
     <string name="settings_title">설정</string>
     <string name="settings_default_instrument">기본 악기</string>
+    <string name="settings_accent">강조 색</string>
+    <string name="accent_mint">네온 민트</string>
+    <string name="accent_violet">일렉트릭 바이올렛</string>
+    <string name="accent_cyan">아이스 시안</string>
+    <string name="accent_lime">애시드 라임</string>
+    <string name="accent_coral">코랄 핑크</string>
+    <string name="accent_amber">앰버</string>
     <string name="settings_no_instrument">악기 없음</string>
     <string name="instruments_title">악기 관리</string>
     <string name="instruments_count">%1$d개</string>

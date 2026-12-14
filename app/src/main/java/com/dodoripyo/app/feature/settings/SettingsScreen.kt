@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -15,12 +16,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.ColorSwatches
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.DodoValueText
+import com.dodoripyo.app.core.designsystem.color
+import com.dodoripyo.app.domain.model.AccentColor
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpenInstruments: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -50,5 +54,29 @@ fun SettingsScreen(onBack: () -> Unit, onOpenInstruments: () -> Unit, viewModel:
                 DodoValueText(stringResource(R.string.instruments_count, uiState.instruments.size))
             }
         }
+        DodoCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(DodoSpacing.card),
+                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+            ) {
+                Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.bodyMedium)
+                ColorSwatches(
+                    colors = AccentColor.entries.map { it.color },
+                    descriptions = AccentColor.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = uiState.accent.ordinal,
+                    onSelect = { viewModel.onAccentChange(AccentColor.entries[it]) }
+                )
+            }
+        }
     }
 }
+
+private val AccentColor.labelRes: Int
+    get() = when (this) {
+        AccentColor.MINT -> R.string.accent_mint
+        AccentColor.VIOLET -> R.string.accent_violet
+        AccentColor.CYAN -> R.string.accent_cyan
+        AccentColor.LIME -> R.string.accent_lime
+        AccentColor.CORAL -> R.string.accent_coral
+        AccentColor.AMBER -> R.string.accent_amber
+    }
