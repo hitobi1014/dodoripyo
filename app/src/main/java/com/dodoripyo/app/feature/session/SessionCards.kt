@@ -21,6 +21,8 @@ import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.Sand
+import com.dodoripyo.app.core.designsystem.SandSoft
 import com.dodoripyo.app.core.designsystem.durationText
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemType
@@ -79,10 +81,10 @@ internal fun CategoryChip(name: String, isSong: Boolean) {
     Text(
         text = name,
         style = MaterialTheme.typography.labelMedium,
-        color = if (isSong) colors.onPrimaryContainer else colors.onSecondaryContainer,
+        color = if (isSong) colors.onPrimaryContainer else Sand,
         modifier = Modifier
             .background(
-                if (isSong) colors.primaryContainer else colors.secondaryContainer,
+                if (isSong) colors.primaryContainer else SandSoft,
                 RoundedCornerShape(DodoRadius.chip)
             )
             .padding(horizontal = DodoSpacing.small, vertical = DodoSpacing.tiny)

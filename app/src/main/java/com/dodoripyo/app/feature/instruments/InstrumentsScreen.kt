@@ -107,8 +107,8 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
             // 확장 버튼은 글자의 접근성 정보를 지우므로 아이콘에 이름을 준다.
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.instruments_add)) },
             text = { Text(stringResource(R.string.instruments_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
         )
     }

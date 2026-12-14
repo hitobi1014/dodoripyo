@@ -27,6 +27,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.neonGlow
 import com.dodoripyo.app.core.designsystem.numberText
 
 /** − BPM + 재생과 박 표시 막대. */
@@ -94,7 +95,8 @@ internal fun MiniMetronome(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                 repeat(settings.beatsPerBar) { index ->
-                    val color = if (state.isPlaying && state.beat == index) {
+                    val isCurrent = state.isPlaying && state.beat == index
+                    val color = if (isCurrent) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.surfaceVariant
@@ -102,7 +104,9 @@ internal fun MiniMetronome(
                     Box(
                         modifier = Modifier.weight(
                             1f
-                        ).height(DodoSpacing.small).background(color, RoundedCornerShape(DodoRadius.bar))
+                        ).height(DodoSpacing.small)
+                            .then(if (isCurrent) Modifier.neonGlow(color, DodoRadius.bar) else Modifier)
+                            .background(color, RoundedCornerShape(DodoRadius.bar))
                     )
                 }
             }

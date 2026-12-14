@@ -55,7 +55,15 @@ internal fun LibrarySegments(selected: LibrarySegment, onSelect: (LibrarySegment
                     }
                 ) {
                     Box(modifier = Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
-                        Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = stringResource(label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (segment == selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                 }
             }

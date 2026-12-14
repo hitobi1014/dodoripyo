@@ -132,8 +132,8 @@ fun RoutinesContent(
             onClick = onAddRoutine,
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routines_add)) },
             text = { Text(stringResource(R.string.routines_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = DodoSpacing.screen)
         )
     }

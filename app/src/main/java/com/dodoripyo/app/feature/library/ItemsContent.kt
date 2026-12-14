@@ -104,8 +104,8 @@ fun ItemsContent(
             onClick = onAddItem,
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.items_add)) },
             text = { Text(stringResource(R.string.items_add)) },
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = DodoSpacing.screen)
         )
     }

@@ -23,7 +23,7 @@ fun XpBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Materia
         Box(
             modifier = Modifier.fillMaxWidth(
                 fraction.coerceIn(0f, 1f)
-            ).fillMaxHeight().background(color, RoundedCornerShape(DodoRadius.bar))
+            ).fillMaxHeight().neonGlow(color, DodoRadius.bar).background(color, RoundedCornerShape(DodoRadius.bar))
         )
     }
 }

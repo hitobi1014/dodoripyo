@@ -114,9 +114,9 @@ private fun BeatChip(beats: Int, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.size(44.dp),
         shape = RoundedCornerShape(DodoRadius.chip),
-        color = if (selected) colors.onSurface else colors.surface,
-        contentColor = if (selected) colors.surface else colors.onSurface,
-        border = BorderStroke(1.dp, if (selected) colors.onSurface else colors.outline)
+        color = if (selected) colors.primaryContainer else colors.surface,
+        contentColor = if (selected) colors.primary else colors.onSurface,
+        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.metronome_beats_over_four, beats), style = MaterialTheme.typography.labelLarge)

@@ -39,6 +39,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.neonGlow
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import kotlin.math.roundToInt
 
@@ -93,7 +94,7 @@ private fun BeatCell(uiState: MetronomeUiState, beat: Int, modifier: Modifier) {
     val active = uiState.currentBeat == beat
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.height(64.dp),
+        modifier = modifier.height(64.dp).then(if (active) Modifier.neonGlow(colors.primary) else Modifier),
         shape = RoundedCornerShape(DodoRadius.button),
         color = if (active) colors.primaryContainer else colors.surface,
         border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outline)
@@ -189,7 +190,7 @@ internal fun TransportControls(
 private fun PlayButton(@DrawableRes iconRes: Int, description: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(96.dp),
+        modifier = Modifier.size(96.dp).neonGlow(MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.primary
     ) {

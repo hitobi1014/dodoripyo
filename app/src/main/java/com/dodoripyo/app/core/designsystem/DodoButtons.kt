@@ -2,6 +2,7 @@ package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -24,9 +25,13 @@ fun DodoButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable RowScope.() -> Unit
 ) {
+    val accent = MaterialTheme.colorScheme.primary
+    // 번짐이 버튼 크기와 맞게 최소 높이를 터치 영역과 같이 둔다.
+    val sized = modifier.heightIn(min = DodoSpacing.xLarge)
+    val isPrimary = enabled && colors.containerColor == accent
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = if (isPrimary) sized.neonGlow(accent) else sized,
         enabled = enabled,
         shape = ButtonShape,
         colors = colors,
@@ -45,7 +50,7 @@ fun DodoOutlinedButton(
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = DodoSpacing.xLarge),
         enabled = enabled,
         shape = ButtonShape,
         border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outline),

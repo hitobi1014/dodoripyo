@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
@@ -141,7 +142,12 @@ internal fun StartTimeDialog(time: LocalTime, onPick: (LocalTime) -> Unit, onDis
     val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute)
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { TimePicker(state = state) },
+        text = {
+            // 시계의 큰 숫자는 displayLarge를 쓴다. 메트로놈용 96sp면 잘려서 여기서만 줄인다.
+            val typography = MaterialTheme.typography
+            val digits = typography.displayLarge.copy(fontSize = 56.sp, lineHeight = 64.sp)
+            MaterialTheme(typography = typography.copy(displayLarge = digits)) { TimePicker(state = state) }
+        },
         confirmButton = {
             TextButton(
                 onClick = {
