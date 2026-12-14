@@ -1,0 +1,184 @@
+package com.dodoripyo.app.feature.tuner
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.dodoripyo.app.R
+import com.dodoripyo.app.core.audio.Note
+import com.dodoripyo.app.core.audio.noteName
+import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoMenuRow
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
+import com.dodoripyo.app.core.designsystem.DodoRadius
+import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.OffPitch
+import com.dodoripyo.app.core.designsystem.PretendardFontFamily
+import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.domain.model.A4_HZ_RANGE
+import com.dodoripyo.app.domain.model.NoteNaming
+import kotlin.math.roundToInt
+
+/** 상태 문구, 음 이름, Hz와 센트, 바늘 게이지. 소리가 없어도 높이가 변하지 않는다. */
+@Composable
+internal fun ReadingCard(uiState: TunerUiState) {
+    val note = uiState.note
+    val frequency = uiState.frequency
+    val tuning = uiState.tuning
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+        ) {
+            Text(
+                text = stringResource(
+                    when (tuning) {
+                        Tuning.IN_TUNE -> R.string.tuner_in_tune
+                        Tuning.LOW -> R.string.tuner_low
+                        Tuning.HIGH -> R.string.tuner_high
+                        null -> R.string.tuner_listening
+                    }
+                ),
+                style = MaterialTheme.typography.titleSmall,
+                color = when (tuning) {
+                    Tuning.IN_TUNE -> MaterialTheme.colorScheme.primary
+                    Tuning.LOW, Tuning.HIGH -> OffPitch
+                    null -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+            NoteText(note, uiState.naming)
+            Text(
+                text = if (note != null && frequency != null) {
+                    numberText(stringResource(R.string.tuner_frequency_cents, frequency, note.cents.roundToInt()))
+                } else {
+                    numberText(stringResource(R.string.tuner_no_frequency))
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TunerGauge(cents = note?.cents?.toFloat(), isInTune = tuning == Tuning.IN_TUNE)
+        }
+    }
+}
+
+@Composable
+private fun NoteText(note: Note?, naming: NoteNaming) {
+    val names = stringArrayResource(
+        if (naming == NoteNaming.SOLFEGE) R.array.note_names_solfege else R.array.note_names_letter
+    )
+    val large = MaterialTheme.typography.displayMedium
+    Row {
+        Text(
+            text = note?.let { noteName(it, names.toList()) } ?: stringResource(R.string.tuner_no_note),
+            // 숫자용 글꼴에는 한글이 없다.
+            style = if (naming == NoteNaming.SOLFEGE) large.copy(fontFamily = PretendardFontFamily) else large,
+            color = if (note == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
+        if (note != null) {
+            Text(
+                text = numberText(note.octave.toString()),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = DodoSpacing.tiny, top = DodoSpacing.card)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun MicNotice(message: Int, action: Int, onAction: () -> Unit) {
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(DodoSpacing.card),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+        ) {
+            Text(text = stringResource(message), style = MaterialTheme.typography.bodyMedium)
+            DodoButton(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(action)) }
+        }
+    }
+}
+
+/** 기준음 A4 조절과 재생, 음 이름 표기. */
+@Composable
+internal fun TunerSettingsCard(uiState: TunerUiState, actions: TunerActions) {
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = DodoSpacing.card),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+            ) {
+                Text(
+                    text = stringResource(R.string.tuner_reference),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                StepButton(R.string.tuner_minus, R.string.tuner_a4_down, uiState.a4Hz > A4_HZ_RANGE.first) {
+                    actions.onA4Step(-1)
+                }
+                Text(
+                    text = numberText(stringResource(R.string.tuner_a4, uiState.a4Hz)),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 80.dp)
+                )
+                StepButton(R.string.tuner_plus, R.string.tuner_a4_up, uiState.a4Hz < A4_HZ_RANGE.last) {
+                    actions.onA4Step(1)
+                }
+            }
+            DodoOutlinedButton(
+                onClick = actions.onPlayReference,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = DodoSpacing.card)
+            ) {
+                Text(stringResource(R.string.tuner_play_reference))
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(top = DodoSpacing.medium),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            DodoMenuRow(
+                label = stringResource(R.string.tuner_naming),
+                selected = uiState.naming,
+                options = listOf(
+                    NoteNaming.LETTER to stringResource(R.string.tuner_naming_letter),
+                    NoteNaming.SOLFEGE to stringResource(R.string.tuner_naming_solfege)
+                ),
+                onSelect = actions.onNamingChange
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepButton(label: Int, description: Int, enabled: Boolean, onClick: () -> Unit) {
+    val name = stringResource(description)
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(DodoRadius.button),
+        modifier = Modifier.size(DodoSpacing.xLarge).semantics { contentDescription = name }
+    ) {
+        Text(text = stringResource(label), style = MaterialTheme.typography.titleMedium)
+    }
+}
