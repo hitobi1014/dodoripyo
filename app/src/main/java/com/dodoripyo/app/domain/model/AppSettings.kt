@@ -1,5 +1,8 @@
 package com.dodoripyo.app.domain.model
 
+/** 고를 수 있는 기준음 A4(Hz). */
+val A4_HZ_RANGE = 430..450
+
 /** 앱 설정. 기본값은 여기 한 곳에만 둔다. */
 data class AppSettings(
     val defaultInstrumentId: String? = null,

@@ -345,6 +345,21 @@
     <string name="manual_error_daily_limit">하루에는 %1$d분까지 기록할 수 있어요. 이 날은 이미 %2$d분이 있어요.</string>
     <string name="session_add_item">항목 추가</string>
 
+    <string name="tuner_mic_needed">음을 들으려면 마이크 권한이 필요해요.</string>
+    <string name="tuner_mic_denied">마이크 권한이 없으면 튜너가 소리를 들을 수 없어요. 소리는 음높이를 재는 데만 쓰고 저장하거나 보내지 않아요.</string>
+    <string name="tuner_mic_blocked">마이크 권한이 꺼져 있어요. 앱 설정의 권한에서 마이크를 허용해 주세요.</string>
+    <string name="tuner_mic_failed">마이크를 열 수 없어요. 다른 앱이 쓰고 있는지 확인해 주세요.</string>
+    <string name="tuner_allow_mic">마이크 허용</string>
+    <string name="tuner_open_settings">앱 설정 열기</string>
+    <string name="tuner_retry">다시 시도</string>
+    <string name="tuner_listening">소리를 내 주세요</string>
+    <string name="tuner_note">%1$s%2$d</string>
+    <string name="tuner_frequency_cents">%1$.1f Hz · %2$+d 센트</string>
+    <string name="tuner_a4">A4 = %1$d Hz</string>
+    <string name="tuner_a4_down">기준음 1Hz 낮추기</string>
+    <string name="tuner_a4_up">기준음 1Hz 올리기</string>
+    <string name="tuner_play_reference">기준음 듣기</string>
+
     <!-- 음 이름. C부터 B까지 순서를 바꾸지 않는다. -->
     <string-array name="note_names_letter">
         <item>C</item>
