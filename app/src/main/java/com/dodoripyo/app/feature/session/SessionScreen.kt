@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 
 /** 연습 진행 화면. 접거나 뒤로 가도 세션은 계속된다. */
@@ -67,7 +67,7 @@ fun SessionScreen(
         ) {
             if (entry == null) {
                 Text(text = stringResource(R.string.session_empty), style = MaterialTheme.typography.bodyMedium)
-                Button(
+                DodoButton(
                     onClick = { viewModel.onOpen(SessionDialog.Picker) },
                     modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
                 ) {

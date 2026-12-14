@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +35,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 
 // 편집 창이 새 악기를 만드는 중이라는 표시.
@@ -125,7 +125,7 @@ private fun InstrumentRow(instrument: Instrument, onClick: (() -> Unit)?, traili
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(20.dp).background(Color(instrument.color), CircleShape))
+            Box(modifier = Modifier.size(20.dp).background(instrumentColor(instrument.color), CircleShape))
             Text(
                 text = instrument.name,
                 style = MaterialTheme.typography.titleSmall,

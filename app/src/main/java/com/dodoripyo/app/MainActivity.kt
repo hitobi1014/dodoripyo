@@ -1,8 +1,10 @@
 package com.dodoripyo.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
@@ -18,7 +20,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // 앱이 항상 어두우므로 휴대폰이 라이트 모드여도 막대 아이콘은 밝게 둔다.
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             DODORIPYOTheme {
                 DodoripyoApp(openSessionRequests = openSessionRequests.receiveAsFlow())

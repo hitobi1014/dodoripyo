@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.InstrumentColors
+import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 
 /** 악기 추가([instrument]가 null)·수정 창. */
@@ -47,7 +48,7 @@ internal fun InstrumentDialog(
 ) {
     var name by rememberSaveable(instrument?.id) { mutableStateOf(instrument?.name.orEmpty()) }
     var color by rememberSaveable(instrument?.id) {
-        mutableIntStateOf(instrument?.color ?: InstrumentColors.first().toArgb())
+        mutableIntStateOf(instrument?.let { instrumentColor(it.color).toArgb() } ?: InstrumentColors.first().toArgb())
     }
     val title = if (instrument == null) R.string.instruments_add else R.string.instruments_edit
 
@@ -57,6 +58,7 @@ internal fun InstrumentDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.instruments_name)) },

@@ -74,6 +74,7 @@ fun SongsScreen(
 
             if (filter.isSearchOpen) {
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = filter.query,
                     onValueChange = viewModel::onQueryChange,
                     placeholder = { Text(stringResource(R.string.songs_search_hint)) },

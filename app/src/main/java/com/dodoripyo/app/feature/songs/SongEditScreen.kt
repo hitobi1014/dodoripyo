@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
@@ -124,11 +124,11 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
             label = stringResource(R.string.song_field_memo),
             singleLine = false
         )
-        Button(onClick = viewModel::onSave, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        DodoButton(onClick = viewModel::onSave, modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text(stringResource(R.string.save))
         }
         if (!uiState.isNew) {
-            OutlinedButton(
+            DodoOutlinedButton(
                 onClick = if (uiState.isArchived) viewModel::onUnarchive else viewModel::onArchive,
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {

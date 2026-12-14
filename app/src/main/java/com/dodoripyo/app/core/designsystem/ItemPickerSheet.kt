@@ -108,7 +108,7 @@ private fun PickerRow(title: String, detail: String? = null, onClick: (() -> Uni
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF171A1E)
 @Composable
 private fun ItemPickerPreview() {
     val category = ItemCategory("basics", "Basics", isSong = false, itemCount = 1)

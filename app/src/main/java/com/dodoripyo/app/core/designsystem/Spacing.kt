@@ -17,7 +17,10 @@ object DodoSpacing {
 }
 
 object DodoRadius {
-    val button = 16.dp
-    val card = 20.dp
-    val chip = 10.dp
+    val button = 8.dp
+    val card = 8.dp
+    val chip = 4.dp
+
+    /** 잔디 칸과 진행 바. */
+    val bar = 2.dp
 }

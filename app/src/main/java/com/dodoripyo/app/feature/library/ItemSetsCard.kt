@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.domain.model.ItemType
@@ -93,13 +93,13 @@ private fun SetCountRow(form: ItemForm, onChange: (ItemForm) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )
-        OutlinedButton(
+        DodoOutlinedButton(
             onClick = { onChange(form.withSetCount(count - 1)) },
             enabled = count > 1,
             modifier = Modifier.semantics { contentDescription = fewer }
         ) { Text(stringResource(R.string.metronome_minus_1)) }
         Text(text = count.toString(), style = MaterialTheme.typography.titleSmall)
-        OutlinedButton(
+        DodoOutlinedButton(
             onClick = { onChange(form.withSetCount(count + 1)) },
             enabled = count < MAX_SETS,
             modifier = Modifier.semantics { contentDescription = more }

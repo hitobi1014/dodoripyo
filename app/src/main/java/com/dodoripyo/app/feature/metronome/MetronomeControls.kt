@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -38,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.domain.model.MetronomeSettings
@@ -62,7 +61,7 @@ internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
                 )
             }
         }
-        OutlinedButton(onClick = onLoadSong) {
+        DodoOutlinedButton(onClick = onLoadSong) {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(DodoSpacing.small))
             Text(stringResource(R.string.metronome_load_song))
@@ -191,7 +190,7 @@ private fun PlayButton(@DrawableRes iconRes: Int, description: String, onClick: 
     Surface(
         onClick = onClick,
         modifier = Modifier.size(96.dp),
-        shape = CircleShape,
+        shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.primary
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -205,7 +204,7 @@ private fun CircleButton(size: Dp, onClick: () -> Unit, content: @Composable () 
     Surface(
         onClick = onClick,
         modifier = Modifier.size(size),
-        shape = CircleShape,
+        shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {

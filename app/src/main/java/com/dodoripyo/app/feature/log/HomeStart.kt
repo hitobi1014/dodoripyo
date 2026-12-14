@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.log
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,13 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,14 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoRadius
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.Routine
 
@@ -51,7 +47,7 @@ internal fun StartSection(uiState: HomeUiState, actions: HomeActions, onChooseRo
                 verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
             ) {
                 Text(text = stringResource(R.string.session_in_progress), style = MaterialTheme.typography.titleSmall)
-                Button(onClick = actions.onOpenSession, modifier = height.fillMaxWidth()) {
+                DodoButton(onClick = actions.onOpenSession, modifier = height.fillMaxWidth()) {
                     Text(stringResource(R.string.session_continue))
                 }
             }
@@ -59,7 +55,7 @@ internal fun StartSection(uiState: HomeUiState, actions: HomeActions, onChooseRo
 
         uiState.instruments.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
             Text(text = stringResource(R.string.log_need_instrument), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = actions.onOpenInstruments, modifier = height.fillMaxWidth()) {
+            DodoButton(onClick = actions.onOpenInstruments, modifier = height.fillMaxWidth()) {
                 Text(stringResource(R.string.log_add_instrument))
             }
         }
@@ -74,16 +70,10 @@ internal fun StartSection(uiState: HomeUiState, actions: HomeActions, onChooseRo
                 InstrumentSelector(uiState.instruments, uiState.selectedId, actions.onPickInstrument)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-                val shape = RoundedCornerShape(DodoRadius.button)
-                Button(onClick = onChooseRoutine, modifier = height.weight(1f), shape = shape) {
+                DodoButton(onClick = onChooseRoutine, modifier = height.weight(1f)) {
                     ButtonLabel(R.drawable.ic_tab_songs, R.string.log_start_routine)
                 }
-                OutlinedButton(
-                    onClick = actions.onStartFree,
-                    modifier = height.weight(1f),
-                    shape = shape,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                ) {
+                DodoOutlinedButton(onClick = actions.onStartFree, modifier = height.weight(1f)) {
                     ButtonLabel(R.drawable.ic_add, R.string.log_start_free)
                 }
             }
@@ -102,13 +92,13 @@ private fun InstrumentSelector(instruments: List<Instrument>, selectedId: String
     var isOpen by remember { mutableStateOf(false) }
     val selected = instruments.firstOrNull { it.id == selectedId }
     Box {
-        OutlinedButton(onClick = { isOpen = true }) {
+        DodoOutlinedButton(onClick = { isOpen = true }) {
             if (selected != null) {
                 Box(
                     modifier = Modifier
                         .padding(end = DodoSpacing.small)
                         .size(DodoSpacing.medium)
-                        .background(Color(selected.color), CircleShape)
+                        .background(instrumentColor(selected.color), CircleShape)
                 )
                 Text(selected.name)
             }

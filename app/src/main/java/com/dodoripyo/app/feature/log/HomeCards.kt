@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,12 +20,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.GrassCell
 import com.dodoripyo.app.core.designsystem.GrassGrid
 import com.dodoripyo.app.core.designsystem.GrassLegend
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.dayText
+import com.dodoripyo.app.core.designsystem.instrumentColor
+import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.core.designsystem.titleText
 import java.time.LocalDate
 
@@ -50,7 +53,7 @@ internal fun LevelCard(uiState: HomeUiState) {
                     Caption(stringResource(R.string.home_total_level))
                     Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                         Text(
-                            text = stringResource(R.string.home_level, level.level),
+                            text = numberText(stringResource(R.string.home_level, level.level)),
                             style = MaterialTheme.typography.headlineMedium,
                             modifier = Modifier.alignByBaseline()
                         )
@@ -65,7 +68,7 @@ internal fun LevelCard(uiState: HomeUiState) {
                 Column(horizontalAlignment = Alignment.End) {
                     Caption(stringResource(R.string.home_streak))
                     Text(
-                        text = stringResource(R.string.home_streak_days, uiState.streak),
+                        text = numberText(stringResource(R.string.home_streak_days, uiState.streak)),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -104,7 +107,7 @@ internal fun GrassCard(uiState: HomeUiState, onFilter: (String?) -> Unit, onOpen
 /** 악기 색을 쓰는 레벨 카드. */
 @Composable
 internal fun GrowthCard(growth: InstrumentGrowth) {
-    val color = Color(growth.instrument.color)
+    val color = instrumentColor(growth.instrument.color)
     val level = growth.progress.level
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -129,7 +132,7 @@ internal fun GrowthCard(growth: InstrumentGrowth) {
 @Composable
 private fun CircleBadge(color: Color, content: @Composable () -> Unit) {
     Box(
-        modifier = Modifier.size(DodoSpacing.xLarge).background(color, CircleShape),
+        modifier = Modifier.size(DodoSpacing.xLarge).background(color, RoundedCornerShape(DodoRadius.card)),
         contentAlignment = Alignment.Center
     ) { content() }
 }

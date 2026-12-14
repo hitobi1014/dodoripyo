@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
+import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoValueText
@@ -112,7 +113,7 @@ private fun BeatChip(beats: Int, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         modifier = Modifier.size(44.dp),
-        shape = CircleShape,
+        shape = RoundedCornerShape(DodoRadius.chip),
         color = if (selected) colors.onSurface else colors.surface,
         contentColor = if (selected) colors.surface else colors.onSurface,
         border = BorderStroke(1.dp, if (selected) colors.onSurface else colors.outline)

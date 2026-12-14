@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 앱이 뜨기 전 윈도 배경. 값은 core/designsystem의 Background와 같다. -->
-    <color name="window_background">#F2F8F5</color>
+    <color name="window_background">#0E1012</color>
 </resources>

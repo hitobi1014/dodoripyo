@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.XpBar
@@ -59,7 +59,7 @@ internal fun SavedContent(result: SessionSavedResult, onDone: () -> Unit) {
                 BadgeEarnedCard(achievementName(it.type))
             }
         }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)) {
+        DodoButton(onClick = onDone, modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)) {
             Text(stringResource(R.string.saved_done))
         }
     }

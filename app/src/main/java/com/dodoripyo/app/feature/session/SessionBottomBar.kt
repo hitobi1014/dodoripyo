@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +13,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.domain.model.ActiveSession
 
@@ -34,9 +34,9 @@ internal fun SessionBottomBar(
         modifier = Modifier.fillMaxWidth().padding(vertical = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
     ) {
-        OutlinedButton(onClick = onMemo, modifier = height) { Text(stringResource(R.string.item_field_memo)) }
+        DodoOutlinedButton(onClick = onMemo, modifier = height) { Text(stringResource(R.string.item_field_memo)) }
         if (index > 0) {
-            OutlinedButton(onClick = { onSelectEntry(index - 1) }, modifier = height) {
+            DodoOutlinedButton(onClick = { onSelectEntry(index - 1) }, modifier = height) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.session_previous))
             }
         }
@@ -50,9 +50,9 @@ internal fun SessionBottomBar(
             Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (isDone) {
-            Button(onClick = onNext, modifier = height.weight(1f)) { content() }
+            DodoButton(onClick = onNext, modifier = height.weight(1f)) { content() }
         } else {
-            OutlinedButton(onClick = onNext, modifier = height.weight(1f)) { content() }
+            DodoOutlinedButton(onClick = onNext, modifier = height.weight(1f)) { content() }
         }
     }
 }

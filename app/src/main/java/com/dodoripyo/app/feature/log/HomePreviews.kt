@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.tooling.preview.Preview
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
-import com.dodoripyo.app.core.designsystem.Mint
+import com.dodoripyo.app.core.designsystem.NeonMint
 import com.dodoripyo.app.core.designsystem.Sand
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.Instrument
@@ -19,7 +19,7 @@ import java.time.ZoneOffset
 private val previewClock: Clock = Clock.fixed(Instant.parse("2026-03-10T12:00:00Z"), ZoneOffset.UTC)
 
 private val previewInstruments = listOf(
-    Instrument("piano", "Piano", Mint.toArgb()),
+    Instrument("piano", "Piano", NeonMint.toArgb()),
     Instrument("guitar", "Guitar", Sand.toArgb())
 )
 
@@ -42,13 +42,13 @@ private val previewRecords = (0..90 step 2).map { ago ->
     )
 }
 
-@Preview(showBackground = true, heightDp = 1300)
+@Preview(showBackground = true, backgroundColor = 0xFF0E1012, heightDp = 1300)
 @Composable
 private fun HomeWithRecordsPreview() {
     DODORIPYOTheme { HomeContent(previewState(previewRecords), HomeActions()) }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF0E1012)
 @Composable
 private fun HomeEmptyPreview() {
     DODORIPYOTheme { HomeContent(previewState(emptyList()), HomeActions()) }

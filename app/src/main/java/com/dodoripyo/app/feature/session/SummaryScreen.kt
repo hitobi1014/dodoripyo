@@ -14,9 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,13 +28,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.WarnBg
 import com.dodoripyo.app.core.designsystem.WarnText
 import com.dodoripyo.app.core.designsystem.durationText
+import com.dodoripyo.app.core.designsystem.numberText
 
 /** 세션 요약. 저장하기 전까지 세션은 진행 중이다. */
 @Composable
@@ -77,11 +78,11 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
             uiState.items.forEach { SummaryRow(it) }
             Text(text = stringResource(R.string.summary_memo), style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(
+                shape = MaterialTheme.shapes.medium,
                 value = uiState.memo,
                 onValueChange = viewModel::onMemoChange,
                 placeholder = { Text(stringResource(R.string.summary_memo_hint)) },
                 minLines = 3,
-                shape = RoundedCornerShape(DodoRadius.card),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -90,10 +91,10 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             val height = Modifier.height(DodoSpacing.xLarge)
-            OutlinedButton(onClick = viewModel::onContinue, modifier = height) {
+            DodoOutlinedButton(onClick = viewModel::onContinue, modifier = height) {
                 Text(stringResource(R.string.summary_continue))
             }
-            Button(onClick = viewModel::onSave, modifier = height.weight(1f)) {
+            DodoButton(onClick = viewModel::onSave, modifier = height.weight(1f)) {
                 Text(stringResource(R.string.summary_save))
             }
         }
@@ -144,7 +145,7 @@ private fun StatRow(uiState: SummaryUiState) {
                 color = colors.onPrimaryContainer
             )
             Text(
-                text = stringResource(R.string.summary_xp_value, uiState.xp),
+                text = numberText(stringResource(R.string.summary_xp_value, uiState.xp)),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.onPrimaryContainer
             )
@@ -161,7 +162,7 @@ private fun Stat(label: Int, value: String, modifier: Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(text = value, style = MaterialTheme.typography.titleLarge)
+            Text(text = numberText(value), style = MaterialTheme.typography.titleLarge)
         }
     }
 }

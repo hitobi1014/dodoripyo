@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,8 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
@@ -125,13 +125,13 @@ fun RoutineEditScreen(onClose: () -> Unit, viewModel: RoutineEditViewModel = hil
         ) { entry, modifier, handle ->
             EntryCard(entry, modifier, handle, { viewModel.onEntryClick(entry.id) }) { viewModel.onRemove(entry.id) }
         }
-        OutlinedButton(
+        DodoOutlinedButton(
             onClick = { viewModel.onPickerOpenChange(true) },
             modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
         ) {
             Text(stringResource(R.string.items_add))
         }
-        Button(onClick = viewModel::onSave, modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)) {
+        DodoButton(onClick = viewModel::onSave, modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)) {
             Text(stringResource(R.string.save))
         }
     }

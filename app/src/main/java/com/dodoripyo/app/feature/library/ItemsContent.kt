@@ -59,6 +59,7 @@ fun ItemsContent(
         Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
             if (isSearchOpen) {
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = uiState.query,
                     onValueChange = viewModel::onQueryChange,
                     placeholder = { Text(stringResource(R.string.items_search_hint)) },
