@@ -28,6 +28,13 @@ interface SessionItemDao {
     @Query("SELECT COUNT(*) FROM session_item WHERE item_id = :itemId")
     suspend fun countByItem(itemId: String): Int
 
+    @Query(
+        "SELECT session_item.* FROM session_item " +
+            "JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE practice_session.status = 'DONE' ORDER BY session_item.sort_order"
+    )
+    fun observeDone(): Flow<List<SessionItemEntity>>
+
     /** [itemId]를 끝난 세션에서 마지막으로 연습한 칸. 세트도 메모도 없이 지나간 칸은 뺀다. */
     @Query(
         "SELECT session_item.* FROM session_item " +

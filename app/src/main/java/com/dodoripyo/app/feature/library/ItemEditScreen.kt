@@ -36,7 +36,11 @@ import com.dodoripyo.app.domain.model.ItemType
 import kotlinx.coroutines.Dispatchers
 
 @Composable
-fun ItemEditScreen(onClose: () -> Unit, viewModel: ItemEditViewModel = hiltViewModel()) {
+fun ItemEditScreen(
+    onClose: () -> Unit,
+    onOpenHistory: (String) -> Unit,
+    viewModel: ItemEditViewModel = hiltViewModel()
+) {
     // 입력값이 늦게 돌아오면 한글 조합이 깨지므로 즉시 수집한다.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     var isConfirmingArchive by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +81,12 @@ fun ItemEditScreen(onClose: () -> Unit, viewModel: ItemEditViewModel = hiltViewM
             backDescription = stringResource(R.string.back),
             onBack = onClose
         )
+        viewModel.itemId?.let { id ->
+            OutlinedButton(
+                onClick = { onOpenHistory(id) },
+                modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
+            ) { Text(stringResource(R.string.detail_item_history)) }
+        }
         DodoTextField(
             value = form.name,
             onValueChange = { viewModel.onFormChange(form.copy(name = it)) },

@@ -1,6 +1,5 @@
 package com.dodoripyo.app.domain.model
 
-import com.dodoripyo.app.domain.progress.sessionXp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,11 +51,5 @@ class SessionReviewTest {
         assertEquals(listOf("r-b", "r-old", "new"), updated.map { it.id })
         assertEquals(listOf(30, 30, 45), updated.map { it.restSeconds })
         assertEquals(listOf(2, 2), updated[0].targets)
-    }
-
-    @Test
-    fun `임시 XP는 연습 분에 완주 보너스를 더한다`() {
-        assertEquals(48, sessionXp(48 * 60 + 59, false))
-        assertEquals(58, sessionXp(48 * 60, true))
     }
 }

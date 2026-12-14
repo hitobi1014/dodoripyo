@@ -22,6 +22,10 @@ interface RoutineDao {
     @Query("SELECT * FROM routine WHERE id = :id")
     fun observeById(id: String): Flow<RoutineEntity?>
 
+    /** 보관한 루틴의 이름도 지난 기록에 보여 준다. */
+    @Query("SELECT name FROM routine WHERE id = :id")
+    fun observeName(id: String): Flow<String?>
+
     @Query("UPDATE routine SET archived_at = :archivedAt, updated_at = :archivedAt WHERE id = :id")
     suspend fun archive(id: String, archivedAt: Long)
 

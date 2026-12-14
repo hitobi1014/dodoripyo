@@ -1,5 +1,7 @@
 package com.dodoripyo.app.feature.session
 
+import com.dodoripyo.app.domain.model.SessionSavedResult
+
 /** 연습한 항목 한 줄. [reps]는 횟수형 항목의 회수 합이다. */
 data class SummaryItem(
     val id: String,
@@ -24,12 +26,15 @@ data class SummaryUiState(
     val onlyIncomplete: IncompleteSet? = null,
     val items: List<SummaryItem> = emptyList(),
     val memo: String = "",
-    val isAskingRoutine: Boolean = false
+    val isAskingRoutine: Boolean = false,
+    /** 저장한 뒤에 채워지고, 그때는 얻은 것을 보여 준다. */
+    val result: SessionSavedResult? = null
 )
 
 sealed interface SummaryEffect {
     /** 진행 화면으로 돌아간다. */
     data object Continue : SummaryEffect
 
+    /** 저장을 마치고 화면을 닫는다. */
     data object Saved : SummaryEffect
 }
