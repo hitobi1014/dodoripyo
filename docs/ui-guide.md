@@ -80,7 +80,7 @@
 
 - `DodoBottomBar`: 탭 5개 기록·메트로놈·곡·튜너·프로필. 선택 탭은 채운 아이콘 + accent + Bold.
 - `DodoCard`, `PrimaryButton`(accent 채움, 약한 번짐), `OutlineButton`(바탕 투명, accent 1dp 테두리·글자), `CategoryChip`(곡 = accentSoft/accent, 기본기 = sandSoft/sand).
-- `XpBar`(높이 6–8dp, track 위에 accent), `GrassGrid`(15열 × 7행, 칸 간격 3–4dp), `MiniMetronome`(− BPM + 재생, 박 표시 막대).
+- `XpBar`(높이 6–8dp, track 위에 accent), `GrassGrid`(15열 × 7행, 칸 간격 3–4dp), `MiniMetronome`(박 칸, − BPM + 재생, 박자·리듬 칸), `BeatBoxes`(강은 accent 채움, 보통은 테두리, 무음은 점선), `MeterAndRhythm`(누르면 고르는 창).
 
 ## 6. 화면별 구성
 

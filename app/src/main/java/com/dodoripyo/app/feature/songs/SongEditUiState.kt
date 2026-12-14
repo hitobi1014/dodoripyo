@@ -7,7 +7,8 @@ import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
-import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.model.canonicalAccents
+import com.dodoripyo.app.domain.model.resolveAccents
 
 /** 편집 중인 입력값. BPM은 지우고 다시 쓸 수 있게 문자열로 둔다. */
 data class SongForm(
@@ -24,9 +25,17 @@ data class SongForm(
     val sound: ClickSound = ClickSound.CLICK,
     val instrumentId: String? = null
 ) {
-    val accentFirst: Boolean get() = accents.isEmpty() || accents.first() == BeatAccent.ACCENT
+    val resolvedAccents: List<BeatAccent> get() = resolveAccents(accents, beatsPerBar, beatUnit)
 
-    fun withAccentFirst(isOn: Boolean) = copy(accents = if (isOn) emptyList() else legacyAccents(beatsPerBar, false))
+    /** 박자를 바꾸면 강세는 그 박자의 기본으로 돌아간다. */
+    fun withTimeSignature(beats: Int, unit: Int): SongForm = if (beats == beatsPerBar && unit == beatUnit) {
+        this
+    } else {
+        copy(beatsPerBar = beats, beatUnit = unit, accents = emptyList())
+    }
+
+    fun withAccentTapped(beat: Int): SongForm =
+        copy(accents = resolvedAccents.mapIndexed { i, accent -> if (i == beat) accent.next() else accent })
 
     private val bpmRange = MetronomeSettings.MIN_BPM..MetronomeSettings.MAX_BPM
 
@@ -47,8 +56,7 @@ data class SongForm(
         // 점음표 기준은 8분음표 박자에서만 쓴다(Q2).
         bpmBasis = if (beatUnit == 8) bpmBasis else BpmBasis.BEAT,
         rhythm = rhythm,
-        // 박자를 바꿔 박 수가 안 맞는 강세는 버린다.
-        accents = accents.takeIf { it.size == beatsPerBar }.orEmpty(),
+        accents = canonicalAccents(accents, beatsPerBar, beatUnit),
         sound = sound,
         instrumentId = instrumentId
     )

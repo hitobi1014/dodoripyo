@@ -144,9 +144,8 @@ class SettingsRepositoryTest {
     @Test
     fun `범위를 벗어난 메트로놈 저장값은 범위 안으로 읽는다`() = runTest {
         val repository = SettingsRepository(createDataStore())
-        repository.saveMetronome(MetronomeSettings(bpm = 999).withSubdivision(0))
+        repository.saveMetronome(MetronomeSettings(bpm = 999))
 
         assertEquals(300, repository.metronome.first().bpm)
-        assertEquals(1, repository.metronome.first().subdivision)
     }
 }

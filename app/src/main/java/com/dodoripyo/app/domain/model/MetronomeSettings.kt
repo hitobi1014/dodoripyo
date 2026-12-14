@@ -25,9 +25,22 @@ data class MetronomeSettings(
 
     val accentFirst: Boolean get() = accent(0) == BeatAccent.ACCENT
 
-    fun withSubdivision(subdivision: Int) = copy(rhythm = Rhythm.ofSubdivision(subdivision))
+    /** 박자를 바꾸면 강세는 그 박자의 기본으로 돌아간다. */
+    fun withTimeSignature(beats: Int, unit: Int): MetronomeSettings = if (beats == beatsPerBar && unit == beatUnit) {
+        this
+    } else {
+        copy(
+            beatsPerBar = beats,
+            beatUnit = unit,
+            // 점음표 기준은 8분음표 박자에서만 쓴다(Q2).
+            bpmBasis = if (unit == 8) bpmBasis else BpmBasis.BEAT,
+            accents = emptyList()
+        )
+    }
 
-    fun withAccentFirst(isOn: Boolean) = copy(accents = if (isOn) emptyList() else legacyAccents(beatsPerBar, false))
+    /** [beat]의 세기를 다음 것으로 바꾼다. */
+    fun withAccentTapped(beat: Int): MetronomeSettings =
+        copy(accents = resolvedAccents().mapIndexed { i, accent -> if (i == beat) accent.next() else accent })
 
     /** 범위를 맞춘다. 박 수가 안 맞거나 기본과 같은 강세는 비워 둔다. */
     fun coerced(): MetronomeSettings {

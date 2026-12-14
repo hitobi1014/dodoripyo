@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
-import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
 import com.dodoripyo.app.domain.model.withMetronome
 import com.dodoripyo.app.service.PracticeServiceController
@@ -100,13 +100,11 @@ class MetronomeViewModel @Inject constructor(
         onBpmChange(bpm)
     }
 
-    // 박자 칩은 모두 4분음표 박자다.
-    fun onBeatsPerBarChange(beats: Int) =
-        update { it.copy(beatsPerBar = beats, beatUnit = 4, bpmBasis = BpmBasis.BEAT) }
+    fun onTimeSignatureChange(beats: Int, unit: Int) = update { it.withTimeSignature(beats, unit) }
 
-    fun onSubdivisionChange(subdivision: Int) = update { it.withSubdivision(subdivision) }
+    fun onRhythmChange(rhythm: Rhythm) = update { it.copy(rhythm = rhythm) }
 
-    fun onAccentFirstToggle() = update { it.withAccentFirst(!it.accentFirst) }
+    fun onBeatTap(beat: Int) = update { it.withAccentTapped(beat) }
 
     fun onSoundChange(sound: ClickSound) = update { it.copy(sound = sound) }
 

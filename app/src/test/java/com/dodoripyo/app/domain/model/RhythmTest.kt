@@ -42,4 +42,13 @@ class RhythmTest {
             MetronomeSettings(accents = legacyAccents(beats, false)).coerced().accents
         )
     }
+
+    @Test
+    fun `박자를 바꾸면 강세는 기본으로 돌아가고 같은 박자면 남는다`() {
+        val tapped = MetronomeSettings().withAccentTapped(1)
+
+        assertEquals(BeatAccent.MUTE, tapped.accent(1))
+        assertEquals(BeatAccent.MUTE, tapped.withTimeSignature(4, 4).accent(1))
+        assertEquals(emptyList<BeatAccent>(), tapped.withTimeSignature(5, 4).accents)
+    }
 }

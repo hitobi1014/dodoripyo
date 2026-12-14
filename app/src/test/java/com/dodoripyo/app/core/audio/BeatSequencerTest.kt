@@ -4,6 +4,7 @@ import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.legacyAccents
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,7 +30,7 @@ class BeatSequencerTest {
 
     @Test
     fun `첫 박 강세를 끄면 모두 보통 박이다`() {
-        val levels = BeatSequencer(48_000).take(4, settings.withAccentFirst(false)).map { it.second }
+        val levels = BeatSequencer(48_000).take(4, settings.copy(accents = legacyAccents(3, false))).map { it.second }
 
         assertEquals(List(4) { ClickLevel.BEAT }, levels)
     }

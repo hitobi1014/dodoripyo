@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.songs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,13 +25,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.BeatBoxes
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
-import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
+import com.dodoripyo.app.core.designsystem.MeterAndRhythm
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
@@ -108,7 +107,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                 modifier = Modifier.weight(1f)
             )
         }
-        SongMetronomeCard(form, viewModel::onFormChange)
+        SongMetronomeSection(form, viewModel::onFormChange)
         DodoCard(modifier = Modifier.fillMaxWidth()) {
             val none = stringResource(R.string.song_instrument_none)
             DodoMenuRow(
@@ -140,29 +139,18 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
 }
 
 @Composable
-private fun SongMetronomeCard(form: SongForm, onChange: (SongForm) -> Unit) {
-    val divider = MaterialTheme.colorScheme.surfaceVariant
+private fun SongMetronomeSection(form: SongForm, onChange: (SongForm) -> Unit) {
+    MeterAndRhythm(
+        beatsPerBar = form.beatsPerBar,
+        beatUnit = form.beatUnit,
+        rhythm = form.rhythm,
+        onMeterChange = { beats, unit -> onChange(form.withTimeSignature(beats, unit)) },
+        onRhythmChange = { onChange(form.copy(rhythm = it)) }
+    )
+    BeatBoxes(form.resolvedAccents, current = null, onTap = { onChange(form.withAccentTapped(it)) }, height = 48.dp)
+    Caption(stringResource(R.string.metronome_accent_hint))
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        DodoMenuRow(
-            label = stringResource(R.string.song_field_beats),
-            selected = form.beatsPerBar,
-            options = (1..MetronomeSettings.MAX_BEATS_PER_BAR).map { it to it.toString() },
-            onSelect = { onChange(form.copy(beatsPerBar = it)) }
-        )
-        HorizontalDivider(color = divider)
-        DodoSettingRow(stringResource(R.string.song_field_beat_unit)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                listOf(2, 4, 8).forEach { unit ->
-                    FilterChip(
-                        selected = form.beatUnit == unit,
-                        onClick = { onChange(form.copy(beatUnit = unit)) },
-                        label = { Text(stringResource(R.string.song_beat_unit, unit)) }
-                    )
-                }
-            }
-        }
         if (form.beatUnit == 8) {
-            HorizontalDivider(color = divider)
             DodoMenuRow(
                 label = stringResource(R.string.song_field_bpm_basis),
                 selected = form.bpmBasis,
@@ -172,27 +160,8 @@ private fun SongMetronomeCard(form: SongForm, onChange: (SongForm) -> Unit) {
                 ),
                 onSelect = { onChange(form.copy(bpmBasis = it)) }
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
-        HorizontalDivider(color = divider)
-        DodoMenuRow(
-            label = stringResource(R.string.metronome_subdivision),
-            selected = form.rhythm.split,
-            options = listOf(
-                1 to stringResource(R.string.metronome_subdivision_none),
-                2 to stringResource(R.string.metronome_subdivision_eighth),
-                3 to stringResource(R.string.metronome_subdivision_triplet),
-                4 to stringResource(R.string.metronome_subdivision_sixteenth)
-            ),
-            onSelect = { onChange(form.copy(rhythm = Rhythm.ofSubdivision(it))) }
-        )
-        HorizontalDivider(color = divider)
-        DodoSettingRow(
-            label = stringResource(R.string.metronome_accent_first),
-            modifier = Modifier.clickable { onChange(form.withAccentFirst(!form.accentFirst)) }
-        ) {
-            Switch(checked = form.accentFirst, onCheckedChange = { onChange(form.withAccentFirst(it)) })
-        }
-        HorizontalDivider(color = divider)
         DodoMenuRow(
             label = stringResource(R.string.metronome_sound),
             selected = form.sound,

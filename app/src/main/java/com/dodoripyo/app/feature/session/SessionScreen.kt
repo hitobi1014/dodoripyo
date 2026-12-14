@@ -96,7 +96,10 @@ fun SessionScreen(
                     uiState.metronome,
                     entry.isSongCategory,
                     viewModel::onBpmStep,
-                    viewModel::onMetronomeToggle
+                    viewModel::onMetronomeToggle,
+                    viewModel::onBeatTap,
+                    viewModel::onTimeSignatureChange,
+                    viewModel::onRhythmChange
                 )
             }
         }
