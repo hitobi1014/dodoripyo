@@ -104,6 +104,8 @@
     <string name="settings_version">버전</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="settings_privacy">개인정보처리방침</string>
+    <!-- 개인정보처리방침 공개 주소. 비어 있으면 설정에 "준비 중"으로 보인다. -->
+    <string name="privacy_policy_url" translatable="false"></string>
     <string name="settings_pending">준비 중</string>
     <!-- 오픈소스 이름과 저작권자. 번역하지 않는다. -->
     <string name="library_androidx" translatable="false">AndroidX, Jetpack Compose, Material 3, Room, DataStore</string>

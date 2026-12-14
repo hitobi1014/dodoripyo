@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -156,8 +157,23 @@ private fun AboutSection(onOpenLicenses: () -> Unit) {
             DodoValueText(stringResource(R.string.settings_license_count, OPEN_SOURCES.size))
         }
         RowDivider()
-        PendingRow(R.string.settings_privacy)
+        PrivacyRow(stringResource(R.string.privacy_policy_url))
     }
+}
+
+/** 주소를 아직 정하지 않았으면 자리만 보여 준다. */
+@Composable
+private fun PrivacyRow(url: String) {
+    if (url.isBlank()) {
+        PendingRow(R.string.settings_privacy)
+        return
+    }
+    val uriHandler = LocalUriHandler.current
+    DodoSettingRow(
+        label = stringResource(R.string.settings_privacy),
+        // 브라우저가 없는 기기에서는 openUri가 예외를 던진다.
+        modifier = Modifier.clickable { runCatching { uriHandler.openUri(url) } }
+    ) {}
 }
 
 private val AccentColor.labelRes: Int
