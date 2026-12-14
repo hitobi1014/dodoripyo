@@ -176,7 +176,7 @@ internal fun TransportControls(
     ) {
         CircleButton(size = 72.dp, onClick = onTapTempo) { Text(stringResource(R.string.metronome_tap)) }
         PlayButton(
-            iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_tab_metronome,
+            iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play,
             description = stringResource(if (isPlaying) R.string.metronome_stop else R.string.metronome_play),
             onClick = onTogglePlay
         )

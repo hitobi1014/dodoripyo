@@ -118,7 +118,7 @@ class SessionNotifier @Inject constructor(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(MainActivity.EXTRA_OPEN_SESSION, true)
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_tab_log)
+            .setSmallIcon(R.drawable.ic_notification_session)
             .setContentTitle(title)
             .setContentIntent(
                 PendingIntent.getActivity(

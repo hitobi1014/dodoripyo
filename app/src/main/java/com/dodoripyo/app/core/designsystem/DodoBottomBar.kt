@@ -15,11 +15,12 @@ import androidx.compose.ui.text.font.FontWeight
 data class DodoBottomBarItem(
     val label: String,
     @param:DrawableRes val iconRes: Int,
+    @param:DrawableRes val selectedIconRes: Int,
     val selected: Boolean,
     val onClick: () -> Unit
 )
 
-/** 하단 탭. 선택 탭은 accent + Bold, 나머지는 inkMuted. */
+/** 하단 탭. 선택 탭은 채운 아이콘 + accent + Bold, 나머지는 선 아이콘 + inkMuted. */
 @Composable
 fun DodoBottomBar(items: List<DodoBottomBarItem>) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -27,7 +28,10 @@ fun DodoBottomBar(items: List<DodoBottomBarItem>) {
             NavigationBarItem(
                 selected = item.selected,
                 onClick = item.onClick,
-                icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
+                icon = {
+                    val iconRes = if (item.selected) item.selectedIconRes else item.iconRes
+                    Icon(painterResource(iconRes), contentDescription = null)
+                },
                 label = {
                     Text(
                         text = item.label,

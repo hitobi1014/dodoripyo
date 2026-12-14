@@ -122,6 +122,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     DodoBottomBarItem(
                         label = stringResource(tab.labelRes),
                         iconRes = tab.iconRes,
+                        selectedIconRes = tab.selectedIconRes,
                         selected = currentDestination?.hasRoute(tab.routeClass) == true,
                         onClick = { openTab(tab.route) }
                     )
