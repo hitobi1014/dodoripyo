@@ -4,4 +4,11 @@
     <style name="Theme.DODORIPYO" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- 앱을 켜는 동안의 화면. 준비가 끝나면 postSplashScreenTheme으로 바뀐다. -->
+    <style name="Theme.DODORIPYO.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.DODORIPYO</item>
+    </style>
 </resources>

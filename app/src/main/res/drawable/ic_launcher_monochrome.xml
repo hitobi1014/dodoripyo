@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘(Android 13+)용 단색. 색은 런처가 정한다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 안전 영역(지름 66) 안에 들어가게 줄인다. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M36,46m-4.5,0a4.5,4.5 0 1 0 9.0,0a4.5,4.5 0 1 0 -9.0,0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M36,62m-4.5,0a4.5,4.5 0 1 0 9.0,0a4.5,4.5 0 1 0 -9.0,0z" />
+        <path
+            android:pathData="M51,33V75"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+        <path
+            android:pathData="M68,33V75"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="10" />
+    </group>
+</vector>

@@ -5,9 +5,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -61,6 +67,27 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         }
     }
 
+    var isHomeLoaded by remember { mutableStateOf(false) }
+    var isSessionLoaded by remember { mutableStateOf(false) }
+    val hasSessionToResume by launchViewModel.hasSessionToResume.collectAsStateWithLifecycle()
+    val entryState = backStackEntry?.lifecycle?.currentStateAsState()?.value
+    val isContentReady = when {
+        hasSessionToResume == null || currentDestination == null -> false
+
+        // 이어 할 연습이 있으면 진행 화면으로 옮겨 가기 전의 홈은 보여 주지 않는다.
+        currentDestination.hasRoute(LogRoute::class) -> hasSessionToResume == false && isHomeLoaded
+
+        // 전환 애니메이션이 끝난 뒤에 걷어야 홈이 비치지 않는다.
+        currentDestination.hasRoute(SessionRoute::class) ->
+            isSessionLoaded && entryState?.isAtLeast(Lifecycle.State.RESUMED) == true
+
+        // 시스템이 앱을 되살려 다른 화면에서 시작한 경우.
+        else -> true
+    }
+    LaunchedEffect(isContentReady) {
+        if (isContentReady) launchViewModel.onReady()
+    }
+
     Scaffold(
         bottomBar = {
             // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
@@ -93,7 +120,8 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     onOpenList = { instrumentId, date ->
                         navController.navigate(RecordListRoute(instrumentId, date?.toString()))
                     },
-                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) }
+                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) },
+                    onLoaded = { isHomeLoaded = true }
                 )
             }
             composable<RecordListRoute> {
@@ -115,7 +143,8 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     // 접으면 어디서 시작했든 기록 탭으로 간다.
                     onCollapse = { navController.popBackStack(LogRoute, inclusive = false) },
                     onClose = { navController.popBackStack(LogRoute, inclusive = false) },
-                    onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } }
+                    onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } },
+                    onLoaded = { isSessionLoaded = true }
                 )
             }
             composable<SummaryRoute> {

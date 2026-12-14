@@ -57,9 +57,13 @@ fun HomeScreen(
     onAddPast: () -> Unit,
     onOpenList: (String?, LocalDate?) -> Unit,
     onOpenRecord: (String) -> Unit,
+    onLoaded: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.isLoading) {
+        if (!uiState.isLoading) onLoaded()
+    }
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
