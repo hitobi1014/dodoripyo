@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.dodoripyo.app.domain.model.A4_HZ_RANGE
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
@@ -59,7 +60,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         dataStore.edit { if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id }
     }
 
-    suspend fun setA4Hz(hz: Int) = set(A4_HZ, hz)
+    suspend fun setA4Hz(hz: Int) = set(A4_HZ, hz.coerceIn(A4_HZ_RANGE))
 
     suspend fun setNoteNaming(naming: NoteNaming) = set(NOTE_NAMING, naming.name)
 
@@ -89,7 +90,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val defaults = AppSettings()
         return AppSettings(
             defaultInstrumentId = this[DEFAULT_INSTRUMENT_ID],
-            a4Hz = this[A4_HZ] ?: defaults.a4Hz,
+            a4Hz = this[A4_HZ]?.coerceIn(A4_HZ_RANGE) ?: defaults.a4Hz,
             noteNaming = enumOr(this[NOTE_NAMING], defaults.noteNaming),
             defaultSound = enumOr(this[DEFAULT_SOUND], defaults.defaultSound),
             volume = this[VOLUME] ?: defaults.volume,

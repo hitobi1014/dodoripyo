@@ -95,6 +95,16 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `기준음은 430과 450 사이로 맞춘다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+
+        repository.setA4Hz(400)
+        assertEquals(430, repository.settings.first().a4Hz)
+        repository.setA4Hz(500)
+        assertEquals(450, repository.settings.first().a4Hz)
+    }
+
+    @Test
     fun `알 수 없는 저장값은 기본값으로 읽는다`() = runTest {
         val dataStore = createDataStore()
         dataStore.edit { it[stringPreferencesKey("accent_color")] = "SEPIA" }
