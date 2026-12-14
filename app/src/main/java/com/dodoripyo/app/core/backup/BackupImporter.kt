@@ -12,6 +12,11 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.TempoTrainer
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.legacyAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
@@ -65,14 +70,25 @@ class BackupImporter @Inject constructor(
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,
             beatsPerBar = backup.metronomeBeatsPerBar,
-            subdivision = backup.metronomeSubdivision,
-            accentFirst = backup.metronomeAccentFirst,
+            rhythm = Rhythm.of(backup.metronomeRhythm, backup.metronomeSubdivision),
+            accents = decodeAccents(backup.metronomeAccents)
+                ?: legacyAccents(backup.metronomeBeatsPerBar, backup.metronomeAccentFirst),
             sound = app.defaultSound,
             volume = app.volume,
             beatUnit = backup.metronomeBeatUnit,
             bpmBasis = enumOr(backup.metronomeBpmBasis, BpmBasis.BEAT)
         ).coerced()
-        settingsRepository.restore(app, metronome, backup.metronomeSongId)
+        val aids = PracticeAids(
+            countInBars = backup.countInBars,
+            trainer = TempoTrainer(
+                isOn = backup.tempoTrainerOn,
+                startBpm = backup.tempoTrainerStartBpm,
+                targetBpm = backup.tempoTrainerTargetBpm,
+                step = backup.tempoTrainerStep,
+                everyBars = backup.tempoTrainerEveryBars
+            )
+        )
+        settingsRepository.restore(app, metronome, backup.metronomeSongId, aids)
     }
 
     // 모르는 설정 값은 저장소가 읽을 때처럼 기본값으로 둔다.

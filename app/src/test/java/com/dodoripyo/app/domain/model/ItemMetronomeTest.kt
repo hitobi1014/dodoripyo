@@ -1,10 +1,11 @@
 package com.dodoripyo.app.domain.model
 
+import com.dodoripyo.app.domain.model.Rhythm
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ItemMetronomeTest {
-    private val current = MetronomeSettings(bpm = 200, volume = 0.5f, subdivision = 4)
+    private val current = MetronomeSettings(bpm = 200, volume = 0.5f, rhythm = Rhythm.SIXTEENTH)
     private val song = Song(id = "s", bpm = 90, beatsPerBar = 3, sound = ClickSound.WOOD)
     private val last = SavedMetronome(100, 6, 2, ClickSound.COWBELL)
 

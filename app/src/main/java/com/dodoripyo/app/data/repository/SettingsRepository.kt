@@ -1,6 +1,7 @@
 package com.dodoripyo.app.data.repository
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -16,6 +17,12 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.TempoTrainer
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.encodeAccents
+import com.dodoripyo.app.domain.model.legacyAccents
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,6 +46,12 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     /** 메트로놈에 선택된 곡. */
     val metronomeSongId: Flow<String?> = preferences.map { it[METRONOME_SONG_ID] }.distinctUntilChanged()
 
+    val practiceAids: Flow<PracticeAids> = preferences.map { it.toPracticeAids() }.distinctUntilChanged()
+
+    suspend fun savePracticeAids(aids: PracticeAids) {
+        dataStore.edit { it.put(aids.coerced()) }
+    }
+
     suspend fun setMetronomeSongId(id: String?) {
         dataStore.edit { if (id == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = id }
     }
@@ -49,6 +62,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
             it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[METRONOME_RHYTHM] = metronome.rhythm.name
+            it[METRONOME_ACCENTS] = encodeAccents(metronome.resolvedAccents())
             it[DEFAULT_SOUND] = metronome.sound.name
             it[VOLUME] = metronome.volume
             it[METRONOME_BEAT_UNIT] = metronome.beatUnit
@@ -57,8 +72,9 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     }
 
     /** 백업의 설정을 한 번에 쓴다. 권한을 물었는지 같은 기기 상태는 그대로 둔다. */
-    suspend fun restore(app: AppSettings, metronome: MetronomeSettings, songId: String?) {
+    suspend fun restore(app: AppSettings, metronome: MetronomeSettings, songId: String?, aids: PracticeAids) {
         dataStore.edit {
+            it.put(aids.coerced())
             val instrumentId = app.defaultInstrumentId
             if (instrumentId == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = instrumentId
             if (songId == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = songId
@@ -73,6 +89,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
             it[METRONOME_ACCENT_FIRST] = metronome.accentFirst
+            it[METRONOME_RHYTHM] = metronome.rhythm.name
+            it[METRONOME_ACCENTS] = encodeAccents(metronome.resolvedAccents())
             it[METRONOME_BEAT_UNIT] = metronome.beatUnit
             it[METRONOME_BPM_BASIS] = metronome.bpmBasis.name
         }
@@ -108,6 +126,29 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         dataStore.edit { it[key] = value }
     }
 
+    private fun MutablePreferences.put(aids: PracticeAids) {
+        this[COUNT_IN_BARS] = aids.countInBars
+        this[TRAINER_ON] = aids.trainer.isOn
+        this[TRAINER_START] = aids.trainer.startBpm
+        this[TRAINER_TARGET] = aids.trainer.targetBpm
+        this[TRAINER_STEP] = aids.trainer.step
+        this[TRAINER_BARS] = aids.trainer.everyBars
+    }
+
+    private fun Preferences.toPracticeAids(): PracticeAids {
+        val defaults = TempoTrainer()
+        return PracticeAids(
+            countInBars = this[COUNT_IN_BARS] ?: 0,
+            trainer = TempoTrainer(
+                isOn = this[TRAINER_ON] ?: defaults.isOn,
+                startBpm = this[TRAINER_START] ?: defaults.startBpm,
+                targetBpm = this[TRAINER_TARGET] ?: defaults.targetBpm,
+                step = this[TRAINER_STEP] ?: defaults.step,
+                everyBars = this[TRAINER_BARS] ?: defaults.everyBars
+            )
+        ).coerced()
+    }
+
     private fun Preferences.toSettings(): AppSettings {
         val defaults = AppSettings()
         return AppSettings(
@@ -125,11 +166,13 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     private fun Preferences.toMetronome(): MetronomeSettings {
         val defaults = MetronomeSettings()
         val app = toSettings()
+        val beats = this[METRONOME_BEATS] ?: defaults.beatsPerBar
         return MetronomeSettings(
             bpm = this[METRONOME_BPM] ?: defaults.bpm,
-            beatsPerBar = this[METRONOME_BEATS] ?: defaults.beatsPerBar,
-            subdivision = this[METRONOME_SUBDIVISION] ?: defaults.subdivision,
-            accentFirst = this[METRONOME_ACCENT_FIRST] ?: defaults.accentFirst,
+            beatsPerBar = beats,
+            rhythm = Rhythm.of(this[METRONOME_RHYTHM], this[METRONOME_SUBDIVISION] ?: 1),
+            accents = decodeAccents(this[METRONOME_ACCENTS])
+                ?: legacyAccents(beats, this[METRONOME_ACCENT_FIRST] ?: true),
             sound = app.defaultSound,
             volume = app.volume,
             beatUnit = this[METRONOME_BEAT_UNIT] ?: defaults.beatUnit,
@@ -154,8 +197,16 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")
         val METRONOME_ACCENT_FIRST = booleanPreferencesKey("metronome_accent_first")
+        val METRONOME_RHYTHM = stringPreferencesKey("metronome_rhythm")
+        val METRONOME_ACCENTS = stringPreferencesKey("metronome_accents")
         val METRONOME_BEAT_UNIT = intPreferencesKey("metronome_beat_unit")
         val METRONOME_BPM_BASIS = stringPreferencesKey("metronome_bpm_basis")
+        val COUNT_IN_BARS = intPreferencesKey("count_in_bars")
+        val TRAINER_ON = booleanPreferencesKey("tempo_trainer_on")
+        val TRAINER_START = intPreferencesKey("tempo_trainer_start_bpm")
+        val TRAINER_TARGET = intPreferencesKey("tempo_trainer_target_bpm")
+        val TRAINER_STEP = intPreferencesKey("tempo_trainer_step")
+        val TRAINER_BARS = intPreferencesKey("tempo_trainer_every_bars")
         val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")

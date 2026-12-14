@@ -39,6 +39,8 @@ class SessionMetronome @Inject constructor(
         }
         val defaultSound = settingsRepository.settings.first().defaultSound
         val settings = itemMetronomeSettings(current, source, song, defaultSound)
+        // 템포 올리기는 메트로놈 탭에서만 작동한다.
+        engine.cancelTrainer()
         engine.updateSettings { settings }
         settingsRepository.saveMetronome(engine.state.value.settings)
         // 메트로놈 탭에 다른 곡이 선택된 채 남지 않게 맞춘다.

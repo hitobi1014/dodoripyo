@@ -1,12 +1,9 @@
 package com.dodoripyo.app.feature.session
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,19 +21,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.BeatBoxes
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.neonGlow
+import com.dodoripyo.app.core.designsystem.MeterAndRhythm
 import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.domain.model.Rhythm
 
-/** − BPM + 재생과 박 표시 막대. */
+/** 박 칸, − BPM + 재생, 박자와 리듬 칸. */
 @Composable
 internal fun MiniMetronome(
     state: MiniMetronomeState,
     isSongItem: Boolean,
     onBpmStep: (Int) -> Unit,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onBeatTap: (Int) -> Unit,
+    onMeterChange: (Int, Int) -> Unit,
+    onRhythmChange: (Rhythm) -> Unit
 ) {
     val settings = state.settings
     DodoCard(modifier = Modifier.fillMaxWidth()) {
@@ -48,14 +50,18 @@ internal fun MiniMetronome(
                 Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = stringResource(
-                        if (isSongItem) R.string.session_metronome_song else R.string.session_metronome_item,
-                        settings.beatsPerBar,
-                        settings.beatUnit
+                        if (isSongItem) R.string.session_metronome_song else R.string.session_metronome_item
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            BeatBoxes(
+                accents = settings.resolvedAccents(),
+                current = state.beat.takeIf { state.isPlaying },
+                onTap = onBeatTap,
+                height = 36.dp
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
@@ -93,23 +99,14 @@ internal fun MiniMetronome(
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                repeat(settings.beatsPerBar) { index ->
-                    val isCurrent = state.isPlaying && state.beat == index
-                    val color = if (isCurrent) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    }
-                    Box(
-                        modifier = Modifier.weight(
-                            1f
-                        ).height(DodoSpacing.small)
-                            .then(if (isCurrent) Modifier.neonGlow(color, DodoRadius.bar) else Modifier)
-                            .background(color, RoundedCornerShape(DodoRadius.bar))
-                    )
-                }
-            }
+            MeterAndRhythm(
+                beatsPerBar = settings.beatsPerBar,
+                beatUnit = settings.beatUnit,
+                rhythm = settings.rhythm,
+                onMeterChange = onMeterChange,
+                onRhythmChange = onRhythmChange,
+                isCompact = true
+            )
         }
     }
 }

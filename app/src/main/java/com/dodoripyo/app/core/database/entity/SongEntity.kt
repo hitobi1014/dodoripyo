@@ -34,5 +34,8 @@ data class SongEntity(
     val sound: ClickSound,
     @ColumnInfo(name = "instrument_id") val instrumentId: String?,
     @ColumnInfo(name = "archived_at") val archivedAt: Long?,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** 아래 둘은 v5에서 더했다. 비어 있으면 subdivision, accent_first로 읽는다. */
+    val rhythm: String? = null,
+    val accents: String? = null
 )

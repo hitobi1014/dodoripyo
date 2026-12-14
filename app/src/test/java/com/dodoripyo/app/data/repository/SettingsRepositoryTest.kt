@@ -10,6 +10,10 @@ import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.TempoTrainer
+import com.dodoripyo.app.domain.model.legacyAccents
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +32,17 @@ class SettingsRepositoryTest {
 
     private fun TestScope.createDataStore() = PreferenceDataStoreFactory.create(scope = backgroundScope) {
         File(folder.root, "test.preferences_pb")
+    }
+
+    @Test
+    fun `예비 박과 템포 올리기는 저장한 값을 읽고 처음에는 꺼져 있다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+        assertEquals(PracticeAids(), repository.practiceAids.first())
+
+        val aids = PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100, step = 2, everyBars = 8))
+        repository.savePracticeAids(aids)
+
+        assertEquals(aids, repository.practiceAids.first())
     }
 
     @Test
@@ -129,8 +144,8 @@ class SettingsRepositoryTest {
         val last = MetronomeSettings(
             bpm = 77,
             beatsPerBar = 6,
-            subdivision = 3,
-            accentFirst = false,
+            rhythm = Rhythm.TRIPLET,
+            accents = legacyAccents(6, false),
             sound = ClickSound.WOOD,
             volume = 0.3f
         )
@@ -142,9 +157,8 @@ class SettingsRepositoryTest {
     @Test
     fun `범위를 벗어난 메트로놈 저장값은 범위 안으로 읽는다`() = runTest {
         val repository = SettingsRepository(createDataStore())
-        repository.saveMetronome(MetronomeSettings(bpm = 999, subdivision = 0))
+        repository.saveMetronome(MetronomeSettings(bpm = 999))
 
         assertEquals(300, repository.metronome.first().bpm)
-        assertEquals(1, repository.metronome.first().subdivision)
     }
 }

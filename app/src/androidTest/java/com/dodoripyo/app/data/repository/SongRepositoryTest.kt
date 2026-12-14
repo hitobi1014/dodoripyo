@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dodoripyo.app.core.database.DaoTest
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.legacyAccents
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -41,8 +43,8 @@ class SongRepositoryTest : DaoTest() {
         beatsPerBar = 6,
         beatUnit = 8,
         bpmBasis = BpmBasis.DOTTED,
-        subdivision = 2,
-        accentFirst = false,
+        rhythm = Rhythm.EIGHTH,
+        accents = legacyAccents(6, false),
         sound = ClickSound.WOOD
     )
 
