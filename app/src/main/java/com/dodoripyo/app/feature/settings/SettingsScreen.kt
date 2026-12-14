@@ -37,7 +37,6 @@ import com.dodoripyo.app.domain.model.NoteNaming
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onOpenInstruments: () -> Unit,
     onOpenLicenses: () -> Unit,
     onImported: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
@@ -52,7 +51,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             DodoTopBar(stringResource(R.string.settings_title), stringResource(R.string.back), onBack)
-            PracticeSection(uiState, viewModel, onOpenInstruments)
+            PracticeSection(uiState, viewModel)
             TunerSection(uiState, viewModel)
             MetronomeSection(uiState, viewModel)
             DisplaySection(uiState, viewModel)
@@ -64,27 +63,8 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun PracticeSection(uiState: SettingsUiState, viewModel: SettingsViewModel, onOpenInstruments: () -> Unit) {
+private fun PracticeSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
     SettingsSection(R.string.settings_section_practice) {
-        val label = stringResource(R.string.settings_default_instrument)
-        if (uiState.instruments.isEmpty()) {
-            DodoSettingRow(label) { DodoValueText(stringResource(R.string.settings_no_instrument)) }
-        } else {
-            DodoMenuRow(
-                label = label,
-                selected = uiState.defaultInstrumentId.orEmpty(),
-                options = uiState.instruments.map { it.id to it.name },
-                onSelect = viewModel::onDefaultInstrumentChange
-            )
-        }
-        RowDivider()
-        DodoSettingRow(
-            label = stringResource(R.string.instruments_title),
-            modifier = Modifier.clickable(onClick = onOpenInstruments)
-        ) {
-            DodoValueText(stringResource(R.string.instruments_count, uiState.instruments.size))
-        }
-        RowDivider()
         DodoMenuRow(
             label = stringResource(R.string.settings_streak),
             selected = uiState.settings.streakMinMinutes,

@@ -41,6 +41,7 @@ import com.dodoripyo.app.feature.log.HomeScreen
 import com.dodoripyo.app.feature.log.RecordListScreen
 import com.dodoripyo.app.feature.log.SessionDetailScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.profile.ProfileScreen
 import com.dodoripyo.app.feature.session.ManualEntryScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
@@ -138,7 +139,6 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         ) {
             composable<LogRoute> {
                 HomeScreen(
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenSession = openSession,
                     onAddPast = { navController.navigate(ManualEntryRoute) },
@@ -181,12 +181,13 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenLicenses = { navController.navigate(LicensesRoute) },
                     onImported = {
                         navController.popBackStack(LogRoute, inclusive = false)
                         // 다른 탭에 남은 화면은 바뀌기 전 데이터를 가리킨다.
-                        listOf(MetronomeRoute, SongsRoute, TunerRoute).forEach { navController.clearBackStack(it) }
+                        listOf(MetronomeRoute, SongsRoute, TunerRoute, ProfileRoute).forEach {
+                            navController.clearBackStack(it)
+                        }
                     }
                 )
             }
@@ -228,6 +229,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             }
             composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
+            composable<ProfileRoute> {
+                ProfileScreen(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                )
+            }
         }
         // 화면 그래프가 만들어진 뒤에 받는다.
         LaunchedEffect(Unit) {

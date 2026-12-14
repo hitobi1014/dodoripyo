@@ -1,0 +1,33 @@
+package com.dodoripyo.app.feature.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.data.repository.AchievementRepository
+import com.dodoripyo.app.data.repository.HistoryRepository
+import com.dodoripyo.app.data.repository.InstrumentRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    historyRepository: HistoryRepository,
+    private val instrumentRepository: InstrumentRepository,
+    achievementRepository: AchievementRepository
+) : ViewModel() {
+    val uiState: StateFlow<ProfileUiState> = combine(
+        historyRepository.observeRecords(),
+        instrumentRepository.observeInstruments(),
+        instrumentRepository.observeDefaultInstrumentId(),
+        achievementRepository.observeEarned(),
+        ::profileUiState
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), ProfileUiState())
+
+    fun onDefaultInstrumentChange(id: String) {
+        viewModelScope.launch { instrumentRepository.setDefault(id) }
+    }
+}

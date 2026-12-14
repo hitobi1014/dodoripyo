@@ -37,14 +37,12 @@ class HomeUiStateTest {
     )
 
     @Test
-    fun `기록에서 레벨, 연속일, 악기별 성장, 최근 3건을 만든다`() {
+    fun `기록에서 연속일과 최근 3건을 만든다`() {
         val records = listOf(record("flute", 10, 30), record("piano", 9, 20), record("flute", 8, 10))
 
         val state = state(records + record("flute", 1, 5))
 
-        assertEquals(65, state.level.xp)
         assertEquals(3, state.streak)
-        assertEquals(listOf(45 + 30, 20 + 10), state.growth.map { it.progress.xp })
         assertEquals(listOf("flute10", "piano9", "flute8"), state.recent.map { it.id })
         assertEquals("flute", state.selectedId)
     }
@@ -60,7 +58,7 @@ class HomeUiStateTest {
         assertEquals(52 * 7 + 3, all.grass.size)
         assertEquals(50, all.grass.last().minutes)
         assertEquals(20, piano.grass.last().minutes)
-        assertEquals(all.level, piano.level)
+        assertEquals(all.streak, piano.streak)
     }
 
     @Test
@@ -69,7 +67,6 @@ class HomeUiStateTest {
 
         assertFalse(state.hasRecords)
         assertNull(state.grassInstrumentId)
-        assertEquals(1, state.level.level)
         assertEquals(0, state.streak)
     }
 }

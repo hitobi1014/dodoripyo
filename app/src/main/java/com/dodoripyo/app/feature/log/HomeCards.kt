@@ -1,83 +1,41 @@
 package com.dodoripyo.app.feature.log
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.GrassCell
 import com.dodoripyo.app.core.designsystem.GrassGrid
 import com.dodoripyo.app.core.designsystem.GrassLegend
-import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.dayText
-import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.core.designsystem.numberText
-import com.dodoripyo.app.core.designsystem.titleText
 import java.time.LocalDate
 
-/** 전체 레벨, 칭호, 연속 연습일, XP 바. */
+/** 연속 연습일. */
 @Composable
-internal fun LevelCard(uiState: HomeUiState) {
-    val colors = MaterialTheme.colorScheme
-    val level = uiState.level
+internal fun StreakCard(streak: Int) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircleBadge(colors.primaryContainer) {
-                    Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = colors.primary)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Caption(stringResource(R.string.home_total_level))
-                    Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                        Text(
-                            text = numberText(stringResource(R.string.home_level, level.level)),
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                        Text(
-                            text = titleText(level.level),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.primary,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Caption(stringResource(R.string.home_streak))
-                    Text(
-                        text = numberText(stringResource(R.string.home_streak_days, uiState.streak)),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-            }
-            XpBar(level.fraction)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Caption(stringResource(R.string.home_xp, level.xp, level.nextLevelXp))
-                Caption(stringResource(R.string.home_next_level, level.level + 1, level.remainingXp))
-            }
+            Caption(stringResource(R.string.home_streak))
+            Text(
+                text = numberText(stringResource(R.string.home_streak_days, streak)),
+                style = MaterialTheme.typography.titleLarge
+            )
         }
     }
 }
@@ -102,46 +60,4 @@ internal fun GrassCard(uiState: HomeUiState, onFilter: (String?) -> Unit, onOpen
             GrassLegend(modifier = Modifier.align(Alignment.End))
         }
     }
-}
-
-/** 악기 색을 쓰는 레벨 카드. */
-@Composable
-internal fun GrowthCard(growth: InstrumentGrowth) {
-    val color = instrumentColor(growth.instrument.color)
-    val level = growth.progress.level
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(DodoSpacing.card),
-            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircleBadge(color.copy(alpha = 0.18f)) {
-                Text(text = growth.instrument.name.take(1), style = MaterialTheme.typography.titleMedium)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(text = growth.instrument.name, style = MaterialTheme.typography.titleSmall)
-                    Caption(stringResource(R.string.home_growth_level, level, titleText(level)))
-                }
-                XpBar(growth.progress.fraction, color = color)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CircleBadge(color: Color, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.size(DodoSpacing.xLarge).background(color, RoundedCornerShape(DodoRadius.card)),
-        contentAlignment = Alignment.Center
-    ) { content() }
-}
-
-@Composable
-internal fun Caption(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }
