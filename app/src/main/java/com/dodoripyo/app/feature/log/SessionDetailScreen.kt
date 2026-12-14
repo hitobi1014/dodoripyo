@@ -129,6 +129,7 @@ private fun SummaryCard(uiState: SessionDetailUiState) {
                 style = MaterialTheme.typography.bodyMedium
             )
             uiState.routineName?.let { Caption(stringResource(R.string.detail_routine, it)) }
+            if (uiState.isManual) Caption(stringResource(R.string.record_manual))
             Text(
                 text = stringResource(R.string.saved_xp, uiState.xp),
                 style = MaterialTheme.typography.titleSmall,

@@ -15,6 +15,7 @@ import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.model.ManualEntry
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.MetronomeSource
 import com.dodoripyo.app.domain.model.PreviousRecord
@@ -315,6 +316,57 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction null
         val routineId = session.routineId ?: return@withTransaction null
         review(session.id, routineId)
+    }
+
+    /** 끝난 연습을 바로 넣는다. 진행 중 세션은 건드리지 않는다. */
+    suspend fun addManual(entry: ManualEntry, now: Long = time.millis()) = database.withTransaction {
+        val sessionId = UUID.randomUUID().toString()
+        database.practiceSessionDao().insert(
+            PracticeSessionEntity(
+                id = sessionId,
+                instrumentId = entry.instrumentId,
+                routineId = null,
+                startedAt = entry.startedAt,
+                endedAt = entry.startedAt + entry.minutes * 60_000L,
+                activeSeconds = entry.minutes * 60,
+                status = SessionStatus.DONE,
+                source = SessionSource.MANUAL,
+                routineCompleted = false,
+                memo = entry.memo.trim().ifEmpty { null },
+                updatedAt = now
+            )
+        )
+        entry.items.forEachIndexed { index, item ->
+            val rowId = UUID.randomUUID().toString()
+            database.sessionItemDao().insert(
+                SessionItemEntity(
+                    id = rowId,
+                    sessionId = sessionId,
+                    itemId = item.itemId,
+                    sortOrder = index,
+                    activeSeconds = item.activeSeconds,
+                    metroBpm = null,
+                    metroBeats = null,
+                    metroSubdivision = null,
+                    memo = null,
+                    updatedAt = now
+                )
+            )
+            item.sets.forEachIndexed { setIndex, set ->
+                database.setLogDao().insert(
+                    SetLogEntity(
+                        id = UUID.randomUUID().toString(),
+                        sessionItemId = rowId,
+                        setIndex = setIndex,
+                        target = set.actual,
+                        actual = set.actual,
+                        bpm = set.bpm,
+                        doneAt = entry.startedAt,
+                        updatedAt = now
+                    )
+                )
+            }
+        }
     }
 
     /**

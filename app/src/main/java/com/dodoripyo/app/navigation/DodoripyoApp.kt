@@ -27,6 +27,7 @@ import com.dodoripyo.app.feature.log.HomeScreen
 import com.dodoripyo.app.feature.log.RecordListScreen
 import com.dodoripyo.app.feature.log.SessionDetailScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.session.ManualEntryScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
@@ -87,6 +88,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenSession = openSession,
+                    onAddPast = { navController.navigate(ManualEntryRoute) },
                     onOpenList = { instrumentId, date ->
                         navController.navigate(RecordListRoute(instrumentId, date?.toString()))
                     },
@@ -106,6 +108,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                 )
             }
             composable<ItemHistoryRoute> { ItemHistoryScreen(onBack = { navController.popBackStack() }) }
+            composable<ManualEntryRoute> { ManualEntryScreen(onClose = { navController.popBackStack() }) }
             composable<SessionRoute> {
                 SessionScreen(
                     // 접으면 어디서 시작했든 기록 탭으로 간다.

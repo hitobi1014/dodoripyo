@@ -1,6 +1,7 @@
 package com.dodoripyo.app.data.repository
 
 import com.dodoripyo.app.core.database.AppDatabase
+import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
@@ -31,6 +32,7 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
                 routineCompleted = session.routineCompleted,
                 memo = session.memo,
                 routineId = session.routineId,
+                isManual = session.source == SessionSource.MANUAL,
                 items = rowsBySession[session.id].orEmpty().mapNotNull { row ->
                     val item = itemsById[row.itemId] ?: return@mapNotNull null
                     val done = setsByRow[row.id].orEmpty()

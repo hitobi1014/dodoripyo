@@ -12,6 +12,7 @@ data class SessionDetailUiState(
     val minutes: Int = 0,
     val instrumentName: String = "",
     val routineName: String? = null,
+    val isManual: Boolean = false,
     val xp: Int = 0,
     val items: List<PracticedItem> = emptyList(),
     /** 입력 중인 메모. */

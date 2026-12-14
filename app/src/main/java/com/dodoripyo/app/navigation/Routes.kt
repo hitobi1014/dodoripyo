@@ -38,6 +38,9 @@ data class RoutineEditRoute(val routineId: String? = null)
 @Serializable
 data object SessionRoute
 
+@Serializable
+data object ManualEntryRoute
+
 /** 기록 목록. [instrumentId]로 거르고 [date](yyyy-MM-dd)부터 보여 준다. */
 @Serializable
 data class RecordListRoute(val instrumentId: String? = null, val date: String? = null)

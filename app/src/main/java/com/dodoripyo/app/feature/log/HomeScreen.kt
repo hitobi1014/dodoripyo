@@ -39,6 +39,7 @@ data class HomeActions(
     val onOpenSettings: () -> Unit = {},
     val onOpenInstruments: () -> Unit = {},
     val onOpenSession: () -> Unit = {},
+    val onAddPast: () -> Unit = {},
     /** 기록 목록. 악기와 날짜가 null이면 전체를 처음부터 보여 준다. */
     val onOpenList: (String?, LocalDate?) -> Unit = { _, _ -> },
     val onOpenRecord: (String) -> Unit = {},
@@ -53,6 +54,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
     onOpenSession: () -> Unit,
+    onAddPast: () -> Unit,
     onOpenList: (String?, LocalDate?) -> Unit,
     onOpenRecord: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
@@ -71,6 +73,7 @@ fun HomeScreen(
             onOpenSettings = onOpenSettings,
             onOpenInstruments = onOpenInstruments,
             onOpenSession = onOpenSession,
+            onAddPast = onAddPast,
             onOpenList = onOpenList,
             onOpenRecord = onOpenRecord,
             onPickInstrument = viewModel::onPickInstrument,
@@ -119,6 +122,11 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
             EmptyCard()
         }
         StartSection(uiState, actions) { isChoosingRoutine = true }
+        if (uiState.instruments.isNotEmpty()) {
+            TextButton(onClick = actions.onAddPast, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.manual_entry))
+            }
+        }
         if (!uiState.hasRecords) {
             // 기록이 없어도 받은 업적은 남는다.
             if (uiState.badges.any { it.count > 0 }) BadgeSection(uiState.badges)

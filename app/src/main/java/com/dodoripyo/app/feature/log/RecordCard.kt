@@ -44,6 +44,13 @@ internal fun RecentRecordCard(record: RecordSummary, today: LocalDate, onClick: 
                     ),
                     style = MaterialTheme.typography.titleSmall
                 )
+                if (record.isManual) {
+                    Text(
+                        text = stringResource(R.string.record_manual),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 if (names.isNotEmpty()) {
                     Text(
                         text = names,

@@ -26,6 +26,9 @@ object ProgressRules {
 
     const val SECONDS_PER_HOUR = 3_600L
 
+    /** 사후 입력은 하루 합계가 이 분을 넘을 수 없다. */
+    const val DAILY_LIMIT_MINUTES = 600
+
     /** 연속 연습일 업적. */
     const val SHORT_STREAK_DAYS = 7
     const val LONG_STREAK_DAYS = 30

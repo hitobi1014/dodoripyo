@@ -9,6 +9,7 @@ data class PracticeRecord(
     val routineCompleted: Boolean,
     val memo: String?,
     val routineId: String? = null,
+    val isManual: Boolean = false,
     /** 담았던 항목. 연습 순서다. */
     val items: List<PracticedItem>
 )

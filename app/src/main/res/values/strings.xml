@@ -319,4 +319,22 @@
     <string name="item_history_bpm">최고 %1$d BPM</string>
     <string name="item_history_bpm_change">최고 %1$d BPM (%2$+d)</string>
     <string name="item_history_total">합계 %1$s · %2$d분</string>
+    <string name="manual_entry">지난 연습 추가</string>
+    <string name="record_manual">직접 입력</string>
+    <string name="manual_date">날짜 · %1$s</string>
+    <string name="manual_time">시작 · %1$s</string>
+    <string name="manual_minutes">총 시간(분)</string>
+    <string name="manual_remove_item">빼기</string>
+    <string name="manual_add_set">세트 추가</string>
+    <string name="manual_remove_set">세트 삭제</string>
+    <string name="manual_reps">횟수</string>
+    <string name="manual_set_minutes">분</string>
+    <string name="manual_set_seconds">초</string>
+    <string name="manual_bpm">BPM</string>
+    <string name="manual_error_value">확인</string>
+    <string name="manual_error_future">아직 오지 않은 시각이에요.</string>
+    <string name="manual_error_no_duration">총 시간을 1분 이상 입력해 주세요.</string>
+    <string name="manual_error_sets_too_long">시간 세트의 합이 총 시간보다 길어요.</string>
+    <string name="manual_error_daily_limit">하루에는 %1$d분까지 기록할 수 있어요. 이 날은 이미 %2$d분이 있어요.</string>
+    <string name="session_add_item">항목 추가</string>
 </resources>

@@ -69,6 +69,7 @@ class SessionDetailViewModel @Inject constructor(
             minutes = record.activeSeconds / 60,
             instrumentName = instruments.find { it.id == record.instrumentId }?.name.orEmpty(),
             routineName = routine,
+            isManual = record.isManual,
             xp = XpCalculator.sessionXp(record.activeSeconds, record.routineCompleted),
             items = record.items.filter { it.isPracticed || it.memo != null },
             memo = draft ?: saved,
