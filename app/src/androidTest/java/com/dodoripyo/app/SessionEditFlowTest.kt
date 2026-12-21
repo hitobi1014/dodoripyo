@@ -1,10 +1,14 @@
 package com.dodoripyo.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
@@ -89,6 +93,32 @@ class SessionEditFlowTest {
                 assertEquals(1, database.sessionItemDao().getBySession(session.id).size)
             }
             assertTrue(sets().all { it.doneAt == null })
+        }
+    }
+
+    private fun currentIndex() = runBlocking { database.activeSessionStateDao().get()?.currentItemIndex }
+
+    @Test
+    fun swipingTheScreenMovesToTheNeighbouringItem() {
+        hilt.inject()
+        runBlocking { prepare() }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.log_start_routine)).performClick()
+            text("아침 기본기").performClick()
+            text(string(R.string.session_set_count, 2))
+            assertEquals(0, currentIndex())
+
+            // 세트 행이 아닌 항목 카드 쪽에서 왼쪽으로 밀면 다음 항목이다.
+            val y = compose.onNode(hasText("롱톤")).fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
+            compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
+            text(string(R.string.session_finish_practice))
+
+            // 오른쪽으로 밀면 이전 항목으로 돌아온다.
+            val y2 = compose.onNode(hasText("스케일")).fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.1f, y2), Offset(width * 0.9f, y2)) }
+            compose.waitUntil(TIMEOUT_MS) { currentIndex() == 0 }
         }
     }
 

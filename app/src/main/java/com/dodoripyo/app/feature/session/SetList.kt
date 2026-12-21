@@ -4,9 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -142,16 +146,30 @@ private fun SwipeRevealRow(
             modifier = Modifier
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
                 .background(colors.background)
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    state = rememberDraggableState { delta ->
-                        scope.launch { offset.snapTo((offset.value + delta).coerceIn(-revealPx, 0f)) }
-                    },
-                    onDragStopped = { velocity ->
-                        val open = offset.value < -revealPx / 2 || velocity < FLING_OPEN_SPEED
-                        offset.animateTo(if (open) -revealPx else 0f)
+                .pointerInput(revealPx) {
+                    // 닫힌 행을 왼쪽으로, 열린 행을 오른쪽으로 밀 때만 가져간다. 나머지 좌우 드래그는 항목 넘기기에 맡긴다.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val tracker = VelocityTracker()
+                        val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                            val opens = over < 0 && offset.value == 0f
+                            val closes = over > 0 && offset.value < 0f
+                            if (opens || closes) change.consume()
+                        } ?: return@awaitEachGesture
+                        tracker.addPosition(slop.uptimeMillis, slop.position)
+                        val finished = horizontalDrag(slop.id) { change ->
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            val target = (offset.value + change.positionChange().x).coerceIn(-revealPx, 0f)
+                            scope.launch { offset.snapTo(target) }
+                            change.consume()
+                        }
+                        if (finished) {
+                            val velocity = tracker.calculateVelocity().x
+                            val open = offset.value < -revealPx / 2 || velocity < FLING_OPEN_SPEED
+                            scope.launch { offset.animateTo(if (open) -revealPx else 0f) }
+                        }
                     }
-                )
+                }
                 .clickable {
                     if (offset.value < 0f) scope.launch { offset.animateTo(0f) } else onClick()
                 }
