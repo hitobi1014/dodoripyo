@@ -77,6 +77,11 @@ class SessionViewModel @Inject constructor(
 
     private val previous = currentEntry.mapLatest { entry -> entry?.let { repository.previousRecord(it.itemId) } }
 
+    private val recentRecords = dialog
+        .map { (it as? SessionDialog.EditSet)?.recentOf }
+        .distinctUntilChanged()
+        .mapLatest { itemId -> itemId?.let { repository.recentRecords(it) }.orEmpty() }
+
     private val miniMetronome = combine(metronome.state, metronome.currentBeat) { state, beat ->
         MiniMetronomeState(state.settings, state.isPlaying, beat)
     }
@@ -91,8 +96,13 @@ class SessionViewModel @Inject constructor(
         SessionUiState(session, now, instrument, groups, open, ask)
     }
 
-    val uiState: StateFlow<SessionUiState> = combine(base, miniMetronome, previous) { state, mini, record ->
-        state.copy(metronome = mini, previous = record)
+    val uiState: StateFlow<SessionUiState> = combine(
+        base,
+        miniMetronome,
+        previous,
+        recentRecords
+    ) { state, mini, record, recent ->
+        state.copy(metronome = mini, previous = record, recentRecords = recent)
     }.onEach { state ->
         // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
         if (state.session?.clock?.isSetTimerDone(state.now) ==
@@ -165,18 +175,40 @@ class SessionViewModel @Inject constructor(
 
     fun onAddSet(entryId: String) = edit { repository.addSet(entryId) }
 
+    /** 마지막 세트를 지운다. 끝낸 세트도 지운다. */
+    fun onRemoveLastSet(entryId: String) = edit { repository.removeLastSet(entryId) }
+
+    /** 세트 시트에서 고른 값(횟수 또는 초)을 저장하고 시트를 닫는다. BPM은 끝낸 세트에만 남는다. */
+    fun onSetSaved(setId: String, value: Int, bpm: Int?, isDone: Boolean) {
+        dialog.value = null
+        edit {
+            repository.setValue(setId, value)
+            if (isDone) repository.setBpm(setId, bpm)
+        }
+    }
+
+    fun onCompleteAll(entryId: String) = edit {
+        val bpm = metronome.playingBpm
+        if (bpm != null) metronome.remember(entryId)
+        repository.completeAll(entryId, bpm = bpm)
+    }
+
+    fun onShowRecent(setId: String, itemId: String) {
+        dialog.value = SessionDialog.EditSet(setId, recentOf = itemId)
+    }
+
+    fun onHideRecent(setId: String) {
+        dialog.value = SessionDialog.EditSet(setId)
+    }
+
+    fun onRemoveItem(entryId: String) {
+        dialog.value = null
+        edit { repository.removeItem(entryId) }
+    }
+
     fun onRemoveSet(setId: String) {
         dialog.value = null
         edit { repository.removeSet(setId) }
-    }
-
-    /** [actual]이 null이면 회수는 그대로 둔다. */
-    fun onSetEdited(setId: String, actual: Int?, bpm: Int?, isDone: Boolean) {
-        dialog.value = null
-        edit {
-            if (actual != null) repository.setActual(setId, actual)
-            if (isDone) repository.setBpm(setId, bpm)
-        }
     }
 
     fun onMemoSave(entryId: String, memo: String) {
@@ -186,9 +218,17 @@ class SessionViewModel @Inject constructor(
 
     fun onReorder(entryIds: List<String>) = edit { repository.reorder(entryIds) }
 
+    /** 고른 항목이 대체 중인 항목이면 그 자리에 바꾸고, 아니면 뒤에 더한다. */
     fun onPick(item: PracticeItem) {
+        val replaceId = (dialog.value as? SessionDialog.Picker)?.replaceEntryId
         dialog.value = null
-        edit { repository.addItem(item.id) }
+        edit { if (replaceId != null) repository.replaceItem(replaceId, item.id) else repository.addItem(item.id) }
+    }
+
+    /** 고른 순서대로 항목을 뒤에 더한다. */
+    fun onPickMany(items: List<PracticeItem>) {
+        dialog.value = null
+        edit { items.forEach { repository.addItem(it.id) } }
     }
 
     fun onOpen(target: SessionDialog) {

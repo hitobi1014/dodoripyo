@@ -12,6 +12,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +34,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.ItemMultiPickerSheet
 import com.dodoripyo.app.core.designsystem.ItemPickerSheet
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
@@ -46,14 +50,30 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
     when (val dialog = uiState.dialog) {
         null -> Unit
 
-        SessionDialog.Picker -> ItemPickerSheet(uiState.pickerGroups, viewModel::onPick, viewModel::onDismiss)
+        is SessionDialog.Picker -> if (dialog.replaceEntryId != null) {
+            // 바꿀 항목은 하나만 고른다.
+            ItemPickerSheet(uiState.pickerGroups, viewModel::onPick, viewModel::onDismiss)
+        } else {
+            ItemMultiPickerSheet(
+                groups = uiState.pickerGroups,
+                startsPractice = session.entries.isEmpty(),
+                onConfirm = viewModel::onPickMany,
+                onDismiss = viewModel::onDismiss
+            )
+        }
 
         SessionDialog.Items -> ItemsSheet(session, viewModel)
 
         is SessionDialog.EditSet -> {
             val entry = session.entries.firstOrNull { e -> e.sets.any { it.id == dialog.setId } } ?: return
-            val set = entry.sets.first { it.id == dialog.setId }
-            SetDialog(set, entry.type, viewModel)
+            val number = entry.sets.indexOfFirst { it.id == dialog.setId } + 1
+            val set = entry.sets[number - 1]
+            SetSheet(number, set, entry, dialog.recentOf, uiState.recentRecords, uiState.previous, viewModel)
+        }
+
+        is SessionDialog.RemoveItem -> {
+            val entry = session.entries.firstOrNull { it.id == dialog.entryId } ?: return
+            RemoveItemDialog(entry.name, { viewModel.onRemoveItem(entry.id) }, viewModel::onDismiss)
         }
 
         is SessionDialog.Memo -> {
@@ -64,59 +84,17 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
 }
 
 @Composable
-private fun SetDialog(set: SessionSet, type: ItemType, viewModel: SessionViewModel) {
-    var actual by rememberSaveable(set.id) { mutableStateOf(set.actual.toString()) }
-    var bpm by rememberSaveable(set.id) { mutableStateOf(set.bpm?.toString().orEmpty()) }
-    val isReps = type == ItemType.REPS
-    val actualValue = actual.toIntOrNull()?.takeIf { it in 1..999 }
-    val bpmValue = bpm.toIntOrNull()?.takeIf { it in MetronomeSettings.MIN_BPM..MetronomeSettings.MAX_BPM }
-    val isValid = (!isReps || actualValue != null) && (bpm.isBlank() || bpmValue != null)
+private fun RemoveItemDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
-        onDismissRequest = viewModel::onDismiss,
-        title = { Text(stringResource(R.string.session_edit_set)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-                if (isReps) {
-                    NumberField(actual, { actual = it }, R.string.session_actual_label, actualValue == null)
-                } else if (!set.isDone) {
-                    DodoOutlinedButton(onClick = {
-                        viewModel.onSetDone(set.id, true)
-                        viewModel.onDismiss()
-                    }) { Text(stringResource(R.string.session_complete_now)) }
-                }
-                // BPM은 끝낸 세트에만 남는다.
-                if (set.isDone) {
-                    NumberField(bpm, { bpm = it }, R.string.session_bpm_label, bpm.isNotBlank() && bpmValue == null)
-                }
-                TextButton(onClick = { viewModel.onRemoveSet(set.id) }) {
-                    Text(stringResource(R.string.session_delete_set), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.session_remove_item_title)) },
+        text = { Text(stringResource(R.string.session_remove_item_message, name)) },
         confirmButton = {
-            if (isReps || set.isDone) {
-                TextButton(
-                    onClick = {
-                        viewModel.onSetEdited(set.id, actualValue.takeIf { isReps }, bpmValue, set.isDone)
-                    },
-                    enabled = isValid
-                ) { Text(stringResource(R.string.save)) }
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.session_remove_item_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = viewModel::onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
-
-@Composable
-private fun NumberField(value: String, onValueChange: (String) -> Unit, label: Int, isError: Boolean) {
-    OutlinedTextField(
-        shape = MaterialTheme.shapes.medium,
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        isError = isError,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -186,11 +164,21 @@ private fun ItemsSheet(session: ActiveSession, viewModel: SessionViewModel) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        IconButton(onClick = { viewModel.onOpen(SessionDialog.Picker(entry.id)) }) {
+                            Icon(painterResource(R.drawable.ic_swap), stringResource(R.string.session_replace_item))
+                        }
+                        IconButton(onClick = { viewModel.onOpen(SessionDialog.RemoveItem(entry.id)) }) {
+                            Icon(
+                                painterResource(R.drawable.ic_delete),
+                                stringResource(R.string.session_remove_item),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }
             DodoOutlinedButton(
-                onClick = { viewModel.onOpen(SessionDialog.Picker) },
+                onClick = { viewModel.onOpen(SessionDialog.Picker()) },
                 modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
             ) {
                 Text(stringResource(R.string.items_add))

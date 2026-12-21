@@ -68,25 +68,36 @@ fun SessionScreen(
             if (entry == null) {
                 Text(text = stringResource(R.string.session_empty), style = MaterialTheme.typography.bodyMedium)
                 DodoButton(
-                    onClick = { viewModel.onOpen(SessionDialog.Picker) },
+                    onClick = { viewModel.onOpen(SessionDialog.Picker()) },
                     modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
                 ) {
                     Text(stringResource(R.string.items_add))
                 }
             } else {
                 val running = (session.clock.itemElapsedMs(uiState.now) / 1000).toInt()
-                CurrentItemCard(entry, entry.activeSeconds + running, uiState.previous)
+                CurrentItemCard(
+                    entry = entry,
+                    seconds = entry.activeSeconds + running,
+                    previous = uiState.previous,
+                    onReplace = { viewModel.onOpen(SessionDialog.Picker(entry.id)) },
+                    onRemove = { viewModel.onOpen(SessionDialog.RemoveItem(entry.id)) }
+                )
                 // 항목을 바꾸면 세트 목록의 상태를 새로 만든다.
                 key(entry.id) {
                     SetList(
                         entry = entry,
                         clock = session.clock,
                         now = uiState.now,
-                        onSetDone = viewModel::onSetDone,
-                        onStartTimer = viewModel::onStartSetTimer,
-                        onCancelTimer = viewModel::onCancelSetTimer,
-                        onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
-                        onAddSet = { viewModel.onAddSet(entry.id) }
+                        actions = SetActions(
+                            onSetDone = viewModel::onSetDone,
+                            onStartTimer = viewModel::onStartSetTimer,
+                            onCancelTimer = viewModel::onCancelSetTimer,
+                            onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
+                            onRemoveSet = viewModel::onRemoveSet,
+                            onAddSet = { viewModel.onAddSet(entry.id) },
+                            onRemoveLastSet = { viewModel.onRemoveLastSet(entry.id) },
+                            onCompleteAll = { viewModel.onCompleteAll(entry.id) }
+                        )
                     )
                 }
                 RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)

@@ -72,7 +72,7 @@ internal fun SessionHeader(
     }
 }
 
-/** 항목 진행 막대. 누르면 항목 목록을 연다. */
+/** 항목 진행 막대. 오른쪽 버튼으로 항목 목록을 연다. */
 @Composable
 internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
     val total = session.entries.size
@@ -80,7 +80,6 @@ internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.session_items_title), onClick = onClick)
             .heightIn(min = 40.dp)
             .padding(bottom = DodoSpacing.small),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
@@ -102,6 +101,9 @@ internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
                     1f
                 ).height(DodoSpacing.small).background(color, RoundedCornerShape(DodoRadius.bar))
             )
+        }
+        IconButton(onClick = onClick) {
+            Icon(painterResource(R.drawable.ic_list), stringResource(R.string.session_items_title))
         }
     }
 }

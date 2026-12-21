@@ -1,0 +1,117 @@
+package com.dodoripyo.app
+
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dodoripyo.app.core.database.AppDatabase
+import com.dodoripyo.app.core.database.category
+import com.dodoripyo.app.core.database.instrument
+import com.dodoripyo.app.core.database.practiceItem
+import com.dodoripyo.app.core.database.routine
+import com.dodoripyo.app.core.database.routineItem
+import com.dodoripyo.app.data.repository.SettingsRepository
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+private const val TIMEOUT_MS = 5_000L
+
+/** 연습 중에 세트와 항목을 고치는 흐름. */
+@HiltAndroidTest
+class SessionEditFlowTest {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createEmptyComposeRule()
+
+    @Inject
+    lateinit var database: AppDatabase
+
+    @Inject
+    lateinit var settings: SettingsRepository
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
+
+    private fun sets() = runBlocking {
+        val session = database.practiceSessionDao().observeAll().first().single()
+        // 지금 맨 앞 항목의 세트.
+        val first = database.sessionItemDao().getBySession(session.id).first()
+        database.setLogDao().getBySession(session.id).filter { it.sessionItemId == first.id }.sortedBy { it.setIndex }
+    }
+
+    @Test
+    fun setsAndItemsCanBeEditedWhilePracticing() {
+        hilt.inject()
+        runBlocking { prepare() }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.log_start_routine)).performClick()
+            text("아침 기본기").performClick()
+            text(string(R.string.session_set_count, 2))
+
+            // 세트를 누르면 시트가 올라와 횟수를 고칠 수 있다.
+            compose.onAllNodes(hasText(string(R.string.session_reps, 3)))[0].performClick()
+            text(string(R.string.session_set_edit_title, 1))
+            described(string(R.string.session_reps_plus_cd)).performClick()
+            text(string(R.string.confirm)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sets().first().target == 4 }
+            assertEquals(listOf(4, 3), sets().map { it.target })
+
+            // 마지막 세트를 지우고 늘린다.
+            described(string(R.string.session_set_remove_last_cd)).performClick()
+            text(string(R.string.session_set_count, 1))
+            described(string(R.string.session_set_add_cd)).performClick()
+            text(string(R.string.session_set_count, 2))
+
+            // 전체 완료.
+            described(string(R.string.session_complete_all)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sets().all { it.doneAt != null } }
+
+            // 항목을 지우면 확인을 거쳐 다음 항목으로 넘어간다.
+            described(string(R.string.session_remove_item)).performClick()
+            text(string(R.string.session_remove_item_confirm)).performClick()
+            text("스케일")
+            runBlocking {
+                val session = database.practiceSessionDao().observeAll().first().single()
+                assertEquals(1, database.sessionItemDao().getBySession(session.id).size)
+            }
+            assertTrue(sets().all { it.doneAt == null })
+        }
+    }
+
+    private suspend fun prepare() {
+        settings.markNotificationPermissionAsked()
+        database.instrumentDao().insert(instrument())
+        database.itemCategoryDao().insert(category())
+        database.practiceItemDao().insert(practiceItem())
+        database.practiceItemDao().insert(practiceItem("second").copy(name = "스케일"))
+        database.routineDao().insert(routine())
+        database.routineItemDao().insert(routineItem())
+        database.routineItemDao().insert(routineItem("r2").copy(itemId = "second", sortOrder = 1))
+    }
+
+    private fun text(value: String): SemanticsNodeInteraction {
+        val matcher = hasText(value)
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNode(matcher)
+    }
+
+    private fun described(value: String): SemanticsNodeInteraction {
+        val matcher = hasContentDescription(value)
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNode(matcher)
+    }
+}

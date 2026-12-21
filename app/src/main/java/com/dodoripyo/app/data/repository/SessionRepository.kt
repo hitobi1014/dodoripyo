@@ -19,6 +19,7 @@ import com.dodoripyo.app.domain.model.ManualEntry
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.MetronomeSource
 import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.RecentRecord
 import com.dodoripyo.app.domain.model.RoutineEntry
 import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.model.SavedMetronome
@@ -38,6 +39,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+
+private const val MILLIS_PER_SECOND = 1000L
+private const val RECENT_RECORD_LIMIT = 5
 
 /**
  * 진행 중 세션. 한 번에 하나만 있으며 모든 변경을 바로 DB에 쓴다.
@@ -227,6 +231,95 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             clock
         }
 
+    /** 항목의 마지막 세트를 지운다. 끝낸 세트도 지운다. */
+    suspend fun removeLastSet(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        val last = database.setLogDao().getBySession(sessionId)
+            .filter { it.sessionItemId == sessionItemId }
+            .maxByOrNull { it.setIndex } ?: return@change clock
+        database.setLogDao().deleteById(last.id)
+        if (clock.setTimerSetId == last.id) clock.cancelSetTimer() else clock
+    }
+
+    /**
+     * 세트의 값을 고친다. 아직 안 끝낸 세트는 목표와 실제를 함께, 끝낸 세트는 실제만 고친다.
+     * 타이머가 도는 세트의 목표를 고치면 끝나는 시각도 그만큼 옮긴다.
+     */
+    suspend fun setValue(setId: String, value: Int, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        val set = database.setLogDao().getBySession(sessionId).firstOrNull { it.id == setId } ?: return@change clock
+        val amount = value.coerceAtLeast(1)
+        val edited = if (set.doneAt == null) set.copy(target = amount, actual = amount) else set.copy(actual = amount)
+        database.setLogDao().update(edited.copy(updatedAt = now))
+        val endsAt = clock.setTimerEndsAt
+        if (clock.setTimerSetId == setId && endsAt != null) {
+            clock.copy(setTimerEndsAt = endsAt + (amount - set.target) * MILLIS_PER_SECOND)
+        } else {
+            clock
+        }
+    }
+
+    /** 항목의 안 끝낸 세트를 모두 끝낸 것으로 체크한다. 더 쉴 세트가 없으니 휴식도 끝낸다. */
+    suspend fun completeAll(sessionItemId: String, now: Long = time.millis(), bpm: Int? = null) =
+        change(now) { sessionId, clock ->
+            val index = database.sessionItemDao().getBySession(sessionId).indexOfFirst { it.id == sessionItemId }
+            if (index < 0) return@change clock
+            val pending = database.setLogDao().getBySession(sessionId)
+                .filter { it.sessionItemId == sessionItemId && it.doneAt == null }
+            pending.forEach { database.setLogDao().update(it.copy(doneAt = now, bpm = bpm, updatedAt = now)) }
+            val moved = move(sessionId, clock, index, now)
+            if (pending.isEmpty()) moved else moved.cancelSetTimer().endRest()
+        }
+
+    /** 항목을 세션에서 뺀다. 그 항목의 세트와 시간도 함께 사라진다. */
+    suspend fun removeItem(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
+        val rows = database.sessionItemDao().getBySession(sessionId)
+        val index = rows.indexOfFirst { it.id == sessionItemId }
+        if (index < 0) return@change clock
+        database.sessionItemDao().deleteById(sessionItemId)
+        rows.drop(index + 1).forEach {
+            database.sessionItemDao().update(it.copy(sortOrder = it.sortOrder - 1, updatedAt = now))
+        }
+        when {
+            index < clock.currentIndex -> clock.copy(currentIndex = clock.currentIndex - 1)
+
+            index > clock.currentIndex -> clock
+
+            // 보던 항목을 지우면 그 자리에 온 항목(없으면 마지막 항목)을 새로 시작한다.
+            else -> clock.cancelSetTimer().endRest()
+                .copy(currentIndex = index.coerceAtMost(rows.size - 2).coerceAtLeast(0))
+                .restartItem(now)
+        }
+    }
+
+    /** 항목을 같은 자리의 다른 항목으로 바꾼다. 세트, 메모, 쓴 시간은 새 항목으로 다시 시작한다. */
+    suspend fun replaceItem(sessionItemId: String, newItemId: String, now: Long = time.millis()) =
+        change(now) { sessionId, clock ->
+            val rows = database.sessionItemDao().getBySession(sessionId)
+            val index = rows.indexOfFirst { it.id == sessionItemId }
+            val row = rows.getOrNull(index) ?: return@change clock
+            val item = database.practiceItemDao().observeById(newItemId).first() ?: return@change clock
+            if (row.itemId == newItemId) return@change clock
+            database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
+                .forEach { database.setLogDao().deleteById(it.id) }
+            database.sessionItemDao().update(
+                row.copy(
+                    itemId = item.id,
+                    activeSeconds = 0,
+                    metroBpm = null,
+                    metroBeats = null,
+                    metroSubdivision = null,
+                    memo = null,
+                    restSeconds = item.restSeconds,
+                    updatedAt = now
+                )
+            )
+            item.defaultTargets.forEachIndexed { setIndex, target ->
+                database.setLogDao().insert(
+                    SetLogEntity(UUID.randomUUID().toString(), row.id, setIndex, target, target, null, null, now)
+                )
+            }
+            if (index == clock.currentIndex) clock.cancelSetTimer().endRest().restartItem(now) else clock
+        }
+
     /** 항목 순서를 [sessionItemIds] 순서로 바꾼다. 현재 항목은 그대로 따라간다. */
     suspend fun reorder(sessionItemIds: List<String>, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val rows = database.sessionItemDao().getBySession(sessionId)
@@ -292,6 +385,12 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     updatedAt = now
                 )
             )
+        }
+
+    /** [itemId]를 끝난 세션에서 연습한 날의 기록. 최근 것부터 [limit]개. */
+    suspend fun recentRecords(itemId: String, limit: Int = RECENT_RECORD_LIMIT): List<RecentRecord> =
+        database.sessionItemDao().findRecentPracticed(itemId, limit).map { row ->
+            RecentRecord(row.startedAt, database.setLogDao().getDone(row.sessionItemId).map { it.actual })
         }
 
     /** 끝난 세션 중 [itemId]를 가장 최근에 연습한 기록. */

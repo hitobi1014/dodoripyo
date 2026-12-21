@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +33,13 @@ import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
 
 @Composable
-internal fun CurrentItemCard(entry: SessionEntry, seconds: Int, previous: PreviousRecord?) {
+internal fun CurrentItemCard(
+    entry: SessionEntry,
+    seconds: Int,
+    previous: PreviousRecord?,
+    onReplace: () -> Unit,
+    onRemove: () -> Unit
+) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
@@ -50,7 +57,19 @@ internal fun CurrentItemCard(entry: SessionEntry, seconds: Int, previous: Previo
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(text = entry.name, style = MaterialTheme.typography.headlineSmall)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = entry.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onReplace) {
+                    Icon(painterResource(R.drawable.ic_swap), stringResource(R.string.session_replace_item))
+                }
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete),
+                        stringResource(R.string.session_remove_item),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
             listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo).forEach {
                 Text(
                     text = it,
