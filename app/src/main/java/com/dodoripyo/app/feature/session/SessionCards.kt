@@ -2,21 +2,29 @@ package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
@@ -32,6 +40,7 @@ import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
 
+/** 지금 항목. 한 줄 제목과 한 줄 요약으로 줄이고, 대체·삭제는 더보기 메뉴에 둔다. */
 @Composable
 internal fun CurrentItemCard(
     entry: SessionEntry,
@@ -42,41 +51,71 @@ internal fun CurrentItemCard(
 ) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+            modifier = Modifier.fillMaxWidth().padding(start = DodoSpacing.card, top = DodoSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CategoryChip(entry.categoryName, entry.isSongCategory)
                 Text(
-                    text = stringResource(R.string.session_item_time, formatTime(seconds)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = entry.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = entry.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = onReplace) {
-                    Icon(painterResource(R.drawable.ic_swap), stringResource(R.string.session_replace_item))
-                }
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        painterResource(R.drawable.ic_delete),
-                        stringResource(R.string.session_remove_item),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-            listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo).forEach {
                 Text(
-                    text = it,
+                    text = formatTime(seconds),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                ItemMenu(onReplace, onRemove)
             }
+            val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo)
+                .joinToString(" · ")
+            if (summary.isNotEmpty()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = DodoSpacing.card, bottom = DodoSpacing.small)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemMenu(onReplace: () -> Unit, onRemove: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.session_item_menu))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.session_replace_item)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) },
+                onClick = {
+                    expanded = false
+                    onReplace()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.session_remove_item), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
+                },
+                onClick = {
+                    expanded = false
+                    onRemove()
+                }
+            )
         }
     }
 }

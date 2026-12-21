@@ -1,6 +1,7 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,35 +75,41 @@ internal fun SessionHeader(
     }
 }
 
-/** 항목 진행 막대. 오른쪽 버튼으로 항목 목록을 연다. */
+private const val MAX_DOTS = 10
+
+/** 점을 [max]개까지만 그릴 때 보여 줄 첫 항목 번호. 지금 항목이 창의 가운데쯤 오게 한다. */
+internal fun dotWindowStart(current: Int, total: Int, max: Int = MAX_DOTS): Int =
+    (current - max / 2).coerceIn(0, (total - max).coerceAtLeast(0))
+
+/** 항목 진행 표시. `2 / 4`와 점(지난 항목 ●, 지금 항목 ▬, 남은 항목 ○), 오른쪽 버튼으로 항목 목록을 연다. */
 @Composable
 internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
     val total = session.entries.size
-    val position = if (total == 0) 0 else session.clock.currentIndex + 1
+    val current = session.clock.currentIndex
+    val position = if (total == 0) 0 else current + 1
+    val label = stringResource(R.string.session_progress, position, total)
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .padding(bottom = DodoSpacing.small),
-        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.session_progress, position, total),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        session.entries.forEachIndexed { index, entry ->
-            val color = when {
-                entry.isAllDone -> MaterialTheme.colorScheme.primary
-                index == session.clock.currentIndex -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                else -> MaterialTheme.colorScheme.surfaceVariant
+        Text(text = label, style = MaterialTheme.typography.titleSmall)
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val start = dotWindowStart(current, total)
+            session.entries.drop(start).take(MAX_DOTS).forEachIndexed { offset, entry ->
+                val index = start + offset
+                val dot = Modifier.height(8.dp)
+                when {
+                    index == current -> Box(dot.width(22.dp).background(colors.primary, CircleShape))
+                    entry.isAllDone -> Box(dot.width(8.dp).background(colors.primary, CircleShape))
+                    else -> Box(dot.width(8.dp).border(1.5.dp, colors.outline, CircleShape))
+                }
             }
-            Box(
-                modifier = Modifier.weight(
-                    1f
-                ).height(DodoSpacing.small).background(color, RoundedCornerShape(DodoRadius.bar))
-            )
         }
         IconButton(onClick = onClick) {
             Icon(painterResource(R.drawable.ic_list), stringResource(R.string.session_items_title))
