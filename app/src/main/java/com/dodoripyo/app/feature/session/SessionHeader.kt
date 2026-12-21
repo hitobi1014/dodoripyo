@@ -93,7 +93,7 @@ internal fun ProgressRow(session: ActiveSession, onClick: () -> Unit) {
     val label = stringResource(R.string.session_progress, position, total)
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(bottom = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {

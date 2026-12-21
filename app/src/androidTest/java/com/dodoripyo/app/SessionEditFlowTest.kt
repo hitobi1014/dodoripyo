@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -19,6 +20,7 @@ import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.feature.session.ITEM_CARD_TAG
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
@@ -183,10 +185,10 @@ class SessionEditFlowTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            val progress = text(string(R.string.session_progress, 1, 1)).fetchSemanticsNode().boundsInRoot
-            val card = text("롱톤").fetchSemanticsNode().boundsInRoot
+            val progress = described(string(R.string.session_items_title)).fetchSemanticsNode().boundsInRoot
+            val card = compose.onNodeWithTag(ITEM_CARD_TAG).fetchSemanticsNode().boundsInRoot
             val gapDp = (card.top - progress.bottom) / context.resources.displayMetrics.density
-            assertTrue("진행 표시와 카드 사이가 ${gapDp}dp", gapDp < 40)
+            assertTrue("진행 표시와 카드 사이가 ${gapDp}dp", gapDp in 8f..40f)
         }
     }
 
