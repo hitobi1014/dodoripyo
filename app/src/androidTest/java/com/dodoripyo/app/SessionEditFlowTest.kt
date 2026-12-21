@@ -172,6 +172,24 @@ class SessionEditFlowTest {
         }
     }
 
+    // 내용이 짧아도 항목 카드는 진행 표시 바로 아래에 붙는다. (페이지 내용이 가운데 정렬되면 크게 벌어진다.)
+    @Test
+    fun itemCardSitsRightBelowTheProgressRow() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val progress = text(string(R.string.session_progress, 1, 1)).fetchSemanticsNode().boundsInRoot
+            val card = text("롱톤").fetchSemanticsNode().boundsInRoot
+            val gapDp = (card.top - progress.bottom) / context.resources.displayMetrics.density
+            assertTrue("진행 표시와 카드 사이가 ${gapDp}dp", gapDp < 40)
+        }
+    }
+
     @Test
     fun progressFollowsSwipingInARoutineWithTheSameItemTwice() {
         hilt.inject()

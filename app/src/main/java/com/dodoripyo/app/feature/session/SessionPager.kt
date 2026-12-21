@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 
@@ -45,6 +46,8 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
         state = pagerState,
         modifier = modifier,
         pageSpacing = DodoSpacing.screen,
+        // 기본값은 가운데 정렬이라 내용이 짧으면 헤더와 카드 사이가 벌어진다.
+        verticalAlignment = Alignment.Top,
         key = { entries.getOrNull(it)?.id ?: it }
     ) { page ->
         val entry = entries.getOrNull(page) ?: return@HorizontalPager
