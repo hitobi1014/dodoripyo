@@ -378,4 +378,16 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(listOf(300_000L, 200_000L), records.map { it.startedAt })
         assertEquals(listOf(listOf(3), listOf(2)), records.map { it.values })
     }
+
+    @Test
+    fun movingBetweenTwoEntriesOfTheSameItemUpdatesTheCurrentIndex() = runTest {
+        repository.start("instrument", now = 0)
+        repository.addItem("item", now = 1)
+        repository.addItem("item", now = 2)
+
+        repository.moveTo(1, now = 3)
+        assertEquals(1, active().clock.currentIndex)
+        repository.moveTo(0, now = 4)
+        assertEquals(0, active().clock.currentIndex)
+    }
 }

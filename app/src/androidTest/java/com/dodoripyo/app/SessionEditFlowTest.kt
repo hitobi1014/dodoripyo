@@ -17,6 +17,7 @@ import com.dodoripyo.app.core.database.instrument
 import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
+import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -44,6 +45,12 @@ class SessionEditFlowTest {
 
     @Inject
     lateinit var settings: SettingsRepository
+
+    @Inject
+    lateinit var sessions: SessionRepository
+
+    @Inject
+    lateinit var clock: FakeClock
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -119,6 +126,67 @@ class SessionEditFlowTest {
             val y2 = compose.onNode(hasText("스케일")).fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.1f, y2), Offset(width * 0.9f, y2)) }
             compose.waitUntil(TIMEOUT_MS) { currentIndex() == 0 }
+        }
+    }
+
+    @Test
+    fun progressFollowsSwipingBetweenTwoEntriesOfTheSameItem() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_progress, 1, 2))
+
+            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
+            text(string(R.string.session_progress, 2, 2))
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.1f, y), Offset(width * 0.9f, y)) }
+            text(string(R.string.session_progress, 1, 2))
+        }
+    }
+
+    // 항목이 하나일 때 열린 화면에서 항목을 더한 뒤에도 밀어서 넘길 수 있어야 한다.
+    @Test
+    fun progressFollowsSwipingToAnItemAddedWhileTheScreenIsOpen() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_progress, 1, 1))
+            runBlocking { sessions.addItem("item") }
+            text(string(R.string.session_progress, 1, 2))
+
+            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
+            text(string(R.string.session_progress, 2, 2))
+        }
+    }
+
+    @Test
+    fun progressFollowsSwipingInARoutineWithTheSameItemTwice() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            database.routineItemDao().update(routineItem("r2").copy(itemId = "item", sortOrder = 1))
+            sessions.start("instrument", "routine")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_progress, 1, 2))
+            // 시간이 흐른 뒤에 넘긴다.
+            clock.advanceSeconds(75)
+            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
+            text(string(R.string.session_progress, 2, 2))
         }
     }
 

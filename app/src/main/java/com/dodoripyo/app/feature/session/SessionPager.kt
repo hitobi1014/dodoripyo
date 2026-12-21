@@ -27,6 +27,8 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
     val currentIndex = session.clock.currentIndex.coerceIn(0, entries.lastIndex)
     val pagerState = rememberPagerState(initialPage = currentIndex) { entries.size }
     val latestIndex by rememberUpdatedState(currentIndex)
+    // 효과 안에서 쓰는 값이라 처음 그린 때의 값에 묶이지 않게 한다. (연습 중에 항목을 더하면 개수가 바뀐다.)
+    val latestCount by rememberUpdatedState(entries.size)
 
     // 버튼이나 목록으로 바뀐 현재 항목을 따라간다.
     LaunchedEffect(currentIndex) {
@@ -35,7 +37,7 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
     // 밀어서 멈춘 쪽을 현재 항목으로 저장한다.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page != latestIndex && page in entries.indices) viewModel.onSelectEntry(page)
+            if (page != latestIndex && page in 0 until latestCount) viewModel.onSelectEntry(page)
         }
     }
 
