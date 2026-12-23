@@ -46,6 +46,17 @@ interface SessionItemDao {
     )
     suspend fun findLastPracticed(itemId: String): SessionItemEntity?
 
+    /** [itemId]를 끝난 세션에서 세트를 끝내고 지나간 칸. 최근 것부터 [limit]개. */
+    @Query(
+        "SELECT session_item.id AS session_item_id, practice_session.started_at AS started_at " +
+            "FROM session_item JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE session_item.item_id = :itemId AND practice_session.status = 'DONE' " +
+            "AND EXISTS (SELECT 1 FROM set_log WHERE set_log.session_item_id = session_item.id " +
+            "AND set_log.done_at IS NOT NULL) " +
+            "ORDER BY practice_session.started_at DESC, session_item.sort_order DESC LIMIT :limit"
+    )
+    suspend fun findRecentPracticed(itemId: String, limit: Int): List<PracticedRow>
+
     /** [instrumentId] 악기의 세션에서 항목을 마지막으로 쓴 시각. */
     @Query(
         "SELECT session_item.item_id AS item_id, MAX(practice_session.started_at) AS last_used_at " +
@@ -67,6 +78,11 @@ interface SessionItemDao {
 data class ItemLastUsed(
     @ColumnInfo(name = "item_id") val itemId: String,
     @ColumnInfo(name = "last_used_at") val lastUsedAt: Long
+)
+
+data class PracticedRow(
+    @ColumnInfo(name = "session_item_id") val sessionItemId: String,
+    @ColumnInfo(name = "started_at") val startedAt: Long
 )
 
 data class ItemDuration(@ColumnInfo(name = "item_id") val itemId: String, val seconds: Int)

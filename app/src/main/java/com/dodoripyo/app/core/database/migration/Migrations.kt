@@ -26,3 +26,17 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE active_session_state ADD COLUMN set_timer_ends_at INTEGER")
     }
 }
+
+/** 리듬 패턴과 박별 강세, 항목의 박 단위를 더한다. 비어 있는 값은 예전 열로 해석한다. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE song ADD COLUMN rhythm TEXT")
+        db.execSQL("ALTER TABLE song ADD COLUMN accents TEXT")
+        db.execSQL("ALTER TABLE practice_item ADD COLUMN last_beat_unit INTEGER")
+        db.execSQL("ALTER TABLE practice_item ADD COLUMN last_rhythm TEXT")
+        db.execSQL("ALTER TABLE practice_item ADD COLUMN last_accents TEXT")
+        db.execSQL("ALTER TABLE session_item ADD COLUMN metro_beat_unit INTEGER")
+        db.execSQL("ALTER TABLE session_item ADD COLUMN metro_rhythm TEXT")
+        db.execSQL("ALTER TABLE session_item ADD COLUMN metro_accents TEXT")
+    }
+}

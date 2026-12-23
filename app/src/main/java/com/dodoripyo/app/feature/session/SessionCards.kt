@@ -2,20 +2,32 @@ package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
@@ -31,33 +43,94 @@ import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
 
+/** 글자가 줄 높이의 한가운데 오게 한다. 글꼴마다 위아래 여백이 달라 같은 줄의 글자가 어긋나 보이는 것을 막는다. */
+private fun TextStyle.centered() = copy(
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+)
+
+/** UI 테스트가 항목 카드를 찾는 표시. */
+const val ITEM_CARD_TAG = "session_item_card"
+
+/** 지금 항목. 한 줄 제목과 한 줄 요약으로 줄이고, 대체·삭제는 더보기 메뉴에 둔다. */
 @Composable
-internal fun CurrentItemCard(entry: SessionEntry, seconds: Int, previous: PreviousRecord?) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+internal fun CurrentItemCard(
+    entry: SessionEntry,
+    seconds: Int,
+    previous: PreviousRecord?,
+    onReplace: () -> Unit,
+    onRemove: () -> Unit
+) {
+    DodoCard(modifier = Modifier.fillMaxWidth().testTag(ITEM_CARD_TAG)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+            modifier = Modifier.fillMaxWidth().padding(
+                start = DodoSpacing.card,
+                top = DodoSpacing.small,
+                bottom = DodoSpacing.small
+            ),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CategoryChip(entry.categoryName, entry.isSongCategory)
                 Text(
-                    text = stringResource(R.string.session_item_time, formatTime(seconds)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = entry.name,
+                    style = MaterialTheme.typography.titleLarge.centered(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-            Text(text = entry.name, style = MaterialTheme.typography.headlineSmall)
-            listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo).forEach {
                 Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = formatTime(seconds),
+                    style = MaterialTheme.typography.bodySmall.centered(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                ItemMenu(onReplace, onRemove)
             }
+            val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo)
+                .joinToString(" · ")
+            if (summary.isNotEmpty()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = DodoSpacing.card)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemMenu(onReplace: () -> Unit, onRemove: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.session_item_menu))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.session_replace_item)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) },
+                onClick = {
+                    expanded = false
+                    onReplace()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.session_remove_item), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
+                },
+                onClick = {
+                    expanded = false
+                    onRemove()
+                }
+            )
         }
     }
 }
@@ -80,7 +153,7 @@ internal fun CategoryChip(name: String, isSong: Boolean) {
     val colors = MaterialTheme.colorScheme
     Text(
         text = name,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.centered(),
         color = if (isSong) colors.onPrimaryContainer else Sand,
         modifier = Modifier
             .background(

@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.readBackupTables
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.encodeAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.OutputStream
@@ -54,6 +55,7 @@ class BackupExporter @Inject constructor(
         if (tables.activeSessionStates.isNotEmpty()) return null
         val app = settingsRepository.settings.first()
         val metronome = settingsRepository.metronome.first()
+        val aids = settingsRepository.practiceAids.first()
         return BackupData(
             formatVersion = BackupData.FORMAT_VERSION,
             appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
@@ -75,7 +77,15 @@ class BackupExporter @Inject constructor(
                 metronomeAccentFirst = metronome.accentFirst,
                 metronomeBeatUnit = metronome.beatUnit,
                 metronomeBpmBasis = metronome.bpmBasis.name,
-                metronomeSongId = settingsRepository.metronomeSongId.first()
+                metronomeSongId = settingsRepository.metronomeSongId.first(),
+                metronomeRhythm = metronome.rhythm.name,
+                metronomeAccents = encodeAccents(metronome.resolvedAccents()),
+                countInBars = aids.countInBars,
+                tempoTrainerOn = aids.trainer.isOn,
+                tempoTrainerStartBpm = aids.trainer.startBpm,
+                tempoTrainerTargetBpm = aids.trainer.targetBpm,
+                tempoTrainerStep = aids.trainer.step,
+                tempoTrainerEveryBars = aids.trainer.everyBars
             )
         )
     }

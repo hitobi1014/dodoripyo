@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,46 +65,6 @@ internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(DodoSpacing.small))
             Text(stringResource(R.string.metronome_load_song))
-        }
-    }
-}
-
-@Composable
-internal fun BeatIndicator(uiState: MetronomeUiState) {
-    // 박이 많으면 칸이 좁아지므로 두 줄로 나눈다.
-    val beats = (0 until uiState.settings.beatsPerBar).toList()
-    val perRow = if (beats.size > 6) (beats.size + 1) / 2 else beats.size
-    Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-        beats.chunked(perRow).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
-            ) {
-                row.forEach { beat -> BeatCell(uiState, beat, Modifier.weight(1f)) }
-                // 둘째 줄의 빈 자리를 채워 칸 너비를 맞춘다.
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BeatCell(uiState: MetronomeUiState, beat: Int, modifier: Modifier) {
-    val active = uiState.currentBeat == beat
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.height(64.dp).then(if (active) Modifier.neonGlow(colors.primary) else Modifier),
-        shape = RoundedCornerShape(DodoRadius.button),
-        color = if (active) colors.primaryContainer else colors.surface,
-        border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outline)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            val label = if (beat == 0 && uiState.settings.accentFirst) {
-                stringResource(R.string.metronome_accent_beat)
-            } else {
-                (beat + 1).toString()
-            }
-            Text(text = label, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -176,7 +135,7 @@ internal fun TransportControls(
     ) {
         CircleButton(size = 72.dp, onClick = onTapTempo) { Text(stringResource(R.string.metronome_tap)) }
         PlayButton(
-            iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_tab_metronome,
+            iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play,
             description = stringResource(if (isPlaying) R.string.metronome_stop else R.string.metronome_play),
             onClick = onTogglePlay
         )

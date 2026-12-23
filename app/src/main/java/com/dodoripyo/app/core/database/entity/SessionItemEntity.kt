@@ -38,5 +38,8 @@ data class SessionItemEntity(
     val memo: String?,
     /** 시작할 때 루틴이나 항목에서 복사한 휴식 시간. */
     @ColumnInfo(name = "rest_seconds", defaultValue = "60") val restSeconds: Int = 60,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "metro_beat_unit") val metroBeatUnit: Int? = null,
+    @ColumnInfo(name = "metro_rhythm") val metroRhythm: String? = null,
+    @ColumnInfo(name = "metro_accents") val metroAccents: String? = null
 )

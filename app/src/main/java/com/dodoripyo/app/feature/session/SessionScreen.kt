@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -29,6 +28,7 @@ fun SessionScreen(
     onCollapse: () -> Unit,
     onClose: () -> Unit,
     onOpenSummary: (resumeOnContinue: Boolean) -> Unit,
+    onLoaded: () -> Unit,
     viewModel: SessionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,6 +42,7 @@ fun SessionScreen(
     }
     BackHandler(onBack = onCollapse)
     val session = uiState.session ?: return
+    LaunchedEffect(Unit) { onLoaded() }
     SessionDialogs(uiState, viewModel)
     NotificationPermissionRequest(
         shouldAsk = uiState.shouldAskNotification,
@@ -61,42 +62,21 @@ fun SessionScreen(
         ProgressRow(session) { viewModel.onOpen(SessionDialog.Items) }
 
         val entry = uiState.currentEntry
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
-        ) {
-            if (entry == null) {
+        if (entry == null) {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+            ) {
                 Text(text = stringResource(R.string.session_empty), style = MaterialTheme.typography.bodyMedium)
                 DodoButton(
-                    onClick = { viewModel.onOpen(SessionDialog.Picker) },
+                    onClick = { viewModel.onOpen(SessionDialog.Picker()) },
                     modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
                 ) {
                     Text(stringResource(R.string.items_add))
                 }
-            } else {
-                val running = (session.clock.itemElapsedMs(uiState.now) / 1000).toInt()
-                CurrentItemCard(entry, entry.activeSeconds + running, uiState.previous)
-                // 항목을 바꾸면 세트 목록의 상태를 새로 만든다.
-                key(entry.id) {
-                    SetList(
-                        entry = entry,
-                        clock = session.clock,
-                        now = uiState.now,
-                        onSetDone = viewModel::onSetDone,
-                        onStartTimer = viewModel::onStartSetTimer,
-                        onCancelTimer = viewModel::onCancelSetTimer,
-                        onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
-                        onAddSet = { viewModel.onAddSet(entry.id) }
-                    )
-                }
-                RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)
-                MiniMetronome(
-                    uiState.metronome,
-                    entry.isSongCategory,
-                    viewModel::onBpmStep,
-                    viewModel::onMetronomeToggle
-                )
             }
+        } else {
+            ItemPager(uiState, viewModel, Modifier.weight(1f))
         }
         if (entry != null) {
             SessionBottomBar(

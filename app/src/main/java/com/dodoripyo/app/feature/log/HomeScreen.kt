@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -36,7 +35,6 @@ import java.time.LocalDate
 
 /** 홈에서 할 수 있는 일. 미리보기는 빈 값을 쓴다. */
 data class HomeActions(
-    val onOpenSettings: () -> Unit = {},
     val onOpenInstruments: () -> Unit = {},
     val onOpenSession: () -> Unit = {},
     val onAddPast: () -> Unit = {},
@@ -51,15 +49,18 @@ data class HomeActions(
 
 @Composable
 fun HomeScreen(
-    onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
     onOpenSession: () -> Unit,
     onAddPast: () -> Unit,
     onOpenList: (String?, LocalDate?) -> Unit,
     onOpenRecord: (String) -> Unit,
+    onLoaded: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.isLoading) {
+        if (!uiState.isLoading) onLoaded()
+    }
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -70,7 +71,6 @@ fun HomeScreen(
     HomeContent(
         uiState,
         HomeActions(
-            onOpenSettings = onOpenSettings,
             onOpenInstruments = onOpenInstruments,
             onOpenSession = onOpenSession,
             onAddPast = onAddPast,
@@ -104,19 +104,10 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DodoSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-            IconButton(onClick = actions.onOpenSettings) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
-            }
-        }
+        Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         if (uiState.isLoading) return@Column
         if (uiState.hasRecords) {
-            LevelCard(uiState)
+            StreakCard(uiState.streak)
             GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
         } else {
             EmptyCard()
@@ -127,16 +118,8 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
                 Text(stringResource(R.string.manual_entry))
             }
         }
-        if (!uiState.hasRecords) {
-            // 기록이 없어도 받은 업적은 남는다.
-            if (uiState.badges.any { it.count > 0 }) BadgeSection(uiState.badges)
-            return@Column
-        }
+        if (!uiState.hasRecords) return@Column
 
-        if (uiState.growth.isNotEmpty()) {
-            Text(text = stringResource(R.string.home_growth), style = MaterialTheme.typography.titleSmall)
-            uiState.growth.forEach { GrowthCard(it) }
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -148,7 +131,6 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         uiState.recent.forEach { record ->
             RecentRecordCard(record, uiState.today) { actions.onOpenRecord(record.id) }
         }
-        BadgeSection(uiState.badges)
     }
 }
 

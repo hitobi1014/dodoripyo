@@ -65,13 +65,14 @@ com.dodoripyo.app
 ├─ MainActivity.kt, PracticeApp.kt      앱 시작점, Application
 ├─ navigation/                          하단 탭, 라우트 정의
 ├─ feature/
-│  ├─ log/          기록 탭 홈 (레벨·잔디·시작 버튼·최근 세션)
+│  ├─ log/          기록 탭 홈 (연속일·잔디·시작 버튼·최근 세션)
 │  ├─ session/      연습 진행, 세션 요약, 사후 입력
 │  ├─ library/      연습 항목·카테고리·루틴 관리, 항목별 이전 기록
 │  ├─ metronome/    메트로놈 탭
 │  ├─ songs/        곡 목록, 곡 편집
 │  ├─ tuner/        튜너 탭
 │  ├─ instruments/  악기 관리
+│  ├─ profile/      프로필 탭 (레벨·악기별 레벨·업적·설정 진입)
 │  └─ settings/     설정, 백업·복원
 ├─ data/
 │  └─ repository/   Song, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
@@ -102,18 +103,20 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | 테이블 | 주요 컬럼 | 관계·비고 |
 | --- | --- | --- |
 | instrument | name, color, archived\_at | 삭제 대신 보관 (Q11) |
-| song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, sound, instrument\_id, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4) |
+| song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, rhythm, accents, sound, instrument\_id, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4) |
 | item\_category | name, sort\_order, kind, archived\_at | kind = SONG 또는 CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. SONG은 보관·이름 변경 불가 |
-| practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
+| practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, last\_beat\_unit, last\_rhythm, last\_accents, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
 | routine | name, folder, favorite, instrument\_id, sort\_order, archived\_at |  |
 | routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제. 타입은 항목에서 읽으므로 루틴에 담겼거나 연습 기록이 있는 항목은 타입을 바꾸지 못함 |
 | practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
-| session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, memo, rest\_seconds | session 삭제 시 함께 삭제 |
+| session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, metro\_beat\_unit, metro\_rhythm, metro\_accents, memo, rest\_seconds | session 삭제 시 함께 삭제 |
 | set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
-**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다.
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에 남긴다.
+
+**리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. 백업 파일 형식은 2이고 1 형식도 가져온다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
@@ -143,14 +146,15 @@ class SessionViewModel(...) : ViewModel() {
 
 | 화면 | 상태의 주요 필드 | 이벤트 |
 | --- | --- | --- |
-| 기록 홈 | 전체 레벨·칭호·다음 레벨까지 XP, 잔디(날짜별 분), 연속 연습일, 악기별 레벨, 진행 중 세션 여부, 최근 세션 | 루틴으로 시작, 자유 기록 시작, 진행 중 세션 이어하기, 사후 입력, 악기 필터 |
+| 기록 홈 | 잔디(날짜별 분), 연속 연습일, 진행 중 세션 여부, 최근 세션 | 루틴으로 시작, 자유 기록 시작, 진행 중 세션 이어하기, 사후 입력, 악기 필터 |
 | 연습 진행 | 경과 시간, 항목 목록(세트별 목표·실제·완료), 현재 항목, 지난번 기록, 휴식 남은 시간, 미니 메트로놈, 일시정지 | 세트 체크·취소, 실제 회수 수정, 세트 추가·삭제, 다음 항목, 항목 추가·순서 변경, 메트로놈 조작, 일시정지, 종료 |
 | 세션 요약 | 총 시간, 항목별 완료 세트·BPM, 미완료 세트 수, 얻을 XP, 레벨 업 여부, 루틴 변경 여부 | 메모 입력, 저장, 루틴에 반영, 돌아가기 |
 | 항목·루틴 관리 | 카테고리별 항목, 루틴 폴더·즐겨찾기, 검색어 | 항목·카테고리·루틴 추가·수정·보관, 항목 이전 기록 보기 |
-| 메트로놈 | BPM, 박자, 세분박, 악센트, 소리, 음량, 재생 중, 현재 박, 선택된 곡 | 재생·정지, 값 변경, 탭 템포, 곡에 저장 |
+| 메트로놈 | BPM, 박자, 리듬 패턴, 박별 강세, 소리, 음량, 예비 박, 템포 올리기, 재생 중, 예비 박 중, 현재 박, 선택된 곡 | 재생·정지, 값 변경, 박 누르기, 탭 템포, 곡에 저장 |
 | 곡 | 곡 목록(목표 진행률), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 추가·수정·보관 |
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
-| 설정 | 기본 악기, 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준 | 값 변경, 백업 내보내기·가져오기, 악기 관리로 이동 |
+| 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 레벨, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
+| 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준 | 값 변경, 백업 내보내기·가져오기 |
 
 ## 핵심 엔진
 
@@ -159,10 +163,11 @@ class SessionViewModel(...) : ViewModel() {
 ### 메트로놈 엔진 (MetronomeEngine)
 
 - **방식(D2 추천안)**: AudioTrack을 스트리밍 모드로 열고, 전용 오디오 스레드가 PCM 버퍼를 계속 채운다. 클릭 소리(악센트, 일반 박, 세분박)는 미리 만들어 두고 정해진 샘플 위치에 섬는다.
-- **정확도의 근거**: 박 간격을 타이머가 아니라 샘플 수로 센다. 샘플 간격 = 샘플레이트 × 60 ÷ BPM ÷ 세분박. 소수점 이하는 누적해 다음 박에 반영하므로 오래 틀어도 밀리지 않는다.
+- **정확도의 근거**: 박 간격을 타이머가 아니라 샘플 수로 센다. 샘플 간격 = 샘플레이트 × 60 ÷ BPM ÷ 한 박의 칸 수. 리듬 패턴은 칸 수와 울리는 칸으로 나타내고, 울리지 않는 칸도 간격은 같다. 소수점 이하는 누적해 다음 박에 반영하므로 오래 틀어도 밀리지 않는다.
 - **BPM·박자 변경**: 재생 중에 바꾸면 다음 박부터 적용한다.
 - **화면 표시 동기화**: 현재 박은 AudioTrack의 재생 위치(timestamp)로 계산해 StateFlow로 내보낸다. 버퍼에 쓴 시점이 아니라 실제로 소리가 나는 시점에 점이 깜빡인다.
 - **인스턴스는 하나**: 메트로놈 탭과 연습 진행 화면의 미니 메트로놈은 같은 엔진을 쓴다. 두 곳에서 동시에 울리는 일은 없다.
+- **예비 박과 템포 올리기**: 메트로놈 탭이 재생 직전에 엔진에 넘기고 그 재생 한 번에만 쓴다. BPM은 오디오 스레드가 마디 첫 박에서 바꾸며, 화면 값은 그 박이 들릴 때 맞춘다.
 - **백그라운드**: 재생 중에만 PracticeService를 Foreground Service(mediaPlayback)로 올리고 알림에 재생·정지 버튼을 둔다.
 - **다른 앱 소리와의 관계**: 음원을 틀어 놓고 같이 치는 연습이 많아서, 다른 앱 음악을 멈추게 할지는 D7.
 

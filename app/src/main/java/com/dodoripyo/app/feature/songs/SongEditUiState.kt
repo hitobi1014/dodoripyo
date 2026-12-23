@@ -1,10 +1,14 @@
 package com.dodoripyo.app.feature.songs
 
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.canonicalAccents
+import com.dodoripyo.app.domain.model.resolveAccents
 
 /** 편집 중인 입력값. BPM은 지우고 다시 쓸 수 있게 문자열로 둔다. */
 data class SongForm(
@@ -16,11 +20,23 @@ data class SongForm(
     val beatsPerBar: Int = 4,
     val beatUnit: Int = 4,
     val bpmBasis: BpmBasis = BpmBasis.BEAT,
-    val subdivision: Int = 1,
-    val accentFirst: Boolean = true,
+    val rhythm: Rhythm = Rhythm.QUARTER,
+    val accents: List<BeatAccent> = emptyList(),
     val sound: ClickSound = ClickSound.CLICK,
     val instrumentId: String? = null
 ) {
+    val resolvedAccents: List<BeatAccent> get() = resolveAccents(accents, beatsPerBar, beatUnit)
+
+    /** 박자를 바꾸면 강세는 그 박자의 기본으로 돌아간다. */
+    fun withTimeSignature(beats: Int, unit: Int): SongForm = if (beats == beatsPerBar && unit == beatUnit) {
+        this
+    } else {
+        copy(beatsPerBar = beats, beatUnit = unit, accents = emptyList())
+    }
+
+    fun withAccentTapped(beat: Int): SongForm =
+        copy(accents = resolvedAccents.mapIndexed { i, accent -> if (i == beat) accent.next() else accent })
+
     private val bpmRange = MetronomeSettings.MIN_BPM..MetronomeSettings.MAX_BPM
 
     val isTitleValid: Boolean get() = title.isNotBlank()
@@ -39,8 +55,8 @@ data class SongForm(
         beatUnit = beatUnit,
         // 점음표 기준은 8분음표 박자에서만 쓴다(Q2).
         bpmBasis = if (beatUnit == 8) bpmBasis else BpmBasis.BEAT,
-        subdivision = subdivision,
-        accentFirst = accentFirst,
+        rhythm = rhythm,
+        accents = canonicalAccents(accents, beatsPerBar, beatUnit),
         sound = sound,
         instrumentId = instrumentId
     )
@@ -55,8 +71,8 @@ data class SongForm(
             beatsPerBar = song.beatsPerBar,
             beatUnit = song.beatUnit,
             bpmBasis = song.bpmBasis,
-            subdivision = song.subdivision,
-            accentFirst = song.accentFirst,
+            rhythm = song.rhythm,
+            accents = song.accents,
             sound = song.sound,
             instrumentId = song.instrumentId
         )

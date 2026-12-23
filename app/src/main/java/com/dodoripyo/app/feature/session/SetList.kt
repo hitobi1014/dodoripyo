@@ -1,34 +1,52 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoRadius
@@ -38,19 +56,27 @@ import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionSet
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
-/** 현재 항목의 세트. 줄을 길게 누르면 고치거나 지운다. */
+private val DeleteRevealWidth = 80.dp
+private const val FLING_OPEN_SPEED = -800f
+
+/** 사용자가 고르는 세트 행 하나에 붙는 동작 모음. */
+internal class SetActions(
+    val onSetDone: (String, Boolean) -> Unit,
+    val onStartTimer: (String) -> Unit,
+    val onCancelTimer: () -> Unit,
+    val onEdit: (String) -> Unit,
+    val onRemoveSet: (String) -> Unit,
+    val onAddSet: () -> Unit,
+    val onRemoveLastSet: () -> Unit,
+    val onCompleteAll: () -> Unit
+)
+
+/** 현재 항목의 세트. 행을 누르면 값을 고치는 시트가 열리고, 왼쪽으로 밀면 삭제 버튼이 나온다. */
 @Composable
-internal fun SetList(
-    entry: SessionEntry,
-    clock: SessionClock,
-    now: Long,
-    onSetDone: (String, Boolean) -> Unit,
-    onStartTimer: (String) -> Unit,
-    onCancelTimer: () -> Unit,
-    onEdit: (String) -> Unit,
-    onAddSet: () -> Unit
-) {
+internal fun SetList(entry: SessionEntry, clock: SessionClock, now: Long, actions: SetActions) {
     Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = stringResource(R.string.session_sets), style = MaterialTheme.typography.titleSmall)
@@ -63,28 +89,96 @@ internal fun SetList(
         val currentId = entry.sets.firstOrNull { !it.isDone }?.id
         entry.sets.forEachIndexed { index, set ->
             val isRunning = clock.setTimerSetId == set.id
-            SetRow(
-                number = index + 1,
-                set = set,
-                type = entry.type,
-                isCurrent = set.id == currentId,
-                remaining = if (isRunning) remainingSeconds(clock.setTimerRemainingMs(now)) else null,
-                onButton = {
-                    when {
-                        set.isDone -> onSetDone(set.id, false)
-                        entry.type == ItemType.REPS -> onSetDone(set.id, true)
-                        isRunning -> onCancelTimer()
-                        else -> onStartTimer(set.id)
-                    }
-                },
-                onEdit = { onEdit(set.id) }
-            )
+            SwipeRevealRow(
+                deleteLabel = stringResource(R.string.session_delete_set),
+                onDelete = { actions.onRemoveSet(set.id) },
+                onClick = { actions.onEdit(set.id) }
+            ) {
+                SetRow(
+                    number = index + 1,
+                    set = set,
+                    type = entry.type,
+                    isCurrent = set.id == currentId,
+                    remaining = if (isRunning) remainingSeconds(clock.setTimerRemainingMs(now)) else null,
+                    onCheck = { actions.onSetDone(set.id, !set.isDone) },
+                    onTimer = { if (isRunning) actions.onCancelTimer() else actions.onStartTimer(set.id) }
+                )
+            }
         }
-        AddSetButton(onAddSet)
+        SetEditBar(entry.sets.size, entry.sets.any { !it.isDone }, actions)
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** 행을 왼쪽으로 밀면 같은 높이 그대로 삭제 버튼만 드러난다. 열린 행을 누르면 닫는다. */
+@Composable
+private fun SwipeRevealRow(
+    deleteLabel: String,
+    onDelete: () -> Unit,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val revealPx = with(LocalDensity.current) { DeleteRevealWidth.toPx() }
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(DodoRadius.card))
+    ) {
+        if (offset.value < 0f) {
+            Box(
+                modifier = Modifier.matchParentSize().background(colors.error),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(DeleteRevealWidth)
+                        .fillMaxHeight()
+                        .clickable(onClickLabel = deleteLabel, onClick = onDelete),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = deleteLabel, tint = colors.onError)
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .background(colors.background)
+                .pointerInput(revealPx) {
+                    // 닫힌 행을 왼쪽으로, 열린 행을 오른쪽으로 밀 때만 가져간다. 나머지 좌우 드래그는 항목 넘기기에 맡긴다.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val tracker = VelocityTracker()
+                        val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                            val opens = over < 0 && offset.value == 0f
+                            val closes = over > 0 && offset.value < 0f
+                            if (opens || closes) change.consume()
+                        } ?: return@awaitEachGesture
+                        tracker.addPosition(slop.uptimeMillis, slop.position)
+                        val finished = horizontalDrag(slop.id) { change ->
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            val target = (offset.value + change.positionChange().x).coerceIn(-revealPx, 0f)
+                            scope.launch { offset.snapTo(target) }
+                            change.consume()
+                        }
+                        if (finished) {
+                            val velocity = tracker.calculateVelocity().x
+                            val open = offset.value < -revealPx / 2 || velocity < FLING_OPEN_SPEED
+                            scope.launch { offset.animateTo(if (open) -revealPx else 0f) }
+                        }
+                    }
+                }
+                .clickable {
+                    if (offset.value < 0f) scope.launch { offset.animateTo(0f) } else onClick()
+                }
+        ) {
+            content()
+        }
+    }
+}
+
 @Composable
 private fun SetRow(
     number: Int,
@@ -92,8 +186,8 @@ private fun SetRow(
     type: ItemType,
     isCurrent: Boolean,
     remaining: Int?,
-    onButton: () -> Unit,
-    onEdit: () -> Unit
+    onCheck: () -> Unit,
+    onTimer: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -107,11 +201,6 @@ private fun SetRow(
     ) {
         Row(
             modifier = Modifier
-                .combinedClickable(
-                    onClick = {},
-                    onLongClickLabel = stringResource(R.string.session_edit_set),
-                    onLongClick = onEdit
-                )
                 .heightIn(min = 64.dp)
                 .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.small),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
@@ -143,72 +232,107 @@ private fun SetRow(
                     Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.primary)
                 }
             }
-            SetButton(number, set.isDone, type, remaining != null, onButton)
+            // 시간형은 타이머 버튼 옆에 완료 체크도 둔다. 타이머를 잘못 멈춰도 체크로 끝낼 수 있다.
+            if (type == ItemType.TIME && !set.isDone) {
+                RoundButton(number, RoundKind.Timer(remaining != null), onTimer)
+            }
+            RoundButton(number, RoundKind.Check(set.isDone), onCheck)
         }
     }
 }
 
+private sealed interface RoundKind {
+    data class Check(val isDone: Boolean) : RoundKind
+    data class Timer(val isRunning: Boolean) : RoundKind
+}
+
 @Composable
-private fun SetButton(number: Int, isDone: Boolean, type: ItemType, isRunning: Boolean, onClick: () -> Unit) {
+private fun RoundButton(number: Int, kind: RoundKind, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val description = stringResource(
-        when {
-            isDone -> R.string.session_uncheck
-            type == ItemType.REPS -> R.string.session_check
-            isRunning -> R.string.session_timer_stop
-            else -> R.string.session_timer_start
+        when (kind) {
+            is RoundKind.Check -> if (kind.isDone) R.string.session_uncheck else R.string.session_check
+            is RoundKind.Timer -> if (kind.isRunning) R.string.session_timer_stop else R.string.session_timer_start
         },
         number
     )
+    val isFilled = kind is RoundKind.Check && kind.isDone
+    val isTimer = kind is RoundKind.Timer
     Surface(
         modifier = Modifier.size(48.dp),
         shape = CircleShape,
-        color = if (isDone) colors.primary else colors.surface,
-        border = if (isDone) null else BorderStroke(2.dp, colors.outline)
+        color = if (isFilled) colors.primary else colors.surface,
+        border = if (isFilled) null else BorderStroke(2.dp, if (isTimer) colors.primary else colors.outline)
     ) {
         Box(
             // 이름을 누르는 곳에 붙여야 행에 합쳐지지 않는다.
             modifier = Modifier.clickable(onClick = onClick).semantics { contentDescription = description },
             contentAlignment = Alignment.Center
         ) {
-            val icon = when {
-                isDone -> R.drawable.ic_check
-                type == ItemType.REPS -> null
-                isRunning -> R.drawable.ic_stop
-                else -> R.drawable.ic_play
+            val icon = when (kind) {
+                is RoundKind.Check -> R.drawable.ic_check.takeIf { kind.isDone }
+                is RoundKind.Timer -> if (kind.isRunning) R.drawable.ic_stop else R.drawable.ic_play
             }
             if (icon != null) {
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
-                    tint = if (isDone) colors.onPrimary else colors.primary
+                    tint = if (isFilled) colors.onPrimary else colors.primary
                 )
             }
         }
     }
 }
 
+/** 왼쪽은 세트 늘리기·줄이기, 오른쪽은 전체 완료. */
 @Composable
-private fun AddSetButton(onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.outline
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .drawBehind {
-                drawRoundRect(
-                    color = color,
-                    cornerRadius = CornerRadius(DodoRadius.card.toPx()),
-                    style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f)))
+private fun SetEditBar(count: Int, hasPending: Boolean, actions: SetActions) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        val dash = colors.outline
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(DodoSpacing.xLarge)
+                .drawBehind {
+                    drawRoundRect(
+                        color = dash,
+                        cornerRadius = CornerRadius(DodoRadius.card.toPx()),
+                        style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f)))
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = actions.onRemoveLastSet, enabled = count > 0) {
+                Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.session_set_remove_last_cd))
+            }
+            Text(
+                text = stringResource(R.string.session_set_count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center
+            )
+            IconButton(onClick = actions.onAddSet) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.session_set_add_cd))
+            }
+        }
+        Surface(
+            modifier = Modifier.size(width = 52.dp, height = DodoSpacing.xLarge),
+            shape = RoundedCornerShape(DodoRadius.card),
+            color = colors.primaryContainer.copy(alpha = 0.4f),
+            border = BorderStroke(1.dp, if (hasPending) colors.primary else colors.outlineVariant)
+        ) {
+            Box(
+                modifier = Modifier.clickable(enabled = hasPending, onClick = actions.onCompleteAll),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_done_all),
+                    contentDescription = stringResource(R.string.session_complete_all),
+                    tint = if (hasPending) colors.primary else colors.outline
                 )
             }
-            .heightIn(min = 48.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = stringResource(R.string.session_add_set),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        }
     }
 }

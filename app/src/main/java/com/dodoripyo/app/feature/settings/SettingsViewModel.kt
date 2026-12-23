@@ -12,7 +12,6 @@ import com.dodoripyo.app.core.backup.BackupImporter
 import com.dodoripyo.app.core.backup.ExportResult
 import com.dodoripyo.app.core.backup.ImportResult
 import com.dodoripyo.app.core.backup.ParseResult
-import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.ClickSound
@@ -32,7 +31,6 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
     private val metronome: MetronomeEngine,
     private val exporter: BackupExporter,
@@ -44,14 +42,10 @@ class SettingsViewModel @Inject constructor(
     val effects = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        instrumentRepository.observeInstruments(),
-        instrumentRepository.observeDefaultInstrumentId(),
         settingsRepository.settings,
         backup,
         ::SettingsUiState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SettingsUiState())
-
-    fun onDefaultInstrumentChange(id: String) = save { instrumentRepository.setDefault(id) }
 
     fun onAccentChange(accent: AccentColor) = save { settingsRepository.setAccent(accent) }
 

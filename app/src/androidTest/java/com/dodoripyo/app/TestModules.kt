@@ -1,10 +1,14 @@
 package com.dodoripyo.app
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import com.dodoripyo.app.core.common.ClockModule
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.DatabaseModule
+import com.dodoripyo.app.core.datastore.DataStoreModule
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,6 +18,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.UUID
 import javax.inject.Singleton
 
 /** 직접 넘기기 전에는 멈춰 있는 시계. */
@@ -47,4 +52,16 @@ object InMemoryDatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+}
+
+/** 테스트마다 따로 쓰는 설정 파일. 같은 프로세스에서 테스트를 여러 개 돌려도 DataStore가 겹치지 않는다. */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [DataStoreModule::class])
+object TestDataStoreModule {
+    @Provides
+    @Singleton
+    fun providePreferencesDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create {
+            context.cacheDir.resolve("test-settings-${UUID.randomUUID()}.preferences_pb")
+        }
 }

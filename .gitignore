@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 서명 키와 비밀번호는 커밋하지 않는다.
+*.jks
+*.keystore
+*.p12
+keystore.properties

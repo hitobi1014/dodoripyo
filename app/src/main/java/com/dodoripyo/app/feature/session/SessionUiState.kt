@@ -4,13 +4,18 @@ import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.RecentRecord
 import com.dodoripyo.app.domain.model.SessionEntry
 
 sealed interface SessionDialog {
-    data object Picker : SessionDialog
+    /** [replaceEntryId]가 있으면 그 항목을 고른 항목으로 바꾸고, 없으면 여러 항목을 뒤에 더한다. */
+    data class Picker(val replaceEntryId: String? = null) : SessionDialog
     data object Items : SessionDialog
-    data class EditSet(val setId: String) : SessionDialog
+
+    /** [recentOf]가 있으면 시트가 그 항목의 최근 기록을 보여 준다. */
+    data class EditSet(val setId: String, val recentOf: String? = null) : SessionDialog
     data class Memo(val entryId: String) : SessionDialog
+    data class RemoveItem(val entryId: String) : SessionDialog
 }
 
 data class SessionUiState(
@@ -23,7 +28,9 @@ data class SessionUiState(
     val shouldAskNotification: Boolean = false,
     val metronome: MiniMetronomeState = MiniMetronomeState(),
     /** 현재 항목의 지난번 기록. */
-    val previous: PreviousRecord? = null
+    val previous: PreviousRecord? = null,
+    /** 세트 시트에서 최근 기록을 펼쳤을 때 보여 줄 기록. */
+    val recentRecords: List<RecentRecord> = emptyList()
 ) {
     val currentEntry: SessionEntry? get() = session?.let { it.entries.getOrNull(it.clock.currentIndex) }
 }

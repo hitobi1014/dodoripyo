@@ -8,9 +8,11 @@ import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionPhase
 import java.time.Clock
@@ -208,8 +210,10 @@ class SessionRepositoryTest : DaoTest() {
         repository.saveMetronome(entry.id, MetronomeSettings(bpm = 96, beatsPerBar = 3, sound = ClickSound.WOOD))
 
         val source = requireNotNull(repository.metronomeSource(entry.id))
-        assertEquals(SavedMetronome(96, 3, 1), source.inSession)
-        assertEquals(SavedMetronome(96, 3, 1, ClickSound.WOOD), source.last)
+        val accents = listOf(BeatAccent.ACCENT, BeatAccent.NORMAL, BeatAccent.NORMAL)
+        val saved = SavedMetronome(96, 3, 1, beatUnit = 4, rhythm = Rhythm.QUARTER, accents = accents)
+        assertEquals(saved, source.inSession)
+        assertEquals(saved.copy(sound = ClickSound.WOOD), source.last)
     }
 
     @Test
@@ -246,5 +250,148 @@ class SessionRepositoryTest : DaoTest() {
         repository.finish(now = 13, applyToRoutine = true)
 
         assertEquals(listOf(original[1], original[0] + original[0].last()), routineTargets())
+    }
+
+    @Test
+    fun removeLastSetAlsoRemovesADoneSet() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val sets = active().entries[0].sets
+        repository.setDone(sets[1].id, true, now = 1)
+
+        repository.removeLastSet(active().entries[0].id, now = 2)
+
+        assertEquals(listOf(sets[0].id), active().entries[0].sets.map { it.id })
+    }
+
+    @Test
+    fun setValueChangesTargetOnlyForSetsNotDoneYet() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val sets = active().entries[0].sets
+        repository.setDone(sets[0].id, true, now = 1)
+
+        repository.setValue(sets[0].id, 9, now = 2)
+        repository.setValue(sets[1].id, 4, now = 3)
+
+        val edited = active().entries[0].sets
+        assertEquals(listOf(3, 4), edited.map { it.target })
+        assertEquals(listOf(9, 4), edited.map { it.actual })
+    }
+
+    @Test
+    fun setValueMovesTheEndOfARunningTimer() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val set = active().entries[0].sets[0]
+        repository.startSetTimer(set.id, now = 1_000)
+        assertEquals(4_000L, active().clock.setTimerEndsAt)
+
+        repository.setValue(set.id, 10, now = 2_000)
+
+        assertEquals(11_000L, active().clock.setTimerEndsAt)
+    }
+
+    @Test
+    fun completeAllChecksEveryPendingSetAndEndsRest() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val entry = active().entries[1]
+
+        repository.completeAll(entry.id, now = 5_000, bpm = 90)
+
+        val current = active()
+        assertEquals(1, current.clock.currentIndex)
+        assertEquals(listOf(true, true), current.entries[1].sets.map { it.isDone })
+        assertEquals(listOf<Int?>(90, 90), current.entries[1].sets.map { it.bpm })
+        assertEquals(listOf(false, false), current.entries[0].sets.map { it.isDone })
+        assertNull(current.clock.restEndsAt)
+    }
+
+    @Test
+    fun removingItemsKeepsTheCurrentItemAndOrder() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        repository.addItem("item", now = 1)
+        val ids = active().entries.map { it.id }
+        repository.moveTo(1, now = 2)
+
+        // 앞 항목을 지우면 보던 항목이 그대로다.
+        repository.removeItem(ids[0], now = 3)
+        assertEquals(listOf(ids[1], ids[2]), active().entries.map { it.id })
+        assertEquals(0, active().clock.currentIndex)
+        assertEquals(listOf(0, 1), db.sessionItemDao().getBySession(active().id).map { it.sortOrder })
+
+        // 보던 항목을 지우면 그 자리의 다음 항목으로, 마지막이면 앞 항목으로 간다.
+        repository.removeItem(ids[1], now = 4)
+        assertEquals(listOf(ids[2]), active().entries.map { it.id })
+        assertEquals(0, active().clock.currentIndex)
+        assertEquals(0, db.setLogDao().getBySession(active().id).count { it.sessionItemId == ids[1] })
+
+        repository.removeItem(ids[2], now = 5)
+        assertTrue(active().entries.isEmpty())
+    }
+
+    @Test
+    fun removingTheCurrentLastItemMovesToThePreviousOne() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val ids = active().entries.map { it.id }
+        repository.moveTo(1, now = 1)
+        repository.setDone(active().entries[1].sets[0].id, true, now = 2)
+
+        repository.removeItem(ids[1], now = 3)
+
+        assertEquals(0, active().clock.currentIndex)
+        assertNull(active().clock.restEndsAt)
+    }
+
+    @Test
+    fun replacingAnItemRestartsItsSetsFromTheNewItem() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val first = active().entries[0]
+        repository.setMemo(first.id, "memo", now = 1)
+        repository.setDone(first.sets[0].id, true, now = 2)
+
+        repository.replaceItem(first.id, "second", now = 3)
+
+        val replaced = active().entries[0]
+        assertEquals(first.id, replaced.id)
+        assertEquals("second", replaced.itemId)
+        assertEquals(listOf(5, 3, 2), replaced.sets.map { it.target })
+        assertEquals(listOf(false, false, false), replaced.sets.map { it.isDone })
+        assertEquals(60, replaced.restSeconds)
+        assertNull(replaced.memo)
+        assertEquals(0, replaced.activeSeconds)
+        assertNull(active().clock.restEndsAt)
+    }
+
+    @Test
+    fun recentRecordsListFinishedDaysNewestFirstAndSkipEmptyOnes() = runTest {
+        assertTrue(repository.recentRecords("item").isEmpty())
+        for (day in 1..3) {
+            val start = day * 100_000L
+            repository.start("instrument", "routine", now = start)
+            val entry = active().entries[0]
+            repository.setActual(entry.sets[0].id, day, now = start + 1)
+            repository.setDone(entry.sets[0].id, true, now = start + 2)
+            repository.finish(now = start + 3)
+        }
+        // 세트를 안 한 날과 아직 끝나지 않은 세션은 건너뛴다.
+        repository.start("instrument", "routine", now = 400_000)
+        repository.finish(now = 400_001)
+        repository.start("instrument", "routine", now = 500_000)
+        repository.setDone(active().entries[0].sets[0].id, true, now = 500_001)
+
+        val records = repository.recentRecords("item", limit = 2)
+
+        assertEquals(listOf(300_000L, 200_000L), records.map { it.startedAt })
+        assertEquals(listOf(listOf(3), listOf(2)), records.map { it.values })
+    }
+
+    @Test
+    fun movingBetweenTwoEntriesOfTheSameItemUpdatesTheCurrentIndex() = runTest {
+        repository.start("instrument", now = 0)
+        repository.addItem("item", now = 1)
+        repository.addItem("item", now = 2)
+
+        repository.moveTo(1, now = 3)
+        assertEquals(1, active().clock.currentIndex)
+        repository.moveTo(0, now = 4)
+        assertEquals(0, active().clock.currentIndex)
     }
 }

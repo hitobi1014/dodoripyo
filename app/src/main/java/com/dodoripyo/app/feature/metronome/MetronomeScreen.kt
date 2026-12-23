@@ -19,11 +19,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.BeatBoxes
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.MeterAndRhythm
 
 @Composable
 fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hiltViewModel()) {
@@ -71,17 +75,23 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
         verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
     ) {
         MetronomeHeader(uiState.selectedSong?.title, onLoadSong = viewModel::onLoadSong)
-        BeatIndicator(uiState)
+        BeatBoxes(uiState.settings.resolvedAccents(), uiState.currentBeat, viewModel::onBeatTap)
+        Caption(
+            stringResource(
+                if (uiState.isCountIn) R.string.metronome_counting_in else R.string.metronome_accent_hint
+            )
+        )
         BpmDisplay(uiState, viewModel::onBpmChange)
         BpmControls(uiState.settings.bpm, viewModel::onBpmChange, viewModel::onBpmStep)
         TransportControls(uiState.isPlaying, viewModel::onTapTempo, onTogglePlay, viewModel::onSaveToSong)
-        MetronomeSettingsCard(
-            settings = uiState.settings,
-            onBeatsPerBarChange = viewModel::onBeatsPerBarChange,
-            onSubdivisionChange = viewModel::onSubdivisionChange,
-            onAccentFirstToggle = viewModel::onAccentFirstToggle,
-            onSoundChange = viewModel::onSoundChange,
-            onVolumeChange = viewModel::onVolumeChange
+        MeterAndRhythm(
+            beatsPerBar = uiState.settings.beatsPerBar,
+            beatUnit = uiState.settings.beatUnit,
+            rhythm = uiState.settings.rhythm,
+            onMeterChange = viewModel::onTimeSignatureChange,
+            onRhythmChange = viewModel::onRhythmChange
         )
+        PracticeAidsCard(uiState.aids, viewModel::onCountInChange, viewModel::onTrainerChange)
+        MetronomeSettingsCard(uiState.settings, viewModel::onSoundChange, viewModel::onVolumeChange)
     }
 }

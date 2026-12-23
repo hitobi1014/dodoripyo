@@ -2,6 +2,8 @@
 
 ## 안드로이드 자동 백업·복원 (D9)
 
+아래는 디버그 빌드(`com.dodoripyo.app.debug`) 기준이다. 출시 빌드는 `.debug`를 뺀다.
+
 백업 대상은 Room DB와 DataStore 설정이다. 규칙은 `res/xml/data_extraction_rules.xml`(Android 12 이상),
 `res/xml/backup_rules.xml`(11 이하)에 있다.
 
@@ -28,10 +30,10 @@ adb shell bmgr transport com.android.localtransport/.LocalTransport
 # 3. 앱에서 확인할 값을 만든다: 기록 몇 개, 설정 변경(예: 기준음 442, 연속일 20분)
 
 # 4. 백업
-adb shell bmgr backupnow com.dodoripyo.app    # "result: Success"가 나와야 한다
+adb shell bmgr backupnow com.dodoripyo.app.debug    # "result: Success"가 나와야 한다
 
 # 5. 앱 삭제 → 재설치 (설치할 때 자동으로 복원된다)
-adb uninstall com.dodoripyo.app
+adb uninstall com.dodoripyo.app.debug
 adb install app/build/outputs/apk/debug/app-debug.apk
 
 # 6. 앱을 열어 기록, 레벨, 설정이 3번과 같은지 확인
@@ -47,7 +49,7 @@ adb shell bmgr enable <원래 값: true 또는 false>
 
 ```bash
 adb shell bmgr list sets                       # 복원 묶음의 토큰 확인
-adb shell bmgr restore <토큰> com.dodoripyo.app
+adb shell bmgr restore <토큰> com.dodoripyo.app.debug
 ```
 
 ### 확인할 것

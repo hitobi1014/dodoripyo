@@ -70,8 +70,18 @@ class BackupParserTest {
 
     @Test
     fun `미래 버전 파일은 모양이 달라도 버전으로 거부한다`() {
-        assertError(BackupError.UNSUPPORTED_VERSION, """{"formatVersion":2,"something":[1]}""")
+        assertError(BackupError.UNSUPPORTED_VERSION, """{"formatVersion":3,"something":[1]}""")
         assertError(BackupError.UNSUPPORTED_VERSION, json(data.copy(dbSchemaVersion = 99)))
+    }
+
+    @Test
+    fun `리듬과 강세가 없는 1 형식 파일도 읽는다`() {
+        val names = "rhythm|accents|last(BeatUnit|Rhythm|Accents)|metro(nome)?(BeatUnit|Rhythm|Accents)"
+        // metronomeBeatUnit은 1 형식에도 있던 값이지만 null이 아니라서 지워지지 않는다.
+        val added = Regex(""","($names)":null""")
+        val old = json(data.copy(formatVersion = 1)).replace(added, "")
+
+        assertEquals(ParseResult.Valid(data.copy(formatVersion = 1)), parse(old))
     }
 
     @Test

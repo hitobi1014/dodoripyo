@@ -6,8 +6,8 @@ fun Song.applyTo(settings: MetronomeSettings): MetronomeSettings = settings.copy
     beatsPerBar = beatsPerBar,
     beatUnit = beatUnit,
     bpmBasis = bpmBasis,
-    subdivision = subdivision,
-    accentFirst = accentFirst,
+    rhythm = rhythm,
+    accents = accents,
     sound = sound
 )
 
@@ -17,7 +17,7 @@ fun Song.withMetronome(settings: MetronomeSettings): Song = copy(
     beatsPerBar = settings.beatsPerBar,
     beatUnit = settings.beatUnit,
     bpmBasis = settings.bpmBasis,
-    subdivision = settings.subdivision,
-    accentFirst = settings.accentFirst,
+    rhythm = settings.rhythm,
+    accents = settings.accents,
     sound = settings.sound
 )
