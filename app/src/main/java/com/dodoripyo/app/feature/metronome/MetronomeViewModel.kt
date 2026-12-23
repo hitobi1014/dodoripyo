@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
-import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.withMetronome
 import com.dodoripyo.app.service.PracticeServiceController
 import com.dodoripyo.app.service.SongMetronomeLoader
@@ -60,10 +62,13 @@ class MetronomeViewModel @Inject constructor(
             settings = state.settings,
             isPlaying = state.isPlaying,
             currentBeat = beat,
+            isCountIn = state.isCountIn,
             selectedSong = selected,
             songs = list.sortedByDescending { it.updatedAt },
             isSongSheetOpen = sheetOpen
         )
+    }.combine(settingsRepository.practiceAids) { state, aids ->
+        state.copy(aids = aids)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -88,7 +93,27 @@ class MetronomeViewModel @Inject constructor(
 
     // 재생과 정지는 서비스가 엔진을 켜고 끈다. 화면을 닫아도 서비스가 소리를 이어 간다.
     fun onTogglePlay() {
-        if (engine.state.value.isPlaying) serviceController.stopMetronome() else serviceController.startMetronome()
+        if (engine.state.value.isPlaying) {
+            serviceController.stopMetronome()
+            return
+        }
+        viewModelScope.launch {
+            engine.prepare(settingsRepository.practiceAids.first())
+            serviceController.startMetronome()
+        }
+    }
+
+    fun onCountInChange(bars: Int) = editAids { it.copy(countInBars = bars) }
+
+    fun onTrainerChange(trainer: TempoTrainer) {
+        if (!trainer.isOn) engine.cancelTrainer()
+        editAids { it.copy(trainer = trainer) }
+    }
+
+    private fun editAids(transform: (PracticeAids) -> PracticeAids) {
+        viewModelScope.launch {
+            settingsRepository.savePracticeAids(transform(settingsRepository.practiceAids.first()))
+        }
     }
 
     fun onBpmChange(bpm: Int) = update { it.copy(bpm = bpm) }
@@ -100,13 +125,11 @@ class MetronomeViewModel @Inject constructor(
         onBpmChange(bpm)
     }
 
-    // 박자 칩은 모두 4분음표 박자다.
-    fun onBeatsPerBarChange(beats: Int) =
-        update { it.copy(beatsPerBar = beats, beatUnit = 4, bpmBasis = BpmBasis.BEAT) }
+    fun onTimeSignatureChange(beats: Int, unit: Int) = update { it.withTimeSignature(beats, unit) }
 
-    fun onSubdivisionChange(subdivision: Int) = update { it.copy(subdivision = subdivision) }
+    fun onRhythmChange(rhythm: Rhythm) = update { it.copy(rhythm = rhythm) }
 
-    fun onAccentFirstToggle() = update { it.copy(accentFirst = !it.accentFirst) }
+    fun onBeatTap(beat: Int) = update { it.withAccentTapped(beat) }
 
     fun onSoundChange(sound: ClickSound) = update { it.copy(sound = sound) }
 

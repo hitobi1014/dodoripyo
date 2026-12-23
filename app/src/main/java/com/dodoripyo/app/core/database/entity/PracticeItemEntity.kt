@@ -41,5 +41,8 @@ data class PracticeItemEntity(
     @ColumnInfo(name = "last_subdivision") val lastSubdivision: Int?,
     @ColumnInfo(name = "last_sound") val lastSound: ClickSound?,
     @ColumnInfo(name = "archived_at") val archivedAt: Long?,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "last_beat_unit") val lastBeatUnit: Int? = null,
+    @ColumnInfo(name = "last_rhythm") val lastRhythm: String? = null,
+    @ColumnInfo(name = "last_accents") val lastAccents: String? = null
 )

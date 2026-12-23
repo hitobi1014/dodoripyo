@@ -73,6 +73,9 @@ class PracticeItemRepository @Inject constructor(
             lastBeats = current?.lastBeats,
             lastSubdivision = current?.lastSubdivision,
             lastSound = current?.lastSound,
+            lastBeatUnit = current?.lastBeatUnit,
+            lastRhythm = current?.lastRhythm,
+            lastAccents = current?.lastAccents,
             archivedAt = current?.archivedAt,
             updatedAt = now
         )

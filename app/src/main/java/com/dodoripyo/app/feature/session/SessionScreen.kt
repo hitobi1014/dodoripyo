@@ -28,6 +28,7 @@ fun SessionScreen(
     onCollapse: () -> Unit,
     onClose: () -> Unit,
     onOpenSummary: (resumeOnContinue: Boolean) -> Unit,
+    onLoaded: () -> Unit,
     viewModel: SessionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,6 +42,7 @@ fun SessionScreen(
     }
     BackHandler(onBack = onCollapse)
     val session = uiState.session ?: return
+    LaunchedEffect(Unit) { onLoaded() }
     SessionDialogs(uiState, viewModel)
     NotificationPermissionRequest(
         shouldAsk = uiState.shouldAskNotification,

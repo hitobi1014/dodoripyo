@@ -6,7 +6,9 @@ import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PracticeItem
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.service.SessionMetronome
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -164,9 +166,17 @@ class SessionViewModel @Inject constructor(
         metronome.toggle()
     }
 
-    fun onBpmStep(delta: Int) = edit {
+    fun onBpmStep(delta: Int) = editMetronome { it.copy(bpm = it.bpm + delta) }
+
+    fun onBeatTap(beat: Int) = editMetronome { it.withAccentTapped(beat) }
+
+    fun onTimeSignatureChange(beats: Int, unit: Int) = editMetronome { it.withTimeSignature(beats, unit) }
+
+    fun onRhythmChange(rhythm: Rhythm) = editMetronome { it.copy(rhythm = rhythm) }
+
+    private fun editMetronome(transform: (MetronomeSettings) -> MetronomeSettings) = edit {
         val entryId = uiState.value.currentEntry?.id ?: return@edit
-        metronome.update(entryId) { it.copy(bpm = it.bpm + delta) }
+        metronome.update(entryId, transform)
     }
 
     fun onStartSetTimer(setId: String) = edit { repository.startSetTimer(setId) }

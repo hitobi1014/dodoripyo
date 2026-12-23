@@ -95,7 +95,7 @@ class PracticeService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_tab_metronome)
+            .setSmallIcon(R.drawable.ic_play)
             .setContentTitle(getString(R.string.notification_metronome_title))
             .setContentText(getString(R.string.notification_metronome_text))
             .setContentIntent(openApp)

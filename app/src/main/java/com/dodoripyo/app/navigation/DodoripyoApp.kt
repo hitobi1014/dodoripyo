@@ -1,15 +1,24 @@
 package com.dodoripyo.app.navigation
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -29,6 +38,7 @@ import com.dodoripyo.app.feature.log.HomeScreen
 import com.dodoripyo.app.feature.log.RecordListScreen
 import com.dodoripyo.app.feature.log.SessionDetailScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.profile.ProfileScreen
 import com.dodoripyo.app.feature.session.ManualEntryScreen
 import com.dodoripyo.app.feature.session.SessionScreen
 import com.dodoripyo.app.feature.session.SummaryScreen
@@ -40,6 +50,9 @@ import com.dodoripyo.app.feature.tuner.TunerScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
+
+private val NavDestination.isTopLevel: Boolean
+    get() = TopLevelDestination.entries.any { hasRoute(it.routeClass) }
 
 @Composable
 fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel: LaunchViewModel = hiltViewModel()) {
@@ -63,17 +76,37 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         }
     }
 
+    var isHomeLoaded by remember { mutableStateOf(false) }
+    var isSessionLoaded by remember { mutableStateOf(false) }
+    val hasSessionToResume by launchViewModel.hasSessionToResume.collectAsStateWithLifecycle()
+    val entryState = backStackEntry?.lifecycle?.currentStateAsState()?.value
+    val isContentReady = when {
+        hasSessionToResume == null || currentDestination == null -> false
+
+        // 이어 할 연습이 있으면 진행 화면으로 옮겨 가기 전의 홈은 보여 주지 않는다.
+        currentDestination.hasRoute(LogRoute::class) -> hasSessionToResume == false && isHomeLoaded
+
+        // 전환 애니메이션이 끝난 뒤에 걷어야 홈이 비치지 않는다.
+        currentDestination.hasRoute(SessionRoute::class) ->
+            isSessionLoaded && entryState?.isAtLeast(Lifecycle.State.RESUMED) == true
+
+        // 시스템이 앱을 되살려 다른 화면에서 시작한 경우.
+        else -> true
+    }
+    LaunchedEffect(isContentReady) {
+        if (isContentReady) launchViewModel.onReady()
+    }
+
     Scaffold(
         bottomBar = {
             // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
-            val isTopLevel = currentDestination == null ||
-                TopLevelDestination.entries.any { currentDestination.hasRoute(it.routeClass) }
-            if (!isTopLevel) return@Scaffold
+            if (currentDestination?.isTopLevel == false) return@Scaffold
             DodoBottomBar(
                 items = TopLevelDestination.entries.map { tab ->
                     DodoBottomBarItem(
                         label = stringResource(tab.labelRes),
                         iconRes = tab.iconRes,
+                        selectedIconRes = tab.selectedIconRes,
                         selected = currentDestination?.hasRoute(tab.routeClass) == true,
                         onClick = { openTab(tab.route) }
                     )
@@ -85,22 +118,21 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             navController = navController,
             startDestination = LogRoute,
             modifier = Modifier.padding(innerPadding),
-            // 화면은 애니메이션 없이 바로 바뀐다.
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
+            // 화면은 애니메이션 없이 바로 바뀐다. None은 이전 화면과 한 프레임 겹쳐 보여 snap으로 맞바꾼다.
+            // 뒤로 가기도 같은 효과를 쓴다. 손가락으로 미는 동안의 효과는 기본값 그대로다.
+            enterTransition = { fadeIn(snap()) },
+            exitTransition = { fadeOut(snap()) }
         ) {
             composable<LogRoute> {
                 HomeScreen(
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenSession = openSession,
                     onAddPast = { navController.navigate(ManualEntryRoute) },
                     onOpenList = { instrumentId, date ->
                         navController.navigate(RecordListRoute(instrumentId, date?.toString()))
                     },
-                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) }
+                    onOpenRecord = { navController.navigate(SessionDetailRoute(it)) },
+                    onLoaded = { isHomeLoaded = true }
                 )
             }
             composable<RecordListRoute> {
@@ -122,7 +154,8 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     // 접으면 어디서 시작했든 기록 탭으로 간다.
                     onCollapse = { navController.popBackStack(LogRoute, inclusive = false) },
                     onClose = { navController.popBackStack(LogRoute, inclusive = false) },
-                    onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } }
+                    onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } },
+                    onLoaded = { isSessionLoaded = true }
                 )
             }
             composable<SummaryRoute> {
@@ -134,12 +167,13 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenInstruments = { navController.navigate(InstrumentsRoute) },
                     onOpenLicenses = { navController.navigate(LicensesRoute) },
                     onImported = {
                         navController.popBackStack(LogRoute, inclusive = false)
                         // 다른 탭에 남은 화면은 바뀌기 전 데이터를 가리킨다.
-                        listOf(MetronomeRoute, SongsRoute, TunerRoute).forEach { navController.clearBackStack(it) }
+                        listOf(MetronomeRoute, SongsRoute, TunerRoute, ProfileRoute).forEach {
+                            navController.clearBackStack(it)
+                        }
                     }
                 )
             }
@@ -181,6 +215,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             }
             composable<RoutineEditRoute> { RoutineEditScreen(onClose = { navController.popBackStack() }) }
             composable<TunerRoute> { TunerScreen() }
+            composable<ProfileRoute> {
+                ProfileScreen(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                )
+            }
         }
         // 화면 그래프가 만들어진 뒤에 받는다.
         LaunchedEffect(Unit) {

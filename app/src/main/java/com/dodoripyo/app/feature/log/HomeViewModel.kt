@@ -2,7 +2,6 @@ package com.dodoripyo.app.feature.log
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dodoripyo.app.data.repository.AchievementRepository
 import com.dodoripyo.app.data.repository.HistoryRepository
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.RoutineRepository
@@ -29,7 +28,6 @@ class HomeViewModel @Inject constructor(
     instrumentRepository: InstrumentRepository,
     routineRepository: RoutineRepository,
     settingsRepository: SettingsRepository,
-    achievementRepository: AchievementRepository,
     private val sessionRepository: SessionRepository,
     private val clock: Clock
 ) : ViewModel() {
@@ -52,11 +50,7 @@ class HomeViewModel @Inject constructor(
         HomeData(records, active, archived, defaultId, routines, hasSession, streakMinutes)
     }
 
-    private val withAchievements = data.combine(achievementRepository.observeEarned()) { data, earned ->
-        data.copy(achievements = earned)
-    }
-
-    val uiState: StateFlow<HomeUiState> = combine(withAchievements, pickedId, grassInstrumentId) {
+    val uiState: StateFlow<HomeUiState> = combine(data, pickedId, grassInstrumentId) {
             data,
             picked,
             filter

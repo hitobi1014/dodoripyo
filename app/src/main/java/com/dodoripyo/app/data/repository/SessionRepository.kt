@@ -20,12 +20,15 @@ import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.MetronomeSource
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.RecentRecord
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.RoutineEntry
 import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionSet
+import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.encodeAccents
 import com.dodoripyo.app.domain.model.isRoutineCompleted
 import com.dodoripyo.app.domain.model.updatedRoutineEntries
 import java.time.Clock
@@ -356,8 +359,10 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         val item = database.practiceItemDao().observeById(row.itemId).first() ?: return null
         return MetronomeSource(
             songId = item.songId,
-            inSession = saved(row.metroBpm, row.metroBeats, row.metroSubdivision, null),
+            inSession = saved(row.metroBpm, row.metroBeats, row.metroSubdivision, null)
+                ?.withRhythm(row.metroBeatUnit, row.metroRhythm, row.metroAccents),
             last = saved(item.lastBpm, item.lastBeats, item.lastSubdivision, item.lastSound)
+                ?.withRhythm(item.lastBeatUnit, item.lastRhythm, item.lastAccents)
         )
     }
 
@@ -372,6 +377,9 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     metroBpm = settings.bpm,
                     metroBeats = settings.beatsPerBar,
                     metroSubdivision = settings.subdivision,
+                    metroBeatUnit = settings.beatUnit,
+                    metroRhythm = settings.rhythm.name,
+                    metroAccents = encodeAccents(settings.resolvedAccents()),
                     updatedAt = now
                 )
             )
@@ -381,6 +389,9 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     lastBpm = settings.bpm,
                     lastBeats = settings.beatsPerBar,
                     lastSubdivision = settings.subdivision,
+                    lastBeatUnit = settings.beatUnit,
+                    lastRhythm = settings.rhythm.name,
+                    lastAccents = encodeAccents(settings.resolvedAccents()),
                     lastSound = EntityClickSound.valueOf(settings.sound.name),
                     updatedAt = now
                 )
@@ -404,6 +415,13 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         if (bpm == null || beats == null || subdivision == null) return null
         return SavedMetronome(bpm, beats, subdivision, sound?.let { ClickSound.valueOf(it.name) })
     }
+
+    // 이름이 비어 있는 예전 기록은 세분박 수로 읽는다.
+    private fun SavedMetronome.withRhythm(beatUnit: Int?, rhythm: String?, accents: String?) = copy(
+        beatUnit = beatUnit,
+        rhythm = rhythm?.let { Rhythm.of(it, subdivision) },
+        accents = decodeAccents(accents)
+    )
 
     suspend fun setSessionMemo(memo: String, now: Long = time.millis()) = database.withTransaction {
         val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction

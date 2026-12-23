@@ -8,9 +8,11 @@ import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
+import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.SavedMetronome
 import com.dodoripyo.app.domain.model.SessionPhase
 import java.time.Clock
@@ -208,8 +210,10 @@ class SessionRepositoryTest : DaoTest() {
         repository.saveMetronome(entry.id, MetronomeSettings(bpm = 96, beatsPerBar = 3, sound = ClickSound.WOOD))
 
         val source = requireNotNull(repository.metronomeSource(entry.id))
-        assertEquals(SavedMetronome(96, 3, 1), source.inSession)
-        assertEquals(SavedMetronome(96, 3, 1, ClickSound.WOOD), source.last)
+        val accents = listOf(BeatAccent.ACCENT, BeatAccent.NORMAL, BeatAccent.NORMAL)
+        val saved = SavedMetronome(96, 3, 1, beatUnit = 4, rhythm = Rhythm.QUARTER, accents = accents)
+        assertEquals(saved, source.inSession)
+        assertEquals(saved.copy(sound = ClickSound.WOOD), source.last)
     }
 
     @Test
