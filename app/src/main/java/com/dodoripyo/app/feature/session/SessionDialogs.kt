@@ -71,6 +71,9 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
             SetSheet(number, set, entry, dialog.recentOf, uiState.recentRecords, uiState.previous, viewModel)
         }
 
+        SessionDialog.NothingToSave ->
+            NothingToSaveDialog(session.entries.isNotEmpty(), viewModel::onDiscard, viewModel::onDismiss)
+
         is SessionDialog.RemoveItem -> {
             val entry = session.entries.firstOrNull { it.id == dialog.entryId } ?: return
             RemoveItemDialog(entry.name, { viewModel.onRemoveItem(entry.id) }, viewModel::onDismiss)
@@ -81,6 +84,27 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
             MemoDialog(entry.memo.orEmpty(), { viewModel.onMemoSave(entry.id, it) }, viewModel::onDismiss)
         }
     }
+}
+
+@Composable
+private fun NothingToSaveDialog(hasItems: Boolean, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.session_nothing_title)) },
+        text = {
+            Text(
+                stringResource(
+                    if (hasItems) R.string.session_nothing_message_items else R.string.session_nothing_message_empty
+                )
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.session_nothing_back)) } },
+        dismissButton = {
+            TextButton(onClick = onDiscard) {
+                Text(stringResource(R.string.session_nothing_discard), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    )
 }
 
 @Composable

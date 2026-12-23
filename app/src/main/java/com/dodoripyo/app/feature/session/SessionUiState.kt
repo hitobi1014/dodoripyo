@@ -16,6 +16,9 @@ sealed interface SessionDialog {
     data class EditSet(val setId: String, val recentOf: String? = null) : SessionDialog
     data class Memo(val entryId: String) : SessionDialog
     data class RemoveItem(val entryId: String) : SessionDialog
+
+    /** 완료한 세트가 없어 저장할 기록이 없을 때 끝낼지 묻는다. */
+    data object NothingToSave : SessionDialog
 }
 
 data class SessionUiState(
