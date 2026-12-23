@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,9 +56,14 @@ fun ItemMultiPickerSheet(
     val all = groups.flatMap { it.items }
     val shown = groups.filter { categoryId == null || it.category.id == categoryId }.flatMap { it.items }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+    // 반만 펼쳐진 채로 열리면 아래쪽 버튼이 화면 밖에 있어, 처음부터 끝까지 펼친다.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
         Column(
-            modifier = Modifier.padding(horizontal = DodoSpacing.screen),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = DodoSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             Text(text = stringResource(R.string.picker_multi_title), style = MaterialTheme.typography.titleLarge)
@@ -85,7 +92,7 @@ fun ItemMultiPickerSheet(
                 Text(stringResource(R.string.picker_empty), style = MaterialTheme.typography.bodyMedium)
             }
             LazyColumn(
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
             ) {
                 items(shown, key = { it.id }) { item ->
