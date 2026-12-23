@@ -161,12 +161,21 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         }
     }
 
-    /** 항목을 맨 뒤에 더한다. 목표와 휴식은 항목의 기본값이다. */
+    /**
+     * 항목을 맨 뒤에 더한다. 목표와 휴식은 항목의 기본값이다.
+     * 첫 항목이면 지금을 연습 시작으로 다시 잡는다. 항목을 고르기 전의 시간은 연습이 아니다.
+     */
     suspend fun addItem(itemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val item = database.practiceItemDao().observeById(itemId).first() ?: return@change clock
         val count = database.sessionItemDao().getBySession(sessionId).size
         insertEntry(sessionId, count, item, item.defaultTargets, item.restSeconds, now)
-        if (count == 0) clock.restartItem(now) else clock
+        if (count > 0) return@change clock
+        // 일시정지 중이면 멈춘 시각에서 시작해, 다시 시작했을 때 0부터 센다.
+        val startedAt = clock.pausedAt ?: now
+        database.practiceSessionDao().findInProgress()?.let {
+            database.practiceSessionDao().update(it.copy(startedAt = startedAt, updatedAt = now))
+        }
+        clock.copy(startedAt = startedAt, pausedTotalMs = 0).restartItem(now)
     }
 
     /** [index] 번째 항목을 현재 항목으로 만든다. */

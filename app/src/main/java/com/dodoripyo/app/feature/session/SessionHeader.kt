@@ -60,7 +60,7 @@ internal fun SessionHeader(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = numberText(formatClock((session.clock.elapsedMs(now) / 1000).toInt())),
+                    text = numberText(formatClock((session.elapsedMs(now) / 1000).toInt())),
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onPauseToggle) {
