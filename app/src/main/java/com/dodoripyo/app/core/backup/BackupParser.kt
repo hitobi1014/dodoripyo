@@ -20,11 +20,11 @@ sealed interface ParseResult {
  */
 fun parseBackup(open: () -> InputStream): ParseResult = try {
     val version = open().use { BackupJson.readFormatVersion(it) }
-    // 1은 리듬과 박별 강세가 없던 형식이라 그대로 읽을 수 있다.
+    // 현재보다 낮은 형식은 버전별 변환을 거쳐 받고, 높을 때만 거부한다. appVersion은 기록일 뿐 검사하지 않는다.
     if (version !in 1..BackupData.FORMAT_VERSION) {
         ParseResult.Invalid(BackupError.UNSUPPORTED_VERSION)
     } else {
-        validate(open().use { BackupJson.read(it) })
+        validate(open().use { BackupJson.read(it, version) })
     }
 } catch (e: SerializationException) {
     ParseResult.Invalid(BackupError.INVALID_FORMAT)
