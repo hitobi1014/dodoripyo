@@ -1,0 +1,27 @@
+package com.dodoripyo.app.core.backup
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** 형식 [from]의 파일을 [from] + 1 형식으로 바꾼다. 바꿀 것이 없어도 등록해 빠진 단계를 테스트가 잡게 한다. */
+internal typealias BackupMigration = (JsonObject) -> JsonObject
+
+/**
+ * 버전별 변환. 형식(`BackupData`, DB 구조)을 바꿔 [BackupData.FORMAT_VERSION]을 올릴 때마다
+ * `현재 - 1` 키의 변환을 여기 추가하고, 예전 샘플 파일을 `src/test/resources/backup/`에 두고 테스트한다.
+ */
+internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
+    // 1 → 2: 리듬, 박별 강세, 예비 박, 템포 올리기가 생겼다. 모두 기본값이 있어 손댈 것이 없다.
+    1 to { root -> root }
+)
+
+/** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */
+internal fun migrateToCurrent(root: JsonObject, version: Int): JsonObject {
+    var current = root
+    for (from in version until BackupData.FORMAT_VERSION) {
+        val migrate = backupMigrations[from] ?: throw SerializationException("no migration from format $from")
+        current = JsonObject(migrate(current) + ("formatVersion" to JsonPrimitive(from + 1)))
+    }
+    return current
+}

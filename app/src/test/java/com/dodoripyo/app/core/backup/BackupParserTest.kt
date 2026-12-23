@@ -81,7 +81,8 @@ class BackupParserTest {
         val added = Regex(""","($names)":null""")
         val old = json(data.copy(formatVersion = 1)).replace(added, "")
 
-        assertEquals(ParseResult.Valid(data.copy(formatVersion = 1)), parse(old))
+        // 읽은 데이터는 현재 형식으로 변환된다.
+        assertEquals(ParseResult.Valid(data), parse(old))
     }
 
     @Test

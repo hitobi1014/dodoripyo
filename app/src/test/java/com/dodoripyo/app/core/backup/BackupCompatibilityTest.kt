@@ -1,0 +1,68 @@
+package com.dodoripyo.app.core.backup
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 예전 버전 앱이 내보낸 실제 파일(`test/resources/backup/format-N.json`)을 지금 코드로 읽는다. */
+class BackupCompatibilityTest {
+    private fun sample(name: String) = checkNotNull(javaClass.getResource("/backup/$name")) { name }.readText()
+
+    private fun parse(text: String) = parseBackup { text.byteInputStream() }
+
+    @Test
+    fun `1 형식 실제 파일을 읽는다`() {
+        val result = parse(sample("format-1.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        // 새로 생긴 필드는 기본값으로 채운다.
+        assertEquals(null, data.settings.metronomeRhythm)
+        assertEquals(0, data.settings.countInBars)
+        assertEquals(null, data.tables.songs.firstOrNull()?.rhythm)
+        assertEquals(null, data.tables.practiceItems.single().lastRhythm)
+    }
+
+    @Test
+    fun `모르는 필드가 있어도 읽는다`() {
+        val withExtra = sample("format-1.json")
+            .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")
+            .replaceFirst("\"name\":\"플루트\"", "\"name\":\"플루트\",\"newColumn\":7")
+
+        assertTrue(parse(withExtra) is ParseResult.Valid)
+    }
+
+    @Test
+    fun `appVersion은 검사에 쓰지 않는다`() {
+        val odd = sample("format-1.json").replace("\"appVersion\":\"1.0\"", "\"appVersion\":\"99.0.0-beta\"")
+
+        val result = parse(odd) as ParseResult.Valid
+
+        assertEquals("99.0.0-beta", result.data.appVersion)
+    }
+
+    @Test
+    fun `현재보다 높은 formatVersion만 거부한다`() {
+        val future = sample(
+            "format-1.json"
+        ).replace("\"formatVersion\":1", "\"formatVersion\":${BackupData.FORMAT_VERSION + 1}")
+
+        assertEquals(ParseResult.Invalid(BackupError.UNSUPPORTED_VERSION), parse(future))
+    }
+
+    @Test
+    fun `읽은 데이터는 항상 현재 형식으로 바뀐다`() {
+        val data = (parse(sample("format-1.json")) as ParseResult.Valid).data
+
+        assertEquals(BackupData.FORMAT_VERSION, data.formatVersion)
+    }
+
+    // 형식을 바꿔 FORMAT_VERSION을 올리면 변환과 샘플 파일을 함께 더하도록 강제한다.
+    @Test
+    fun `지난 형식마다 변환과 샘플 파일이 있다`() {
+        for (from in 1 until BackupData.FORMAT_VERSION) {
+            assertTrue("format $from 변환이 없다", backupMigrations.containsKey(from))
+            assertTrue("format-$from.json 샘플이 없다", javaClass.getResource("/backup/format-$from.json") != null)
+        }
+    }
+}
