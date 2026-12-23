@@ -514,6 +514,13 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             database.activeSessionStateDao().clear()
         }
 
+    /** 기록을 남기지 않고 진행 중인 세션을 지운다. 항목과 세트는 함께 지워진다. */
+    suspend fun discard() = database.withTransaction {
+        val session = database.practiceSessionDao().findInProgress() ?: return@withTransaction
+        database.activeSessionStateDao().clear()
+        database.practiceSessionDao().deleteById(session.id)
+    }
+
     private suspend fun review(sessionId: String, routineId: String): RoutineReview? {
         val routine = database.routineDao().observeById(routineId).first() ?: return null
         val routineEntries = database.routineItemDao().observeByRoutine(routineId).first().mapNotNull { row ->

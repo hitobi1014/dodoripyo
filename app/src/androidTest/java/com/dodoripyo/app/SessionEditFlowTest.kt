@@ -106,6 +106,70 @@ class SessionEditFlowTest {
         }
     }
 
+    private fun sessionCount() = runBlocking { database.practiceSessionDao().observeAll().first().size }
+
+    @Test
+    fun finishingWithoutAnyItemOffersToDiscard() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_finish)).performClick()
+            text(string(R.string.session_nothing_message_empty))
+            // 돌아가면 세션이 그대로다.
+            text(string(R.string.session_nothing_back)).performClick()
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasText(string(R.string.session_nothing_title))).fetchSemanticsNodes().isEmpty()
+            }
+            assertEquals(1, sessionCount())
+
+            text(string(R.string.session_finish)).performClick()
+            text(string(R.string.session_nothing_discard)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sessionCount() == 0 }
+        }
+    }
+
+    @Test
+    fun finishingWithItemsButNoDoneSetOffersToDiscard() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_finish)).performClick()
+            text(string(R.string.session_nothing_message_items))
+            text(string(R.string.session_nothing_discard)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sessionCount() == 0 }
+            runBlocking { assertEquals(null, database.activeSessionStateDao().get()) }
+        }
+    }
+
+    @Test
+    fun finishingWithADoneSetSkipsTheDiscardQuestion() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+        runBlocking { sessions.setDone(sets().first().id, true) }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_finish)).performClick()
+            text(string(R.string.summary_title))
+            assertTrue(
+                compose.onAllNodes(hasText(string(R.string.session_nothing_title))).fetchSemanticsNodes().isEmpty()
+            )
+            assertEquals(1, sessionCount())
+        }
+    }
+
     private fun currentIndex() = runBlocking { database.activeSessionStateDao().get()?.currentItemIndex }
 
     @Test

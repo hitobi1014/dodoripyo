@@ -37,5 +37,7 @@ data class ActiveSession(
     val entries: List<SessionEntry>,
     val memo: String? = null
 ) {
+    /** 완료한 세트가 하나라도 있는지. 없으면 저장할 기록이 없다. */
+    val hasDoneSet: Boolean get() = entries.any { entry -> entry.sets.any { it.isDone } }
     val incompleteSetCount: Int get() = entries.sumOf { entry -> entry.sets.count { !it.isDone } }
 }

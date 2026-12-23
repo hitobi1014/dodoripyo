@@ -251,12 +251,23 @@ class SessionViewModel @Inject constructor(
 
     /** 요약을 보는 동안은 시간을 멈춘다. */
     fun onFinishRequest() {
+        val session = uiState.value.session
+        if (session != null && !session.hasDoneSet) {
+            dialog.value = SessionDialog.NothingToSave
+            return
+        }
         val wasPaused = uiState.value.session?.clock?.pausedAt != null
         dialog.value = null
         edit {
             repository.pause()
             effectChannel.send(SessionEffect.OpenSummary(resumeOnContinue = !wasPaused))
         }
+    }
+
+    /** 기록 없이 끝낸다. 세션이 지워지면 화면은 스스로 닫힌다. */
+    fun onDiscard() {
+        dialog.value = null
+        edit { repository.discard() }
     }
 
     private fun edit(block: suspend () -> Unit) {
