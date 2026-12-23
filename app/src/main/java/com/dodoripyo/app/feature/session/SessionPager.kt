@@ -87,6 +87,7 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
                 uiState.metronome,
                 entry.isSongCategory,
                 viewModel::onBpmStep,
+                viewModel::onBpmSet,
                 viewModel::onMetronomeToggle,
                 viewModel::onBeatTap,
                 viewModel::onTimeSignatureChange,

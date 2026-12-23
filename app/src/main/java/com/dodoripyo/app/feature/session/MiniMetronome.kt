@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -22,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.BeatBoxes
+import com.dodoripyo.app.core.designsystem.BpmInputDialog
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
@@ -35,6 +41,7 @@ internal fun MiniMetronome(
     state: MiniMetronomeState,
     isSongItem: Boolean,
     onBpmStep: (Int) -> Unit,
+    onBpmSet: (Int) -> Unit,
     onToggle: () -> Unit,
     onBeatTap: (Int) -> Unit,
     onMeterChange: (Int, Int) -> Unit,
@@ -46,45 +53,23 @@ internal fun MiniMetronome(
             modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = stringResource(
                         if (isSongItem) R.string.session_metronome_song else R.string.session_metronome_item
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-            BeatBoxes(
-                accents = settings.resolvedAccents(),
-                current = state.beat.takeIf { state.isPlaying },
-                onTap = onBeatTap,
-                height = 36.dp
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StepButton(R.string.metronome_minus_1, R.string.session_bpm_down) { onBpmStep(-1) }
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(text = numberText(settings.bpm.toString()), style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = stringResource(R.string.session_bpm_unit),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = DodoSpacing.tiny, bottom = DodoSpacing.tiny)
-                    )
-                }
-                StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
                 FilledIconButton(
                     onClick = onToggle,
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(48.dp),
                     shape = RoundedCornerShape(DodoRadius.button)
                 ) {
                     Icon(
@@ -98,6 +83,50 @@ internal fun MiniMetronome(
                         )
                     )
                 }
+            }
+            BeatBoxes(
+                accents = settings.resolvedAccents(),
+                current = state.beat.takeIf { state.isPlaying },
+                onTap = onBeatTap,
+                height = 36.dp
+            )
+            var isEditing by rememberSaveable { mutableStateOf(false) }
+            if (isEditing) {
+                BpmInputDialog(
+                    bpm = settings.bpm,
+                    onConfirm = {
+                        onBpmSet(it)
+                        isEditing = false
+                    },
+                    onDismiss = { isEditing = false }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StepButton(R.string.metronome_minus_5, R.string.session_bpm_down_5) { onBpmStep(-5) }
+                StepButton(R.string.metronome_minus_1, R.string.session_bpm_down) { onBpmStep(-1) }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
+                            isEditing = true
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(text = numberText(settings.bpm.toString()), style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        text = stringResource(R.string.session_bpm_unit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = DodoSpacing.tiny, bottom = DodoSpacing.tiny)
+                    )
+                }
+                StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
+                StepButton(R.string.metronome_plus_5, R.string.session_bpm_up_5) { onBpmStep(5) }
             }
             MeterAndRhythm(
                 beatsPerBar = settings.beatsPerBar,
@@ -117,7 +146,7 @@ private fun StepButton(label: Int, description: Int, onClick: () -> Unit) {
     OutlinedIconButton(
         onClick = onClick,
         shape = RoundedCornerShape(DodoRadius.button),
-        modifier = Modifier.size(48.dp).semantics { contentDescription = name }
+        modifier = Modifier.size(40.dp).semantics { contentDescription = name }
     ) {
         Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
     }

@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.metronome
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
