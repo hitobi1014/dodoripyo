@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -63,12 +64,17 @@ internal fun SessionHeader(
                     text = numberText(formatClock((session.elapsedMs(now) / 1000).toInt())),
                     style = MaterialTheme.typography.titleLarge
                 )
-                IconButton(onClick = onPauseToggle) {
-                    Icon(
-                        painterResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause),
-                        stringResource(if (isPaused) R.string.session_resume else R.string.session_pause),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                if (session.entries.isEmpty()) {
+                    // 항목을 고르기 전에는 멈출 시간이 없다. 시간이 가는 것처럼 보이지 않게 비워 두되 자리는 지킨다.
+                    Spacer(Modifier.size(48.dp))
+                } else {
+                    IconButton(onClick = onPauseToggle) {
+                        Icon(
+                            painterResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause),
+                            stringResource(if (isPaused) R.string.session_resume else R.string.session_pause),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

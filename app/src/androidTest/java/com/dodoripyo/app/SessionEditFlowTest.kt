@@ -131,6 +131,25 @@ class SessionEditFlowTest {
         }
     }
 
+    // 멈출 시간이 없는 빈 세션에서 일시정지 아이콘이 보이면 시간이 가는 것처럼 보인다.
+    @Test
+    fun pauseButtonAppearsOnlyAfterTheFirstItem() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+        }
+        val pause = string(R.string.session_pause)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.items_add))
+            assertTrue(compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isEmpty())
+
+            runBlocking { sessions.addItem("item") }
+            described(pause).assertIsDisplayed()
+        }
+    }
+
     private fun sessionCount() = runBlocking { database.practiceSessionDao().observeAll().first().size }
 
     @Test
