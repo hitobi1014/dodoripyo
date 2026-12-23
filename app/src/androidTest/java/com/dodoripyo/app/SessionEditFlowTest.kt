@@ -4,11 +4,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
@@ -128,6 +130,52 @@ class SessionEditFlowTest {
             val screenHeight = context.resources.displayMetrics.heightPixels
             val button = text(label).fetchSemanticsNode().boundsInRoot
             assertTrue("버튼이 화면 밖: ${button.bottom} > $screenHeight", button.bottom <= screenHeight)
+        }
+    }
+
+    // 멈출 시간이 없는 빈 세션에서 일시정지 아이콘이 보이면 시간이 가는 것처럼 보인다.
+    @Test
+    fun pauseButtonAppearsOnlyAfterTheFirstItem() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+        }
+        val pause = string(R.string.session_pause)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.items_add))
+            assertTrue(compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isEmpty())
+
+            runBlocking { sessions.addItem("item") }
+            described(pause).assertIsDisplayed()
+        }
+    }
+
+    // 미니 메트로놈도 메트로놈 탭처럼 5씩 바꾸고, 숫자를 눌러 직접 입력한다.
+    @Test
+    fun miniMetronomeStepsByFiveAndAcceptsTypedBpm() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text("120")
+            described(string(R.string.session_bpm_up_5)).performClick()
+            text("125")
+            described(string(R.string.session_bpm_down_5)).performClick()
+            described(string(R.string.session_bpm_down_5)).performClick()
+            text("115")
+
+            // 숫자를 누르면 입력창이 뜬다.
+            text("115").performClick()
+            text(string(R.string.metronome_bpm_input_title))
+            compose.onNode(hasSetTextAction()).performTextReplacement("90")
+            text(string(R.string.confirm)).performClick()
+            text("90")
         }
     }
 

@@ -355,6 +355,8 @@
     <string name="session_bpm_label">BPM (비우면 기록 안 함)</string>
     <string name="session_bpm_down">BPM 1 내리기</string>
     <string name="session_bpm_up">BPM 1 올리기</string>
+    <string name="session_bpm_down_5">BPM 5 내리기</string>
+    <string name="session_bpm_up_5">BPM 5 올리기</string>
     <string name="session_metronome_play">메트로놈 재생</string>
     <string name="session_metronome_stop">메트로놈 정지</string>
     <string name="session_last_time">지난번: %1$s</string>

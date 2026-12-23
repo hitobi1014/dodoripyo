@@ -117,4 +117,11 @@ class SessionClockTest {
         assertEquals(resting, resting.extendRest(31_000, 15))
         assertEquals(start, start.extendRest(2_000, 15))
     }
+
+    @Test
+    fun `항목이 없는 세션은 시간이 가지 않는다`() {
+        val empty = ActiveSession("s", "i", null, start, emptyList())
+
+        assertEquals(0, empty.elapsedMs(61_000))
+    }
 }

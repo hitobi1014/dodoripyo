@@ -37,6 +37,9 @@ data class ActiveSession(
     val entries: List<SessionEntry>,
     val memo: String? = null
 ) {
+    /** 화면에 보일 연습 시간. 항목을 고르기 전에는 시간이 가지 않고 0이다. */
+    fun elapsedMs(now: Long): Long = if (entries.isEmpty()) 0 else clock.elapsedMs(now)
+
     /** 완료한 세트가 하나라도 있는지. 없으면 저장할 기록이 없다. */
     val hasDoneSet: Boolean get() = entries.any { entry -> entry.sets.any { it.isDone } }
     val incompleteSetCount: Int get() = entries.sumOf { entry -> entry.sets.count { !it.isDone } }

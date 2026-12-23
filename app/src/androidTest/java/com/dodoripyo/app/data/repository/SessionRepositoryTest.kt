@@ -57,6 +57,27 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(30, entries[0].restSeconds)
     }
 
+    // 자유 기록은 첫 항목을 더하는 순간부터 시간이 센다.
+    @Test
+    fun freeSessionStartsCountingWhenTheFirstItemIsAdded() = runTest {
+        val id = repository.start("instrument", now = 1_000)
+
+        repository.addItem("item", now = 61_000)
+        repository.addItem("second", now = 71_000)
+
+        assertEquals(61_000, session(id).startedAt)
+        // 두 번째 항목은 시작 시각을 다시 잡지 않는다.
+        assertEquals(30_000, active().clock.elapsedMs(91_000))
+    }
+
+    @Test
+    fun routineSessionCountsFromTheStart() = runTest {
+        val id = repository.start("instrument", "routine", now = 1_000)
+
+        assertEquals(1_000, session(id).startedAt)
+        assertEquals(30_000, active().clock.elapsedMs(31_000))
+    }
+
     @Test
     fun onlyOneSessionIsInProgress() = runTest {
         val first = repository.start("instrument", now = 1_000)
@@ -130,7 +151,8 @@ class SessionRepositoryTest : DaoTest() {
         repository.finish(now = 90_000)
 
         assertEquals(listOf(30, 0), db.sessionItemDao().getBySession(id).map { it.activeSeconds })
-        assertEquals(90, session(id).activeSeconds)
+        // 첫 항목을 더하기 전의 60초는 연습 시간이 아니다.
+        assertEquals(30, session(id).activeSeconds)
         assertTrue(PracticeItemRepository(db, CategoryRepository(db)).isTypeLocked("item"))
     }
 

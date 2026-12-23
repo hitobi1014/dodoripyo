@@ -168,6 +168,8 @@ class SessionViewModel @Inject constructor(
 
     fun onBpmStep(delta: Int) = editMetronome { it.copy(bpm = it.bpm + delta) }
 
+    fun onBpmSet(bpm: Int) = editMetronome { it.copy(bpm = bpm) }
+
     fun onBeatTap(beat: Int) = editMetronome { it.withAccentTapped(beat) }
 
     fun onTimeSignatureChange(beats: Int, unit: Int) = editMetronome { it.withTimeSignature(beats, unit) }
