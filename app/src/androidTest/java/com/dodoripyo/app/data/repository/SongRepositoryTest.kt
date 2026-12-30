@@ -9,7 +9,9 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.TempoSection
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.model.withSections
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -98,6 +100,20 @@ class SongRepositoryTest : DaoTest() {
         assertEquals(id, repository.observeSongs().first().single().id)
         assertEquals(emptyList<Song>(), repository.observeArchivedSongs().first())
         assertNull(item(id)?.archivedAt)
+    }
+
+    @Test
+    fun sectionsAreReadBackAndCleared() = runTest {
+        val repository = repository()
+        val sections = listOf(TempoSection(2, 100, Rhythm.EIGHTH), TempoSection(8, 80, Rhythm.TRIPLET))
+        val id = repository.save(draft.withSections(sections))
+
+        val saved = checkNotNull(repository.observeSong(id).first())
+        assertEquals(sections, saved.sections)
+        assertEquals(100, saved.bpm)
+
+        repository.save(saved.withSections(emptyList()))
+        assertTrue(checkNotNull(repository.observeSong(id).first()).sections.isEmpty())
     }
 
     @Test

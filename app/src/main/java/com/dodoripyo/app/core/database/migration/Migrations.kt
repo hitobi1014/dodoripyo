@@ -106,3 +106,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_folder_item_song_id` ON `song_folder_item` (`song_id`)")
     }
 }
+
+/** 곡의 구간별 템포를 더한다. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE song ADD COLUMN sections TEXT")
+    }
+}

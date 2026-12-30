@@ -87,7 +87,8 @@ class BackupImporter @Inject constructor(
                 targetBpm = backup.tempoTrainerTargetBpm,
                 step = backup.tempoTrainerStep,
                 everyBars = backup.tempoTrainerEveryBars
-            )
+            ),
+            loopSections = backup.sectionLoop
         )
         settingsRepository.restore(app, metronome, backup.metronomeSongId, aids)
     }

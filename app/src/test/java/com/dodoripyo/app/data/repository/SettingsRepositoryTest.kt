@@ -39,7 +39,11 @@ class SettingsRepositoryTest {
         val repository = SettingsRepository(createDataStore())
         assertEquals(PracticeAids(), repository.practiceAids.first())
 
-        val aids = PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100, step = 2, everyBars = 8))
+        val aids = PracticeAids(
+            countInBars = 1,
+            trainer = TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100, step = 2, everyBars = 8),
+            loopSections = false
+        )
         repository.savePracticeAids(aids)
 
         assertEquals(aids, repository.practiceAids.first())

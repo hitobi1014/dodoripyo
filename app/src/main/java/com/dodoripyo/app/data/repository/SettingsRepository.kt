@@ -136,6 +136,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         this[TRAINER_TARGET] = aids.trainer.targetBpm
         this[TRAINER_STEP] = aids.trainer.step
         this[TRAINER_BARS] = aids.trainer.everyBars
+        this[SECTION_LOOP] = aids.loopSections
     }
 
     private fun Preferences.toPracticeAids(): PracticeAids {
@@ -148,7 +149,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
                 targetBpm = this[TRAINER_TARGET] ?: defaults.targetBpm,
                 step = this[TRAINER_STEP] ?: defaults.step,
                 everyBars = this[TRAINER_BARS] ?: defaults.everyBars
-            )
+            ),
+            loopSections = this[SECTION_LOOP] ?: true
         ).coerced()
     }
 
@@ -212,6 +214,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val TRAINER_TARGET = intPreferencesKey("tempo_trainer_target_bpm")
         val TRAINER_STEP = intPreferencesKey("tempo_trainer_step")
         val TRAINER_BARS = intPreferencesKey("tempo_trainer_every_bars")
+        val SECTION_LOOP = booleanPreferencesKey("section_loop")
         val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")

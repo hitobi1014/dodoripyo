@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 7
+        const val FORMAT_VERSION = 8
     }
 }
 
@@ -67,7 +67,8 @@ data class BackupSettings(
     val tempoTrainerTargetBpm: Int = 120,
     val tempoTrainerStep: Int = 4,
     val tempoTrainerEveryBars: Int = 4,
-    val miniMetronomeExpanded: Boolean = true
+    val miniMetronomeExpanded: Boolean = true,
+    val sectionLoop: Boolean = true
 )
 
 @Serializable
@@ -98,7 +99,8 @@ data class BackupSong(
     val updatedAt: Long,
     val rhythm: String? = null,
     val accents: String? = null,
-    val favorite: Boolean = false
+    val favorite: Boolean = false,
+    val sections: String? = null
 )
 
 @Serializable

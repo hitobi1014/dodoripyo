@@ -77,6 +77,17 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `7 형식 파일을 읽으면 곡 폴더는 그대로고 구간은 없다`() {
+        val result = parse(sample("format-7.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        assertEquals("봄 연주회", data.tables.songFolders.single().name)
+        assertEquals(null, data.tables.songs.single().sections)
+        assertEquals(true, data.settings.sectionLoop)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

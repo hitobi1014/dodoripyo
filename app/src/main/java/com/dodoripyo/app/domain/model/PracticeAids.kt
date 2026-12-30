@@ -1,8 +1,13 @@
 package com.dodoripyo.app.domain.model
 
 /** 메트로놈 탭의 연습 보조. 곡별이 아닌 앱 공통 설정이다. */
-data class PracticeAids(val countInBars: Int = 0, val trainer: TempoTrainer = TempoTrainer()) {
-    fun coerced() = PracticeAids(countInBars.coerceIn(0, MAX_COUNT_IN_BARS), trainer.coerced())
+data class PracticeAids(
+    val countInBars: Int = 0,
+    val trainer: TempoTrainer = TempoTrainer(),
+    /** 구간별 템포가 끝나면 처음부터 반복할지. */
+    val loopSections: Boolean = true
+) {
+    fun coerced() = copy(countInBars = countInBars.coerceIn(0, MAX_COUNT_IN_BARS), trainer = trainer.coerced())
 
     companion object {
         const val MAX_COUNT_IN_BARS = 2

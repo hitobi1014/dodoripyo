@@ -85,6 +85,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun activeSessionStateDao(): ActiveSessionStateDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
     }
 }
