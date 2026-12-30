@@ -85,6 +85,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[ACCENT_COLOR] = app.accent.name
             it[STREAK_MIN_MINUTES] = app.streakMinMinutes
             it[LAST_TAB] = app.lastTab.name
+            it[MINI_METRONOME_EXPANDED] = app.isMiniMetronomeExpanded
             it[METRONOME_BPM] = metronome.bpm
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
@@ -111,6 +112,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun setAccent(accent: AccentColor) = set(ACCENT_COLOR, accent.name)
 
     suspend fun setStreakMinMinutes(minutes: Int) = set(STREAK_MIN_MINUTES, minutes)
+
+    suspend fun setMiniMetronomeExpanded(isExpanded: Boolean) = set(MINI_METRONOME_EXPANDED, isExpanded)
 
     suspend fun setLastTab(tab: AppTab) = set(LAST_TAB, tab.name)
 
@@ -159,7 +162,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             volume = this[VOLUME] ?: defaults.volume,
             accent = enumOr(this[ACCENT_COLOR], defaults.accent),
             streakMinMinutes = this[STREAK_MIN_MINUTES] ?: defaults.streakMinMinutes,
-            lastTab = enumOr(this[LAST_TAB], defaults.lastTab)
+            lastTab = enumOr(this[LAST_TAB], defaults.lastTab),
+            isMiniMetronomeExpanded = this[MINI_METRONOME_EXPANDED] ?: defaults.isMiniMetronomeExpanded
         )
     }
 
@@ -193,6 +197,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val STREAK_MIN_MINUTES = intPreferencesKey("streak_min_minutes")
         val LAST_TAB = stringPreferencesKey("last_tab")
+        val MINI_METRONOME_EXPANDED = booleanPreferencesKey("mini_metronome_expanded")
         val METRONOME_BPM = intPreferencesKey("metronome_bpm")
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")

@@ -85,7 +85,8 @@ class BackupExporter @Inject constructor(
                 tempoTrainerStartBpm = aids.trainer.startBpm,
                 tempoTrainerTargetBpm = aids.trainer.targetBpm,
                 tempoTrainerStep = aids.trainer.step,
-                tempoTrainerEveryBars = aids.trainer.everyBars
+                tempoTrainerEveryBars = aids.trainer.everyBars,
+                miniMetronomeExpanded = app.isMiniMetronomeExpanded
             )
         )
     }

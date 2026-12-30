@@ -64,3 +64,42 @@ adb shell bmgr restore <토큰> com.dodoripyo.app.debug
 - 옛 스키마의 DB가 복원되면 Migration으로 연다 (`MigrationTest`). 파괴적 마이그레이션은 쓰지 않는다.
 - 자동 백업은 기본으로 더 높은 `versionCode`의 백업을 낮은 버전 앱에 복원하지 않는다.
   그래서 스키마를 바꿔 배포할 때는 `versionCode`를 꼭 올린다.
+
+## 에뮬레이터를 껐다 켜도 데이터 지키기
+
+에뮬레이터는 정상적으로 끄고 켜면 앱 데이터를 그대로 둔다. 사라졌다면 아래 중 하나다.
+
+| 원인 | 어떻게 보이나 | 막는 방법 |
+| --- | --- | --- |
+| Quick Boot가 예전 스냅샷을 불러옴 | 앱은 있는데 기록이 며칠 전 상태로 돌아감 | 아래 '설정' 1번이나 2번 |
+| 같은 에뮬레이터에서 기기 테스트를 돌림 | 디버그 앱이 지워졌거나 비어 있음 | 테스트용 에뮬레이터를 따로 만든다 |
+| Device Manager에서 `Wipe Data`를 누름 | 에뮬레이터 전체가 처음 상태 | 누르지 않는다. `Cold Boot`는 데이터를 지우지 않는다 |
+| 앱을 지우고 다시 설치함 | 디버그 앱만 비어 있음 | 지우지 말고 덮어 설치한다(`adb install -r`) |
+
+스냅샷에는 앱 데이터까지 들어 있다. 끌 때 스냅샷이 저장되지 않으면(자동 저장 끔, 강제 종료, PC 종료)
+다음에 켤 때 그 이전 스냅샷의 상태로 돌아간다.
+([공식 문서](https://developer.android.com/studio/run/emulator-snapshots))
+
+### 설정
+
+1. **권장: 항상 Cold Boot로 켜기.** Device Manager → 에뮬레이터 `⋮` → `Edit` → `Additional settings` →
+   `Emulated Performance`에서 `Cold boot`를 고른다. 켜는 시간은 길어지지만 디스크에 있는 최신 데이터로 켜진다.
+2. Quick Boot를 계속 쓰려면 에뮬레이터 `⋯` → `Snapshots` → `Settings`에서
+   `Auto-save current state to Quickboot`를 `Yes`로 두고, 창을 닫은 뒤 저장이 끝날 때까지 기다린다.
+3. 기기 테스트는 다른 에뮬레이터에서만 돌린다. `connectedDebugAndroidTest`는 끝나면 앱을 지운다.
+
+```bash
+adb devices                                       # 켜진 에뮬레이터 확인
+ANDROID_SERIAL=<테스트용 id> ./gradlew connectedDebugAndroidTest
+```
+
+### 확인
+
+1. 연습 기록을 하나 만들고 에뮬레이터를 끈다.
+2. 다시 켜서 기록이 남아 있는지 본다.
+
+남겨야 할 기록이 있으면 설정 → `백업 내보내기`로 파일을 만들고 PC로 복사해 둔다. 에뮬레이터 안에만 두면 함께 사라질 수 있다.
+
+```bash
+adb pull /sdcard/Download/<백업 파일 이름>
+```

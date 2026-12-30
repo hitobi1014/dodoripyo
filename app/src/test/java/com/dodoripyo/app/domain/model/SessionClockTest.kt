@@ -110,6 +110,18 @@ class SessionClockTest {
     }
 
     @Test
+    fun `다른 항목에 다녀온 세트 타이머는 남은 시간부터 이어진다`() {
+        val running = start.startSetTimer("set", 2_000, 10)
+        val left = running.setTimerRemainingMs(5_000)
+        val back = running.moveTo(1, 5_000).first.moveTo(0, 60_000).first
+
+        val resumed = back.startSetTimer("set", 61_000, 10, left)
+
+        assertEquals(7_000, left)
+        assertEquals(68_000L, resumed.setTimerEndsAt)
+    }
+
+    @Test
     fun `휴식은 쉬는 중에만 늘어난다`() {
         val resting = start.startRest(1_000, 30)
 

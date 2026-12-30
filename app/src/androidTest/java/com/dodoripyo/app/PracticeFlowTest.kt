@@ -1,11 +1,15 @@
 package com.dodoripyo.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
@@ -68,7 +72,13 @@ class PracticeFlowTest {
             clock.advanceSeconds(10)
             text("00:20")
 
-            text(string(R.string.session_next, "스케일")).performClick()
+            // 안 끝낸 세트가 있으면 다음 버튼은 없지만 밀어서 넘어갈 수 있다.
+            assertTrue(
+                compose.onAllNodes(hasText(string(R.string.session_next, "스케일"))).fetchSemanticsNodes().isEmpty()
+            )
+            val y = text("롱톤").fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
+            text(string(R.string.session_progress, 2, 2))
             text("스케일")
             clock.advanceSeconds(300)
             text("00:15:10")

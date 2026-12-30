@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +44,10 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
             if (page != latestIndex && page in 0 until latestCount) viewModel.onSelectEntry(page)
         }
     }
+
+    // 직접 접거나 펼치면 화면을 나갈 때까지 모든 항목에서 그대로 둔다. 그전에는 설정값을 따른다.
+    var expandedByUser by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val isMetronomeExpanded = expandedByUser ?: uiState.isMetronomeExpandedByDefault
 
     HorizontalPager(
         state = pagerState,
@@ -86,6 +93,8 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
             MiniMetronome(
                 uiState.metronome,
                 entry.isSongCategory,
+                isMetronomeExpanded,
+                { expandedByUser = !isMetronomeExpanded },
                 viewModel::onBpmStep,
                 viewModel::onBpmSet,
                 viewModel::onMetronomeToggle,

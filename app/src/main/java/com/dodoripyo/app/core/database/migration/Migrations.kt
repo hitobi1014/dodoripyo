@@ -40,3 +40,10 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE session_item ADD COLUMN metro_accents TEXT")
     }
 }
+
+/** 다른 항목에 다녀와도 세트 타이머를 이어서 할 수 있게 남은 시간을 더한다. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE set_log ADD COLUMN timer_remaining_ms INTEGER")
+    }
+}

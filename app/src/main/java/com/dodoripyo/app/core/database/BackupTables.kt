@@ -221,7 +221,8 @@ internal fun SetLogEntity.toBackup() = BackupSetLog(
     actual = actual,
     bpm = bpm,
     doneAt = doneAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    timerRemainingMs = timerRemainingMs
 )
 
 internal fun AchievementEntity.toBackup() = BackupAchievement(
@@ -363,7 +364,8 @@ private fun BackupSetLog.toEntity() = SetLogEntity(
     actual = actual,
     bpm = bpm,
     doneAt = doneAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    timerRemainingMs = timerRemainingMs
 )
 
 private fun BackupAchievement.toEntity() = AchievementEntity(

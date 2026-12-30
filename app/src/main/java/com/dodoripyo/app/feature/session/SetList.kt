@@ -223,10 +223,11 @@ private fun SetRow(
                 val actual = stringResource(R.string.session_actual, set.actual)
                     .takeIf { type == ItemType.REPS && set.actual != set.target }
                 val bpm = set.bpm?.let { stringResource(R.string.session_bpm, it) }
-                val note = if (remaining != null) {
-                    stringResource(R.string.session_timer_left, formatTime(remaining))
-                } else {
-                    listOfNotNull(actual, bpm).joinToString(" · ").ifEmpty { null }
+                val held = set.timerRemainingMs
+                val note = when {
+                    remaining != null -> stringResource(R.string.session_timer_left, formatTime(remaining))
+                    held != null -> stringResource(R.string.session_timer_held, formatTime(remainingSeconds(held)))
+                    else -> listOfNotNull(actual, bpm).joinToString(" · ").ifEmpty { null }
                 }
                 if (note != null) {
                     Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.primary)

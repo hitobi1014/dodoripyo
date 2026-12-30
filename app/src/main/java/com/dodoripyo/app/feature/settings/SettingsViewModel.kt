@@ -57,6 +57,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onStreakMinutesChange(minutes: Int) = save { settingsRepository.setStreakMinMinutes(minutes) }
 
+    fun onMiniMetronomeExpandedChange(isExpanded: Boolean) = save {
+        settingsRepository.setMiniMetronomeExpanded(isExpanded)
+    }
+
     // 메트로놈 엔진은 자기 값을 다시 저장하므로, 저장소만 바꾸면 옛 값으로 덮어쓴다.
     fun onSoundChange(sound: ClickSound) {
         metronome.updateSettings { it.copy(sound = sound) }
