@@ -136,4 +136,16 @@ class SessionClockTest {
 
         assertEquals(0, empty.elapsedMs(61_000))
     }
+
+    @Test
+    fun `연습 시간이 가는 동안에만 진행 중이다`() {
+        val entry = SessionEntry("e", "item", "롱톤", ItemType.REPS, 30, 0, emptyList())
+        val session = ActiveSession("s", "i", null, start, listOf(entry))
+
+        assertTrue(session.isRunning)
+        assertTrue(session.copy(clock = start.startRest(11_000, 30)).isRunning)
+        assertFalse(session.copy(clock = start.pause(11_000)).isRunning)
+        assertTrue(session.copy(clock = start.pause(11_000).resume(41_000)).isRunning)
+        assertFalse(session.copy(entries = emptyList()).isRunning)
+    }
 }

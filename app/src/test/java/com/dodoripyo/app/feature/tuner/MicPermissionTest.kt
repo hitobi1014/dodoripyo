@@ -10,4 +10,13 @@ class MicPermissionTest {
         assertEquals(MicPermission.DENIED, micPermissionAfterRequest(granted = false, showRationale = true))
         assertEquals(MicPermission.BLOCKED, micPermissionAfterRequest(granted = false, showRationale = false))
     }
+
+    @Test
+    fun `권한이 있고 마이크가 열렸을 때만 듣는 중이다`() {
+        val listening = TunerUiState(permission = MicPermission.GRANTED)
+
+        assertEquals(true, listening.isListening)
+        assertEquals(false, listening.copy(micFailed = true).isListening)
+        assertEquals(false, listening.copy(permission = MicPermission.DENIED).isListening)
+    }
 }

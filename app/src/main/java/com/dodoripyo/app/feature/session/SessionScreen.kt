@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
 
 /** 연습 진행 화면. 접거나 뒤로 가도 세션은 계속된다. */
 @Composable
@@ -50,7 +51,12 @@ fun SessionScreen(
         onResult = viewModel::onNotificationPermissionResult
     )
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = DodoSpacing.screen)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = DodoSpacing.screen)
+            .keepScreenOnWhile(session.isRunning)
+    ) {
         SessionHeader(
             session = session,
             now = uiState.now,

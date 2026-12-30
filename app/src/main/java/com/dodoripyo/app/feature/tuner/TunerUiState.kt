@@ -45,6 +45,9 @@ data class TunerUiState(
     val naming: NoteNaming = NoteNaming.LETTER,
     val a4Hz: Int = 440
 ) {
+    /** 마이크로 듣고 있는지. */
+    val isListening: Boolean get() = permission == MicPermission.GRANTED && !micFailed
+
     /** 소리가 없으면 null. */
     val tuning: Tuning? get() = note?.let { tuningOf(it.cents) }
 }
