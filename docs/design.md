@@ -114,9 +114,9 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
-**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에 남긴다.
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), mini\_metronome\_expanded(기본 true), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에 남긴다.
 
-**리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. 백업 파일 형식은 2이고 1 형식도 가져온다.
+**리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. 백업 파일 형식은 3이고(3에서 미니 메트로놈 펼침 설정을 더함) 1, 2 형식도 가져온다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
@@ -154,7 +154,7 @@ class SessionViewModel(...) : ViewModel() {
 | 곡 | 곡 목록(목표 진행률), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 추가·수정·보관 |
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
 | 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 레벨, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
-| 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준 | 값 변경, 백업 내보내기·가져오기 |
+| 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침 | 값 변경, 백업 내보내기·가져오기 |
 
 ## 핵심 엔진
 
@@ -186,6 +186,7 @@ class SessionViewModel(...) : ViewModel() {
 - **즉시 저장**: 세트 체크, 항목 추가·이동, 휴식 시작을 바로 DB에 쓴다. 앱을 다시 열면 IN\_PROGRESS 세션과 active\_session\_state로 진행 화면을 복구한다.
 - **항목별 시간(Q28)**: 항목이 현재 항목이 된 시각부터 다음 항목으로 넘어갈 때까지(일시정지 제외)를 session\_item.active\_seconds에 더한다.
 - **알림**: 진행 중에는 "연습 중 12:34"를 보여 주는 고정 알림을 띄운다. Android 13 이상은 알림 권한을 처음 연습을 시작할 때 요청한다.
+- **세트 타이머 끝 알림**: 시간형 세트의 타이머가 끝나면 휴식 끝과 다른 소리와 짧은 진동으로 알린다. 울리는 조건은 휴식 끝 알림과 같고, 직접 체크하거나 취소하면 울리지 않는다.
 - **휴식 끝 알림**: 앱이 화면에 있거나 메트로놈이 울리는 중이면 바로 진동·소리로 알린다. 앱이 백그라운드일 때의 처리는 D8. 백그라운드 휴식은 '연습 중' 알림과 별도의 카운트다운 알림으로 띄우고, 끝나는 시각에 시스템이 지운다.
 - **종료**: 미완료 세트 수를 세어 경고하고, 확인하면 done\_at이 비어 있는 set\_log를 지운 뒤 DONE으로 바꾼다. 업적은 이때 검사한다.
 
