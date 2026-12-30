@@ -6,7 +6,9 @@ data class SessionSet(
     val actual: Int,
     val isDone: Boolean,
     /** 메트로놈을 켜고 끝낸 세트의 BPM(Q22). */
-    val bpm: Int? = null
+    val bpm: Int? = null,
+    /** 타이머를 켠 채 다른 항목으로 가서 멈춘 세트의 남은 시간. */
+    val timerRemainingMs: Long? = null
 )
 
 /** 세션에 담긴 항목. 목표와 휴식은 시작할 때 복사한 값이다. */

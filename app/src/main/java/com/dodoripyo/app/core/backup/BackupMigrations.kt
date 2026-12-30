@@ -14,8 +14,10 @@ internal typealias BackupMigration = (JsonObject) -> JsonObject
 internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 1 → 2: 리듬, 박별 강세, 예비 박, 템포 올리기가 생겼다. 모두 기본값이 있어 손댈 것이 없다.
     1 to { root -> root },
-    // 2 → 3: 미니 메트로놈을 펼쳐 둘지가 생겼다. 기본값(펼침)이 예전 동작과 같아 손댈 것이 없다.
-    2 to { root -> root }
+    // 2 → 3: 멈춘 세트 타이머의 남은 시간이 생겼다. 기본값(null)이 있어 손댈 것이 없다.
+    2 to { root -> root },
+    // 3 → 4: 미니 메트로놈을 펼쳐 둘지가 생겼다. 기본값(펼침)이 예전 동작과 같아 손댈 것이 없다.
+    3 to { root -> root }
 )
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */

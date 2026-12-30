@@ -8,6 +8,7 @@ import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
 import com.dodoripyo.app.core.database.migration.MIGRATION_4_5
+import com.dodoripyo.app.core.database.migration.MIGRATION_5_6
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,6 +72,13 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate5To6AddsTimerRemaining() {
+        helper.createDatabase(NAME, 5).close()
+
+        helper.runMigrationsAndValidate(NAME, 6, true, MIGRATION_5_6).close()
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -83,7 +91,7 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, AppDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             db.query("SELECT name FROM instrument", null).use {
