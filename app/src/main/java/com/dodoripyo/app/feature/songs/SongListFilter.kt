@@ -2,6 +2,8 @@ package com.dodoripyo.app.feature.songs
 
 import com.dodoripyo.app.core.common.matchesSearch
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.SongSection
+import com.dodoripyo.app.domain.model.songSections
 
 enum class SongSort { RECENT, TITLE }
 
@@ -15,4 +17,11 @@ fun filterSongs(songs: List<Song>, query: String, sort: SongSort, instrumentId: 
         SongSort.RECENT -> filtered.sortedByDescending { it.updatedAt }
         SongSort.TITLE -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     }
+}
+
+/** 보관함에서는 별을 보여 주지 않으므로 한 묶음으로 둔다. */
+fun sectionsOf(songs: List<Song>, isArchive: Boolean): List<SongSection> = when {
+    !isArchive -> songSections(songs)
+    songs.isEmpty() -> emptyList()
+    else -> listOf(SongSection(isFavorite = false, songs = songs))
 }

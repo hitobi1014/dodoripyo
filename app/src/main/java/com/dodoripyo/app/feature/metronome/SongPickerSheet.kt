@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.SongSectionTitle
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.songSections
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,11 +37,23 @@ internal fun SongPickerSheet(uiState: MetronomeUiState, onSelect: (Song?) -> Uni
             if (uiState.selectedSong != null) {
                 item { PickerRow(stringResource(R.string.metronome_no_selection)) { onSelect(null) } }
             }
-            items(uiState.songs, key = { it.id }) { song ->
-                val signature = stringResource(R.string.metronome_signature, song.beatsPerBar, song.beatUnit)
-                val bpm = stringResource(R.string.metronome_bpm_value, song.bpm)
-                val detail = listOfNotNull(song.composer, signature, bpm).joinToString(" · ")
-                PickerRow(song.title, detail) { onSelect(song) }
+            val sections = songSections(uiState.songs)
+            val hasFavorites = sections.any { it.isFavorite }
+            sections.forEach { section ->
+                if (hasFavorites) {
+                    item(key = "s-${section.isFavorite}") {
+                        SongSectionTitle(
+                            section.isFavorite,
+                            Modifier.padding(horizontal = DodoSpacing.screen, vertical = DodoSpacing.small)
+                        )
+                    }
+                }
+                items(section.songs, key = { it.id }) { song ->
+                    val signature = stringResource(R.string.metronome_signature, song.beatsPerBar, song.beatUnit)
+                    val bpm = stringResource(R.string.metronome_bpm_value, song.bpm)
+                    val detail = listOfNotNull(song.composer, signature, bpm).joinToString(" · ")
+                    PickerRow(song.title, detail) { onSelect(song) }
+                }
             }
         }
     }

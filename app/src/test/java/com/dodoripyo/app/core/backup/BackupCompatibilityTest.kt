@@ -56,6 +56,17 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `5 형식 파일을 읽으면 교재는 그대로고 곡은 즐겨찾기가 꺼져 있다`() {
+        val result = parse(sample("format-5.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val tables = (result as ParseResult.Valid).data.tables
+        assertEquals("체르니 30", tables.books.single().title)
+        assertEquals(listOf(null, "chapter"), tables.sessionItems.map { it.chapterId })
+        assertEquals(false, tables.songs.single().favorite)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

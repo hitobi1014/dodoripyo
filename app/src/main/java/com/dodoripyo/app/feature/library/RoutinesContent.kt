@@ -36,6 +36,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.core.designsystem.InstrumentChips
 import com.dodoripyo.app.domain.model.Routine
 import com.dodoripyo.app.domain.model.estimatedSeconds
@@ -170,15 +171,7 @@ private fun RoutineCard(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        painterResource(if (routine.favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                        contentDescription = stringResource(
-                            if (routine.favorite) R.string.routine_unfavorite else R.string.routine_favorite
-                        ),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
+                FavoriteButton(isFavorite = routine.favorite, onClick = onToggleFavorite)
                 Box {
                     IconButton(onClick = { isMenuOpen = true }) {
                         Icon(painterResource(R.drawable.ic_more), stringResource(R.string.routine_more))

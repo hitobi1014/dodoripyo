@@ -76,3 +76,10 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_session_item_chapter_id` ON `session_item` (`chapter_id`)")
     }
 }
+
+/** 곡 즐겨찾기를 더한다. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE song ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+    }
+}

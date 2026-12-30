@@ -82,7 +82,7 @@ class BackupImporterTest {
     private suspend fun Device.fill() {
         db.insertSessionParents()
         db.instrumentDao().insert(instrument("archived").copy(archivedAt = 5))
-        db.songDao().insert(song())
+        db.songDao().insert(song().copy(favorite = true))
         db.routineDao().insert(routine())
         db.routineItemDao().insert(routineItem())
         db.practiceSessionDao().insert(session().copy(status = SessionStatus.DONE))

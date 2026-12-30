@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 5
+        const val FORMAT_VERSION = 6
     }
 }
 
@@ -95,7 +95,8 @@ data class BackupSong(
     val archivedAt: Long?,
     val updatedAt: Long,
     val rhythm: String? = null,
-    val accents: String? = null
+    val accents: String? = null,
+    val favorite: Boolean = false
 )
 
 @Serializable

@@ -29,4 +29,9 @@ class SongFormTest {
         assertEquals(BpmBasis.BEAT, song.bpmBasis)
         assertEquals("a", song.id)
     }
+
+    @Test
+    fun `곡을 고쳐도 즐겨찾기는 그대로다`() {
+        assertTrue(valid.toSong(Song(id = "a", favorite = true)).favorite)
+    }
 }

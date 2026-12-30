@@ -27,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.SongSectionTitle
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -91,7 +92,7 @@ fun SongsScreen(
                 onInstrumentChange = viewModel::onInstrumentFilterChange,
                 onShowArchivedToggle = viewModel::onShowArchivedToggle
             )
-            if (!uiState.isLoading && uiState.songs.isEmpty()) {
+            if (!uiState.isLoading && uiState.sections.isEmpty()) {
                 Text(
                     text = stringResource(emptyMessage(filter)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -103,15 +104,22 @@ fun SongsScreen(
                 // 마지막 카드가 추가 버튼에 가리지 않게 한다.
                 contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
             ) {
-                items(uiState.songs, key = { it.id }) { song ->
-                    SongCard(
-                        song = song,
-                        // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
-                        onClick = {
-                            if (song.archivedAt == null) viewModel.onSongSelect(song) else onEditSong(song.id)
-                        },
-                        onEdit = { onEditSong(song.id) }
-                    )
+                // 즐겨찾기가 없으면 제목 없이 늘어놓는다.
+                val hasFavorites = uiState.sections.any { it.isFavorite }
+                uiState.sections.forEach { section ->
+                    if (hasFavorites) {
+                        item(key = "s-${section.isFavorite}") { SongSectionTitle(section.isFavorite) }
+                    }
+                    items(section.songs, key = { it.id }) { song ->
+                        val isArchived = song.archivedAt != null
+                        SongCard(
+                            song = song,
+                            // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
+                            onClick = { if (isArchived) onEditSong(song.id) else viewModel.onSongSelect(song) },
+                            onEdit = { onEditSong(song.id) },
+                            onToggleFavorite = { viewModel.onToggleFavorite(song) }.takeUnless { isArchived }
+                        )
+                    }
                 }
             }
         }

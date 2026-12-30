@@ -83,6 +83,7 @@
     <string name="songs_sort_recent">최근 수정</string>
     <string name="songs_sort_title">제목</string>
     <string name="songs_archived">보관함</string>
+    <string name="songs_others">다른 곡</string>
     <string name="songs_empty">아직 곡이 없어요. 곡을 추가해 보세요.</string>
     <string name="songs_empty_filtered">조건에 맞는 곡이 없어요.</string>
     <string name="songs_empty_archived">보관한 곡이 없어요.</string>

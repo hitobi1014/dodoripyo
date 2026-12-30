@@ -10,6 +10,7 @@ import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
 import com.dodoripyo.app.core.database.migration.MIGRATION_4_5
 import com.dodoripyo.app.core.database.migration.MIGRATION_5_6
 import com.dodoripyo.app.core.database.migration.MIGRATION_6_7
+import com.dodoripyo.app.core.database.migration.MIGRATION_7_8
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -102,6 +103,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate7To8KeepsSongsWithoutFavorite() {
+        helper.createDatabase(NAME, 7).use {
+            it.execSQL(
+                "INSERT INTO song (id, title, bpm, beats_per_bar, beat_unit, bpm_basis, subdivision, " +
+                    "accent_first, sound, updated_at) VALUES ('s', '곡', 90, 3, 4, 'BEAT', 1, 1, 'WOOD', 5)"
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 8, true, MIGRATION_7_8).use { db ->
+            db.query("SELECT title, favorite FROM song").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("곡", it.getString(0))
+                assertEquals(0, it.getInt(1))
+            }
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -120,7 +139,8 @@ class MigrationTest {
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
-                MIGRATION_6_7
+                MIGRATION_6_7,
+                MIGRATION_7_8
             )
             .build()
         try {

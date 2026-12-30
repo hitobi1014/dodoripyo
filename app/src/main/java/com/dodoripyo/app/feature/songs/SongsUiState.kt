@@ -1,7 +1,7 @@
 package com.dodoripyo.app.feature.songs
 
 import com.dodoripyo.app.domain.model.Instrument
-import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.SongSection
 
 enum class LibrarySegment { SONGS, BOOKS, ITEMS, ROUTINES }
 
@@ -17,7 +17,8 @@ data class SongFilter(
 data class SongsUiState(
     val isLoading: Boolean = true,
     val filter: SongFilter = SongFilter(),
-    val songs: List<Song> = emptyList(),
+    /** 즐겨찾기와 나머지. 보관함은 나누지 않는다. */
+    val sections: List<SongSection> = emptyList(),
     val instruments: List<Instrument> = emptyList()
 )
 

@@ -19,7 +19,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 3 → 4: 미니 메트로놈을 펼쳐 둘지가 생겼다. 기본값(펼침)이 예전 동작과 같아 손댈 것이 없다.
     3 to { root -> root },
     // 4 → 5: 교재와 챕터가 생겼다. 예전 파일에는 교재가 없으므로 빈 목록으로 읽는다.
-    4 to { root -> root }
+    4 to { root -> root },
+    // 5 → 6: 곡 즐겨찾기가 생겼다. 기본값(꺼짐)이 있어 손댈 것이 없다.
+    5 to { root -> root }
 )
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */
