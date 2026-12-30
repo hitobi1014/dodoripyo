@@ -49,6 +49,7 @@ import com.dodoripyo.app.feature.session.SummaryScreen
 import com.dodoripyo.app.feature.settings.LicensesScreen
 import com.dodoripyo.app.feature.settings.SettingsScreen
 import com.dodoripyo.app.feature.songs.SongEditScreen
+import com.dodoripyo.app.feature.songs.SongFolderScreen
 import com.dodoripyo.app.feature.songs.SongsScreen
 import com.dodoripyo.app.feature.tuner.TunerScreen
 import kotlinx.coroutines.flow.Flow
@@ -200,6 +201,7 @@ fun DodoripyoApp(
                 SongsScreen(
                     onAddSong = { navController.navigate(SongEditRoute()) },
                     onEditSong = { navController.navigate(SongEditRoute(it)) },
+                    onOpenFolder = { navController.navigate(SongFolderRoute(it)) },
                     onOpenMetronome = { openTab(MetronomeRoute) },
                     booksContent = {
                         BooksContent(
@@ -227,6 +229,12 @@ fun DodoripyoApp(
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
+            composable<SongFolderRoute> {
+                SongFolderScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenMetronome = { openTab(MetronomeRoute) }
+                )
+            }
             composable<BookEditRoute> { BookEditScreen(onClose = { navController.popBackStack() }) }
             composable<BookDetailRoute> {
                 BookDetailScreen(

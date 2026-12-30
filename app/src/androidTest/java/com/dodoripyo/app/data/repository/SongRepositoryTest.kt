@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -97,6 +98,27 @@ class SongRepositoryTest : DaoTest() {
         assertEquals(id, repository.observeSongs().first().single().id)
         assertEquals(emptyList<Song>(), repository.observeArchivedSongs().first())
         assertNull(item(id)?.archivedAt)
+    }
+
+    @Test
+    fun favoriteSurvivesEditAndArchive() = runTest {
+        val repository = repository()
+        val id = repository.save(draft)
+        suspend fun song() = requireNotNull(repository.observeSong(id).first())
+        assertFalse(song().favorite)
+
+        repository.setFavorite(id, true)
+        assertTrue(song().favorite)
+
+        repository.save(song().copy(bpm = 80))
+        assertTrue(song().favorite)
+
+        repository.archive(id)
+        repository.unarchive(id)
+        assertTrue(repository.observeSongs().first().single().favorite)
+
+        repository.setFavorite(id, false)
+        assertFalse(song().favorite)
     }
 
     @Test

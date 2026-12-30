@@ -30,4 +30,7 @@ interface SongDao {
 
     @Query("UPDATE song SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
     suspend fun unarchive(id: String, updatedAt: Long)
+
+    @Query("UPDATE song SET favorite = :favorite, updated_at = :updatedAt WHERE id = :id")
+    suspend fun setFavorite(id: String, favorite: Boolean, updatedAt: Long)
 }

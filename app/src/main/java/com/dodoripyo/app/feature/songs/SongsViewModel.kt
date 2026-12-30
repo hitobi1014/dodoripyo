@@ -3,8 +3,10 @@ package com.dodoripyo.app.feature.songs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
+import com.dodoripyo.app.data.repository.SongFolderRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.SongFolder
 import com.dodoripyo.app.service.SongMetronomeLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -20,7 +22,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SongsViewModel @Inject constructor(
-    songRepository: SongRepository,
+    private val songRepository: SongRepository,
+    private val folderRepository: SongFolderRepository,
     instrumentRepository: InstrumentRepository,
     private val songLoader: SongMetronomeLoader
 ) : ViewModel() {
@@ -37,12 +40,17 @@ class SongsViewModel @Inject constructor(
         val source = if (filter.showArchived) archived else active
         // 필터로 고른 악기가 보관되면 칩이 사라지므로 필터도 푼다.
         val instrumentId = filter.instrumentId?.takeIf { id -> instruments.any { it.id == id } }
+        val songs = filterSongs(source, filter.query, filter.sort, instrumentId)
         SongsUiState(
             isLoading = false,
             filter = filter.copy(instrumentId = instrumentId),
-            songs = filterSongs(source, filter.query, filter.sort, instrumentId),
+            sections = sectionsOf(songs, filter.showArchived),
             instruments = instruments
         )
+    }.combine(
+        combine(folderRepository.observeFolders(), folderRepository.observeArchivedFolders(), ::Pair)
+    ) { state, (active, archived) ->
+        state.copy(folders = if (state.filter.showArchived) archived else active)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SongsUiState())
 
     // 검색어는 세그먼트를 옮기면 지운다.
@@ -59,6 +67,18 @@ class SongsViewModel @Inject constructor(
     fun onInstrumentFilterChange(instrumentId: String?) = filter.update { it.copy(instrumentId = instrumentId) }
 
     fun onShowArchivedToggle() = filter.update { it.copy(showArchived = !it.showArchived) }
+
+    fun onToggleFavorite(song: Song) {
+        viewModelScope.launch { songRepository.setFavorite(song.id, !song.favorite) }
+    }
+
+    /** 만든 폴더를 바로 열어 곡을 담게 한다. */
+    fun onCreateFolder(name: String, memo: String) {
+        viewModelScope.launch {
+            val id = folderRepository.save(SongFolder(name = name, memo = memo))
+            effectChannel.send(SongsEffect.OpenFolder(id))
+        }
+    }
 
     /** 곡 설정을 메트로놈에 적용한 뒤 화면을 옮긴다. */
     fun onSongSelect(song: Song) {

@@ -38,7 +38,8 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
-import com.dodoripyo.app.core.designsystem.ItemPickerSheet
+import com.dodoripyo.app.core.designsystem.ItemMultiPickerSheet
+import com.dodoripyo.app.core.designsystem.ItemPickerPurpose
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
 import com.dodoripyo.app.core.designsystem.itemSummary
@@ -59,10 +60,12 @@ fun RoutineEditScreen(onClose: () -> Unit, viewModel: RoutineEditViewModel = hil
     }
     if (uiState.isLoading) return
     if (uiState.isPickerOpen) {
-        ItemPickerSheet(
+        ItemMultiPickerSheet(
             groups = uiState.pickerGroups,
-            onPick = viewModel::onPick,
-            onDismiss = { viewModel.onPickerOpenChange(false) }
+            purpose = ItemPickerPurpose.ADD_TO_ROUTINE,
+            onConfirm = viewModel::onPickMany,
+            onDismiss = { viewModel.onPickerOpenChange(false) },
+            addedIds = uiState.entries.map { it.itemId }.toSet()
         )
     }
     uiState.entryEdit?.let { edit ->

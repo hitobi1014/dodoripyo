@@ -16,6 +16,8 @@ import com.dodoripyo.app.core.database.entity.RoutineItemEntity
 import com.dodoripyo.app.core.database.entity.SessionItemEntity
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
+import com.dodoripyo.app.core.database.entity.SongFolderEntity
+import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
 
 /** 백업용으로 테이블 전체를 읽고, 가져오기 때 전체를 바꾼다. 보관한 행도 거르지 않는다. */
 @Dao
@@ -25,6 +27,12 @@ interface BackupDao {
 
     @Query("SELECT * FROM song ORDER BY id")
     suspend fun getSongs(): List<SongEntity>
+
+    @Query("SELECT * FROM song_folder ORDER BY id")
+    suspend fun getSongFolders(): List<SongFolderEntity>
+
+    @Query("SELECT * FROM song_folder_item ORDER BY id")
+    suspend fun getSongFolderItems(): List<SongFolderItemEntity>
 
     @Query("SELECT * FROM book ORDER BY id")
     suspend fun getBooks(): List<BookEntity>
@@ -70,6 +78,18 @@ interface BackupDao {
 
     @Query("DELETE FROM song")
     suspend fun deleteSongs()
+
+    @Insert
+    suspend fun insertSongFolders(rows: List<SongFolderEntity>)
+
+    @Query("DELETE FROM song_folder")
+    suspend fun deleteSongFolders()
+
+    @Insert
+    suspend fun insertSongFolderItems(rows: List<SongFolderItemEntity>)
+
+    @Query("DELETE FROM song_folder_item")
+    suspend fun deleteSongFolderItems()
 
     @Insert
     suspend fun insertBooks(rows: List<BookEntity>)

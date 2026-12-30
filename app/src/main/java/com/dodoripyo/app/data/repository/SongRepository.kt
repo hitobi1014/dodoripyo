@@ -64,6 +64,9 @@ class SongRepository @Inject constructor(
         itemDao.observeBySongId(id).first()?.let { itemDao.unarchive(it.id, now) }
     }
 
+    suspend fun setFavorite(id: String, favorite: Boolean) =
+        songDao.setFavorite(id, favorite, System.currentTimeMillis())
+
     private suspend fun syncPracticeItem(song: SongEntity, now: Long) {
         val item = itemDao.observeBySongId(song.id).first()
         if (item != null) {
@@ -109,6 +112,7 @@ class SongRepository @Inject constructor(
         ),
         sound = ClickSound.valueOf(sound.name),
         instrumentId = instrumentId,
+        favorite = favorite,
         updatedAt = updatedAt,
         archivedAt = archivedAt
     )
@@ -130,7 +134,8 @@ class SongRepository @Inject constructor(
         sound = EntityClickSound.valueOf(sound.name),
         instrumentId = instrumentId,
         archivedAt = archivedAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        favorite = favorite
     )
 
     private companion object {

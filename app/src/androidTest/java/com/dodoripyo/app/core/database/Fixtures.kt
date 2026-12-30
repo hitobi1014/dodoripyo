@@ -19,6 +19,8 @@ import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
+import com.dodoripyo.app.core.database.entity.SongFolderEntity
+import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
 
 fun instrument(id: String = "instrument") =
     InstrumentEntity(id = id, name = "플루트", color = -1, archivedAt = null, updatedAt = 1)
@@ -40,6 +42,12 @@ fun song(id: String = "song") = SongEntity(
     archivedAt = null,
     updatedAt = 1
 )
+
+fun songFolder(id: String = "folder") =
+    SongFolderEntity(id = id, name = "봄 연주회", memo = null, sortOrder = 0, archivedAt = null, updatedAt = 1)
+
+fun songFolderItem(id: String = "folderItem", folderId: String = "folder", songId: String = "song", order: Int = 0) =
+    SongFolderItemEntity(id = id, folderId = folderId, songId = songId, sortOrder = order, updatedAt = 1)
 
 fun book(id: String = "book") = BookEntity(
     id = id,

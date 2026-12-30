@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.songs
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -117,6 +119,23 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                     uiState.instruments.map { it.id to it.name },
                 onSelect = { viewModel.onFormChange(form.copy(instrumentId = it)) }
             )
+        }
+        if (uiState.folders.isNotEmpty()) {
+            Column {
+                Caption(stringResource(R.string.song_field_folders))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+                ) {
+                    uiState.folders.forEach { folder ->
+                        FilterChip(
+                            selected = folder.id in uiState.folderIds,
+                            onClick = { viewModel.onFolderToggle(folder.id) },
+                            label = { Text(folder.name) }
+                        )
+                    }
+                }
+            }
         }
         DodoTextField(
             value = form.memo,
