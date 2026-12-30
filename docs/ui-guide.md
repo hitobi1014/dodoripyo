@@ -34,6 +34,7 @@
 | outlineStrong | `#3A414A` | 입력칸·보조 버튼 테두리 | `outline` |
 | track | `#272C32` | 진행 바 바탕, 구분선 | `surfaceVariant` |
 | warnBg / warnText | `#2E2410` / `#FFC861` | 미완료 세트 경고 | 커스텀 |
+| danger | `#FF6464` | 삭제·버리기 버튼, 입력 오류 | `error` (글자는 onAccent) |
 | offPitch | `#FF8A4C` | 튜너 음 어긋남 바늘 | 커스텀 |
 
 선택할 수 있는 accent (설정, 기본은 민트):
@@ -81,6 +82,12 @@
 - `DodoBottomBar`: 탭 5개 기록·라이브러리·메트로놈·튜너·프로필. 선택 탭은 채운 아이콘 + accent + Bold.
 - `SessionBar`(`navigation`): 연습 중일 때 하단 탭 바로 위에 붙는 바. 탭 5개에서 모두 보인다. surfaceHigh 바탕, 위쪽 1dp outlineStrong 선, 최소 높이 60dp. 타이머 아이콘(accent), 지금 항목 이름, 상태와 시간(연습 중·일시정지는 연습 시간, 휴식은 남은 시간), 오른쪽 "이어서 하기"(accent Bold). 바 전체가 버튼이다. 하단 탭과 한 덩어리로 보이게 모서리를 둥글리지 않고 좌우 여백도 두지 않는다.
 - `DodoSearchField`: 목록 위의 검색창. 왼쪽 돋보기, 안내 문구는 "무엇을 찾는지 + 검색", 입력하면 오른쪽에 지우기 버튼. 여러 개 고르기 시트도 같은 것을 쓴다.
+- `DodoDialog`: 가운데 뜨는 모든 창(확인·삭제·입력·안내). Material `AlertDialog`를 화면에서 직접 쓰지 않는다. surfaceHigh 바탕, 1dp outlineStrong 테두리, 모서리 8dp, 안쪽 여백 20dp.
+  - 묻거나 알리는 창: 맨 위에 도돌이표로 양 끝을 닫은 오선과 48dp 원형 아이콘, 가운데 정렬한 제목(18sp)과 설명(inkMuted).
+  - 입력하는 창: 아이콘 없이 작은 도돌이표 + 왼쪽 정렬 제목, 그 아래 `DodoTextField`.
+  - 버튼: [취소](outlineStrong 테두리) [주 버튼](accent 채움)을 같은 너비로 나란히. 글자가 길어 한 줄에 안 들어가면 주 버튼을 위로 해 세로로 쌓는다. 본문이 길면 본문만 스크롤한다.
+  - 기록이 사라지는 동작(삭제, 버리기, 백업으로 바꾸기)은 `isDanger`로 아이콘·오선·버튼을 붉게(`error`) 한다. 보관은 기록이 남으므로 accent를 쓴다.
+  - 날짜 달력은 `DodoDatePickerDialog`를 쓴다.
 - `DodoCard`, `PrimaryButton`(accent 채움, 약한 번짐), `OutlineButton`(바탕 투명, accent 1dp 테두리·글자), `CategoryChip`(곡 = accentSoft/accent, 기본기 = sandSoft/sand).
 - `XpBar`(높이 6–8dp, track 위에 accent), `GrassGrid`(15열 × 7행, 칸 간격 3–4dp), `MiniMetronome`(박 칸, − BPM + 재생, 박자·리듬 칸), `BeatBoxes`(강은 accent 채움, 보통은 테두리, 무음은 점선), `MeterAndRhythm`(누르면 고르는 창), `SectionPlayer`(메트로놈 탭과 미니 메트로놈이 함께 쓴다. 미니에는 반복 버튼이 없다).
 - `SoundPickerRow`와 `SoundSheet`: 메트로놈 소리를 고르는 설정 줄(악기 아이콘 accent, 이름, 아래 화살표)과 바텀 시트. 시트는 두 칸씩 카드(아이콘, 이름, 한 줄 설명)이고 고른 카드는 accentSoft 바탕, accent 테두리, 아이콘 칸 accent 채움이다. 골라도 닫지 않는다. 메트로놈, 폴리리듬 줄, 곡 편집, 설정이 함께 쓴다. 아이콘(`ic_sound_*`)은 직접 그린 선 아이콘이다.

@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
@@ -179,26 +179,20 @@ private fun EntryCard(
 
 @Composable
 private fun EntryDialog(edit: EntryEdit, onChange: (ItemForm) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(edit.name) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
-            ) {
-                ItemSetsCard(edit.form, edit.showErrors, onChange, showType = false)
-                DodoTextField(
-                    value = edit.form.restSeconds,
-                    onValueChange = { onChange(edit.form.copy(restSeconds = it)) },
-                    label = stringResource(R.string.item_field_rest),
-                    error = stringResource(R.string.item_error_range, 0, MAX_REST_SECONDS)
-                        .takeIf { edit.showErrors && !edit.form.isRestValid },
-                    keyboardType = KeyboardType.Number
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.routine_apply)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = edit.name,
+        confirm = DodoDialogAction(stringResource(R.string.routine_apply), onConfirm),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
+    ) {
+        ItemSetsCard(edit.form, edit.showErrors, onChange, showType = false)
+        DodoTextField(
+            value = edit.form.restSeconds,
+            onValueChange = { onChange(edit.form.copy(restSeconds = it)) },
+            label = stringResource(R.string.item_field_rest),
+            error = stringResource(R.string.item_error_range, 0, MAX_REST_SECONDS)
+                .takeIf { edit.showErrors && !edit.form.isRestValid },
+            keyboardType = KeyboardType.Number
+        )
+    }
 }

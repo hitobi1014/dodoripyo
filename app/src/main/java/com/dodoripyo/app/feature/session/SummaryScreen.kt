@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
@@ -213,30 +214,24 @@ private fun SummaryRow(item: SummaryItem) {
 
 @Composable
 private fun RoutineDialog(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.summary_routine_title)) },
-        text = { Text(stringResource(R.string.summary_routine_message)) },
-        confirmButton = {
-            TextButton(onClick = { onAnswer(true) }) { Text(stringResource(R.string.summary_routine_apply)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.summary_routine_skip)) }
-        }
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.summary_routine_title),
+        confirm = DodoDialogAction(stringResource(R.string.summary_routine_apply), { onAnswer(true) }),
+        cancel = DodoDialogAction(stringResource(R.string.summary_routine_skip), { onAnswer(false) }),
+        icon = R.drawable.ic_list,
+        message = stringResource(R.string.summary_routine_message)
     )
 }
 
 @Composable
 private fun DiscardDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.summary_discard_title)) },
-        text = { Text(stringResource(R.string.summary_discard_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.summary_discard_confirm), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.summary_discard_title),
+        confirm = DodoDialogAction(stringResource(R.string.summary_discard_confirm), onConfirm, isDanger = true),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss),
+        icon = R.drawable.ic_delete,
+        message = stringResource(R.string.summary_discard_message)
     )
 }

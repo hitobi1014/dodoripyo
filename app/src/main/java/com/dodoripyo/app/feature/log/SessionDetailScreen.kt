@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +30,8 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
@@ -62,21 +62,20 @@ fun SessionDetailScreen(
         }
     }
     if (isConfirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { isConfirmingDelete = false },
-            title = { Text(stringResource(R.string.detail_delete_title)) },
-            text = { Text(stringResource(R.string.detail_delete_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isConfirmingDelete = false
-                        viewModel.onDelete()
-                    }
-                ) { Text(stringResource(R.string.detail_delete_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { isConfirmingDelete = false }) { Text(stringResource(R.string.cancel)) }
-            }
+        DodoDialog(
+            onDismiss = { isConfirmingDelete = false },
+            title = stringResource(R.string.detail_delete_title),
+            confirm = DodoDialogAction(
+                text = stringResource(R.string.detail_delete_confirm),
+                onClick = {
+                    isConfirmingDelete = false
+                    viewModel.onDelete()
+                },
+                isDanger = true
+            ),
+            cancel = DodoDialogAction(stringResource(R.string.cancel), { isConfirmingDelete = false }),
+            icon = R.drawable.ic_delete,
+            message = stringResource(R.string.detail_delete_message)
         )
     }
     Column(

@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.MultiPickerOption
@@ -104,31 +104,28 @@ internal fun SongFolderDialog(
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var memo by rememberSaveable { mutableStateOf(initialMemo) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-                DodoTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = stringResource(R.string.song_folder_field_name)
-                )
-                DodoTextField(
-                    value = memo,
-                    onValueChange = { memo = it },
-                    label = stringResource(R.string.song_folder_field_memo),
-                    singleLine = false
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(name, memo) }, enabled = name.isNotBlank()) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = title,
+        confirm = DodoDialogAction(
+            text = stringResource(R.string.save),
+            onClick = { onSave(name, memo) },
+            enabled = name.isNotBlank()
+        ),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
+    ) {
+        DodoTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = stringResource(R.string.song_folder_field_name)
+        )
+        DodoTextField(
+            value = memo,
+            onValueChange = { memo = it },
+            label = stringResource(R.string.song_folder_field_memo),
+            singleLine = false
+        )
+    }
 }
 
 /** 폴더에 담을 곡 여러 개를 고르는 시트. 제목과 작곡가로 검색한다. */

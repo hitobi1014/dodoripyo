@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
@@ -162,17 +162,16 @@ private fun ChapterRow(
 @Composable
 private fun RenameDialog(chapter: BookChapter, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable(chapter.id) { mutableStateOf(chapter.name.orEmpty()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.book_rename_chapter, chapter.number)) },
-        text = {
-            DodoTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = stringResource(R.string.book_field_chapter_name)
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(name) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.book_rename_chapter, chapter.number),
+        confirm = DodoDialogAction(stringResource(R.string.save), { onSave(name) }),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
+    ) {
+        DodoTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = stringResource(R.string.book_field_chapter_name)
+        )
+    }
 }

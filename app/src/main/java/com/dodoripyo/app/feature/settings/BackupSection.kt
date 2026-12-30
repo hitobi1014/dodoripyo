@@ -7,11 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -20,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import java.time.Instant
@@ -84,19 +85,15 @@ internal fun BackupDialogs(backup: BackupUiState, onConfirm: () -> Unit, onCance
     backup.confirm?.let { ImportConfirmDialog(it, onConfirm, onCancel) }
     // 바꾸는 동안에는 화면을 벗어나지 못하게 막는다.
     if (backup.isImporting) {
-        AlertDialog(
-            onDismissRequest = {},
-            confirmButton = {},
-            text = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DodoSpacing.card)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.xLarge))
-                    Text(stringResource(R.string.backup_importing))
-                }
+        DodoDialog(onDismiss = {}, title = null, confirm = null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.card)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.xLarge))
+                Text(stringResource(R.string.backup_importing), style = MaterialTheme.typography.bodyMedium)
             }
-        )
+        }
     }
 }
 
@@ -104,13 +101,12 @@ internal fun BackupDialogs(backup: BackupUiState, onConfirm: () -> Unit, onCance
 private fun ImportConfirmDialog(summary: BackupSummary, onConfirm: () -> Unit, onCancel: () -> Unit) {
     val date = DateTimeFormatter.ofPattern(stringResource(R.string.backup_date_pattern), Locale.KOREA)
         .format(Instant.ofEpochMilli(summary.exportedAt).atZone(ZoneId.systemDefault()))
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.settings_backup_import)) },
-        text = {
-            Text(stringResource(R.string.backup_confirm_message, date, summary.sessionCount, summary.songCount))
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.backup_confirm)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } }
+    DodoDialog(
+        onDismiss = onCancel,
+        title = stringResource(R.string.settings_backup_import),
+        confirm = DodoDialogAction(stringResource(R.string.backup_confirm), onConfirm, isDanger = true),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onCancel),
+        icon = R.drawable.ic_swap,
+        message = stringResource(R.string.backup_confirm_message, date, summary.sessionCount, summary.songCount)
     )
 }

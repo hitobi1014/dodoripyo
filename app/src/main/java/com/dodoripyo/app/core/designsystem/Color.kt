@@ -22,6 +22,7 @@ val Track = Color(0xFF272C32)
 // Material3 역할에 없는 커스텀 색
 val WarnBg = Color(0xFF2E2410)
 val WarnText = Color(0xFFFFC861)
+val Danger = Color(0xFFFF6464)
 val OffPitch = Color(0xFFFF8A4C)
 
 /** 설정에서 고른 강조 색의 값. */

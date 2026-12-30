@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,10 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.ItemMultiPickerSheet
@@ -40,9 +38,6 @@ import com.dodoripyo.app.core.designsystem.ItemPickerSheet
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
 import com.dodoripyo.app.domain.model.ActiveSession
-import com.dodoripyo.app.domain.model.ItemType
-import com.dodoripyo.app.domain.model.MetronomeSettings
-import com.dodoripyo.app.domain.model.SessionSet
 
 /** 지금 열린 시트나 창을 그린다. */
 @Composable
@@ -93,54 +88,47 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
 
 @Composable
 private fun NothingToSaveDialog(hasItems: Boolean, onDiscard: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.session_nothing_title)) },
-        text = {
-            Text(
-                stringResource(
-                    if (hasItems) R.string.session_nothing_message_items else R.string.session_nothing_message_empty
-                )
-            )
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.session_nothing_back)) } },
-        dismissButton = {
-            TextButton(onClick = onDiscard) {
-                Text(stringResource(R.string.session_nothing_discard), color = MaterialTheme.colorScheme.error)
-            }
-        }
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.session_nothing_title),
+        confirm = DodoDialogAction(stringResource(R.string.session_nothing_back), onDismiss),
+        cancel = DodoDialogAction(stringResource(R.string.session_nothing_discard), onDiscard, isDanger = true),
+        icon = R.drawable.ic_music_note,
+        message = stringResource(
+            if (hasItems) R.string.session_nothing_message_items else R.string.session_nothing_message_empty
+        )
     )
 }
 
 @Composable
 private fun RemoveItemDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.session_remove_item_title)) },
-        text = { Text(stringResource(R.string.session_remove_item_message, name)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.session_remove_item_confirm), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.session_remove_item_title),
+        confirm = DodoDialogAction(stringResource(R.string.session_remove_item_confirm), onConfirm, isDanger = true),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss),
+        icon = R.drawable.ic_delete,
+        message = stringResource(R.string.session_remove_item_message, name)
     )
 }
 
 @Composable
 private fun MemoDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var memo by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.session_memo_title)) },
-        text = {
-            OutlinedTextField(shape = MaterialTheme.shapes.medium, value = memo, onValueChange = {
-                memo = it
-            }, minLines = 3)
-        },
-        confirmButton = { TextButton(onClick = { onSave(memo) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.session_memo_title),
+        confirm = DodoDialogAction(stringResource(R.string.save), { onSave(memo) }),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
+    ) {
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
+            value = memo,
+            onValueChange = { memo = it },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 /** 항목 목록. 눌러서 옮겨 가고, 끌어서 순서를 바꾸고, 항목을 더한다. */

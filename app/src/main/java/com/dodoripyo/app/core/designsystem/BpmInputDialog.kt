@@ -1,12 +1,11 @@
 package com.dodoripyo.app.core.designsystem
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,37 +38,36 @@ internal fun BpmInputDialog(bpm: Int, onConfirm: (Int) -> Unit, onDismiss: () ->
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.metronome_bpm_input_title)) },
-        text = {
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.medium,
-                value = input,
-                onValueChange = { new ->
-                    if (new.text.length <= 3 && new.text.all { it.isDigit() }) input = new
-                },
-                singleLine = true,
-                isError = value == null,
-                supportingText = {
-                    Text(
-                        stringResource(
-                            R.string.metronome_bpm_input_range,
-                            MetronomeSettings.MIN_BPM,
-                            MetronomeSettings.MAX_BPM
-                        )
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.metronome_bpm_input_title),
+        confirm = DodoDialogAction(
+            text = stringResource(R.string.confirm),
+            onClick = { value?.let(onConfirm) },
+            enabled = value != null
+        ),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
+    ) {
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
+            value = input,
+            onValueChange = { new ->
+                if (new.text.length <= 3 && new.text.all { it.isDigit() }) input = new
+            },
+            singleLine = true,
+            isError = value == null,
+            supportingText = {
+                Text(
+                    stringResource(
+                        R.string.metronome_bpm_input_range,
+                        MetronomeSettings.MIN_BPM,
+                        MetronomeSettings.MAX_BPM
                     )
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { value?.let(onConfirm) }),
-                modifier = Modifier.focusRequester(focusRequester)
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { value?.let(onConfirm) }, enabled = value != null) {
-                Text(stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+                )
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { value?.let(onConfirm) }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+        )
+    }
 }
