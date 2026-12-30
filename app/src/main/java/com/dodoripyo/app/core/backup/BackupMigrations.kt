@@ -21,7 +21,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 4 → 5: 교재와 챕터가 생겼다. 예전 파일에는 교재가 없으므로 빈 목록으로 읽는다.
     4 to { root -> root },
     // 5 → 6: 곡 즐겨찾기가 생겼다. 기본값(꺼짐)이 있어 손댈 것이 없다.
-    5 to { root -> root }
+    5 to { root -> root },
+    // 6 → 7: 곡 폴더가 생겼다. 예전 파일에는 폴더가 없으므로 빈 목록으로 읽는다.
+    6 to { root -> root }
 )
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */

@@ -21,6 +21,9 @@ data object ProfileRoute
 @Serializable
 data class SongEditRoute(val songId: String? = null, val fromMetronome: Boolean = false)
 
+@Serializable
+data class SongFolderRoute(val folderId: String)
+
 /** [bookId]가 없으면 새 교재 추가. */
 @Serializable
 data class BookEditRoute(val bookId: String? = null)

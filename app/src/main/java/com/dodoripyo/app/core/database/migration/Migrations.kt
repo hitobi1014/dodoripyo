@@ -83,3 +83,26 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE song ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** 곡 폴더와 폴더에 담긴 곡을 더한다. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `song_folder` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `memo` TEXT, " +
+                "`sort_order` INTEGER NOT NULL, `archived_at` INTEGER, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `song_folder_item` (`id` TEXT NOT NULL, `folder_id` TEXT NOT NULL, " +
+                "`song_id` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`), FOREIGN KEY(`folder_id`) REFERENCES `song_folder`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`song_id`) REFERENCES `song`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )"
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_song_folder_item_folder_id_song_id` " +
+                "ON `song_folder_item` (`folder_id`, `song_id`)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_folder_item_song_id` ON `song_folder_item` (`song_id`)")
+    }
+}

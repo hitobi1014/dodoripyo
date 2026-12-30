@@ -12,6 +12,7 @@ import com.dodoripyo.app.core.database.dao.RoutineItemDao
 import com.dodoripyo.app.core.database.dao.SessionItemDao
 import com.dodoripyo.app.core.database.dao.SetLogDao
 import com.dodoripyo.app.core.database.dao.SongDao
+import com.dodoripyo.app.core.database.dao.SongFolderDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,6 +26,9 @@ object DaoModule {
 
     @Provides
     fun provideSongDao(database: AppDatabase): SongDao = database.songDao()
+
+    @Provides
+    fun provideSongFolderDao(database: AppDatabase): SongFolderDao = database.songFolderDao()
 
     @Provides
     fun provideBookDao(database: AppDatabase): BookDao = database.bookDao()

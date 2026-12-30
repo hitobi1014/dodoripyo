@@ -5,6 +5,8 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     val idLists = listOf(
         instruments.map { it.id },
         songs.map { it.id },
+        songFolders.map { it.id },
+        songFolderItems.map { it.id },
         books.map { it.id },
         bookChapters.map { it.id },
         itemCategories.map { it.id },
@@ -23,11 +25,14 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     if (linkedSongs.size != linkedSongs.toSet().size) return false
     val linkedBooks = practiceItems.mapNotNull { it.bookId }
     if (linkedBooks.size != linkedBooks.toSet().size) return false
+    // 한 폴더에 같은 곡은 한 번.
+    if (songFolderItems.distinctBy { it.folderId to it.songId }.size != songFolderItems.size) return false
     // 한 교재에 같은 번호의 챕터는 하나.
     if (bookChapters.distinctBy { it.bookId to it.number }.size != bookChapters.size) return false
 
     val instrumentIds = instruments.map { it.id }.toSet()
     val songIds = songs.map { it.id }.toSet()
+    val folderIds = songFolders.map { it.id }.toSet()
     val bookIds = books.map { it.id }.toSet()
     val chapterIds = bookChapters.map { it.id }.toSet()
     val categoryIds = itemCategories.map { it.id }.toSet()
@@ -37,6 +42,7 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     val sessionItemIds = sessionItems.map { it.id }.toSet()
 
     songs.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
+        songFolderItems.all { it.folderId in folderIds && it.songId in songIds } &&
         books.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
         bookChapters.all { it.bookId in bookIds } &&
         practiceItems.all {

@@ -7,6 +7,7 @@ import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.SongFolder
 import com.dodoripyo.app.domain.model.canonicalAccents
 import com.dodoripyo.app.domain.model.resolveAccents
 
@@ -85,6 +86,9 @@ data class SongEditUiState(
     val isArchived: Boolean = false,
     val form: SongForm = SongForm(),
     val instruments: List<Instrument> = emptyList(),
+    /** 고를 수 있는 폴더. 보관한 폴더는 빠진다. */
+    val folders: List<SongFolder> = emptyList(),
+    val folderIds: Set<String> = emptySet(),
     /** 저장을 눌러 본 뒤에만 오류를 보여 준다. */
     val showErrors: Boolean = false
 )

@@ -115,6 +115,24 @@ class BackupParserTest {
     }
 
     @Test
+    fun `곡 폴더 참조가 맞으면 통과하고 깨지면 거부한다`() {
+        val song =
+            BackupSong("song", "캐논", null, null, 70, null, 4, 4, "BEAT", 1, true, "CLICK", null, null, 1)
+        val folder = BackupSongFolder("folder", "봄 연주회")
+        val row = BackupSongFolderItem("row", "folder", "song")
+        val good = tables.copy(
+            songs = listOf(song),
+            songFolders = listOf(folder, folder.copy(id = "autumn")),
+            songFolderItems = listOf(row, row.copy(id = "row2", folderId = "autumn"))
+        )
+
+        assertEquals(ParseResult.Valid(data.copy(tables = good)), parse(json(data.copy(tables = good))))
+        assertBroken(good.copy(songs = emptyList()))
+        assertBroken(good.copy(songFolders = listOf(folder)))
+        assertBroken(good.copy(songFolderItems = listOf(row, row.copy(id = "same song"))))
+    }
+
+    @Test
     fun `겹치는 id와 모르는 값은 거부한다`() {
         assertBroken(tables.copy(setLogs = listOf(setLog, setLog)))
         assertBroken(tables.copy(practiceSessions = listOf(session.copy(status = "PAUSED"))))

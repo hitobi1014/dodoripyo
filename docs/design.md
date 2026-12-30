@@ -69,14 +69,14 @@ com.dodoripyo.app
 │  ├─ session/      연습 진행, 세션 요약, 사후 입력
 │  ├─ library/      연습 항목·카테고리·루틴 관리, 항목별 이전 기록
 │  ├─ metronome/    메트로놈 탭
-│  ├─ songs/        곡 목록, 곡 편집
+│  ├─ songs/        곡 목록, 곡 편집, 곡 폴더
 │  ├─ books/        교재 목록, 교재 편집, 챕터 완료 체크
 │  ├─ tuner/        튜너 탭
 │  ├─ instruments/  악기 관리
 │  ├─ profile/      프로필 탭 (레벨·악기별 레벨·업적·설정 진입)
 │  └─ settings/     설정, 백업·복원
 ├─ data/
-│  └─ repository/   Song, Book, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
+│  └─ repository/   Song, SongFolder, Book, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
 ├─ domain/
 │  ├─ model/        화면과 로직이 쓰는 모델 (DB 타입과 분리)
 │  └─ progress/     XP·레벨·잔디·연속일·업적 계산 (순수 Kotlin)
@@ -99,12 +99,14 @@ com.dodoripyo.app
 
 ## DB 스키마
 
-Room 테이블 13개와 DataStore 설정으로 구성한다. 모든 id는 UUID 문자열, 시각은 epoch 밀리초(Long), 목록 값은 JSON 문자열(TypeConverter)로 저장한다. 표에서 공통 컬럼(id, updated\_at)은 생략했다.
+Room 테이블 15개와 DataStore 설정으로 구성한다. 모든 id는 UUID 문자열, 시각은 epoch 밀리초(Long), 목록 값은 JSON 문자열(TypeConverter)로 저장한다. 표에서 공통 컬럼(id, updated\_at)은 생략했다.
 
 | 테이블 | 주요 컬럼 | 관계·비고 |
 | --- | --- | --- |
 | instrument | name, color, archived\_at | 삭제 대신 보관 (Q11) |
 | song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, rhythm, accents, sound, instrument\_id, favorite, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4). favorite은 v8에서 추가 |
+| song\_folder | name, memo, sort\_order, archived\_at | sort\_order는 만든 순서. v9에서 추가 |
+| song\_folder\_item | folder\_id, song\_id, sort\_order | (folder\_id, song\_id)는 고유. sort\_order는 연주 순서. folder 삭제 시 함께 삭제. 보관한 곡의 행은 남겨 자리를 지킨다. v9에서 추가 |
 | book | title, author, memo, instrument\_id, archived\_at | 제목만 필수. 달성률은 저장하지 않고 챕터에서 계산. v7에서 추가 |
 | book\_chapter | book\_id, number, name, done\_at, archived\_at | (book\_id, number)는 고유. done\_at은 사용자가 직접 체크한 시각. 챕터 수를 줄이면 보관. v7에서 추가 |
 | item\_category | name, sort\_order, kind, archived\_at | kind = SONG, BOOK, CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. BOOK은 첫 교재를 만들 때 생성. SONG과 BOOK은 보관·이름 변경 불가 |
@@ -125,9 +127,9 @@ Room 테이블 13개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 **교재(v7)**: 교재를 만들면 BOOK 카테고리에 연습 항목이 하나 생기고(book\_id는 고유), 루틴과 세션은 그 항목을 쓴다. 현재 챕터는 완료하지 않은 첫 챕터이고 저장하지 않는다. 세션에 항목을 담을 때 그 챕터를 session\_item.chapter\_id에 남기므로, 루틴을 고치지 않아도 진도를 따라가고 지난 기록은 바뀌지 않는다. 모두 끝냈거나 챕터가 없으면 비워 둔다. 달성률은 완료한 챕터 ÷ 전체 챕터(소수점 버림)다. 사후 입력에는 챕터를 남기지 않는다.
 
-**백업 파일 형식**: 지금은 6이고(4에서 미니 메트로놈 펼침 설정, 5에서 교재와 챕터, 6에서 곡 즐겨찾기를 더함) 1~5 형식도 가져온다.
+**백업 파일 형식**: 지금은 7이고(4에서 미니 메트로놈 펼침 설정, 5에서 교재와 챕터, 6에서 곡 즐겨찾기, 7에서 곡 폴더를 더함) 1~6 형식도 가져온다.
 
-**인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
+**인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), song\_folder\_item(song\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
 **마이그레이션**: 스키마 버전 1부터 시작하고 exportSchema를 켜서 스키마 JSON을 저장소에 남긴다. 출시 후 변경은 반드시 Migration을 작성하고, 파괴적 마이그레이션(fallbackToDestructiveMigration)은 쓰지 않는다.
 
@@ -160,7 +162,8 @@ class SessionViewModel(...) : ViewModel() {
 | 세션 요약 | 총 시간, 항목별 완료 세트·BPM, 미완료 세트 수, 얻을 XP, 레벨 업 여부, 루틴 변경 여부 | 메모 입력, 저장, 저장하지 않고 끝내기, 루틴에 반영, 돌아가기 |
 | 항목·루틴 관리 | 카테고리별 항목, 루틴 폴더·즐겨찾기, 검색어 | 항목·카테고리·루틴 추가·수정·보관, 항목 이전 기록 보기 |
 | 메트로놈 | BPM, 박자, 리듬 패턴, 박별 강세, 소리, 음량, 예비 박, 템포 올리기, 재생 중, 예비 박 중, 현재 박, 선택된 곡 | 재생·정지, 값 변경, 박 누르기, 탭 템포, 곡에 저장 |
-| 곡 | 곡 목록(목표 진행률, 즐겨찾기 묶음), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 즐겨찾기, 추가·수정·보관 |
+| 곡 | 곡 목록(목표 진행률, 즐겨찾기 묶음), 검색어, 정렬, 악기 필터 | 곡 선택(메트로놈 적용), 즐겨찾기, 폴더 만들기, 추가·수정·보관 |
+| 곡 폴더 | 이름, 메모, 연주 순서의 곡, 담을 수 있는 곡 | 곡 선택(메트로놈 적용), 여러 곡 담기, 빼기, 순서 변경, 이름·메모 수정, 보관·보관 취소 |
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
 | 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 레벨, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
 | 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침 | 값 변경, 백업 내보내기·가져오기 |

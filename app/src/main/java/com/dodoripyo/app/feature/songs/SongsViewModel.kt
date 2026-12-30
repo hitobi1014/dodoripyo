@@ -3,8 +3,10 @@ package com.dodoripyo.app.feature.songs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
+import com.dodoripyo.app.data.repository.SongFolderRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.Song
+import com.dodoripyo.app.domain.model.SongFolder
 import com.dodoripyo.app.service.SongMetronomeLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -21,6 +23,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SongsViewModel @Inject constructor(
     private val songRepository: SongRepository,
+    private val folderRepository: SongFolderRepository,
     instrumentRepository: InstrumentRepository,
     private val songLoader: SongMetronomeLoader
 ) : ViewModel() {
@@ -44,6 +47,10 @@ class SongsViewModel @Inject constructor(
             sections = sectionsOf(songs, filter.showArchived),
             instruments = instruments
         )
+    }.combine(
+        combine(folderRepository.observeFolders(), folderRepository.observeArchivedFolders(), ::Pair)
+    ) { state, (active, archived) ->
+        state.copy(folders = if (state.filter.showArchived) archived else active)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SongsUiState())
 
     // 검색어는 세그먼트를 옮기면 지운다.
@@ -63,6 +70,14 @@ class SongsViewModel @Inject constructor(
 
     fun onToggleFavorite(song: Song) {
         viewModelScope.launch { songRepository.setFavorite(song.id, !song.favorite) }
+    }
+
+    /** 만든 폴더를 바로 열어 곡을 담게 한다. */
+    fun onCreateFolder(name: String, memo: String) {
+        viewModelScope.launch {
+            val id = folderRepository.save(SongFolder(name = name, memo = memo))
+            effectChannel.send(SongsEffect.OpenFolder(id))
+        }
     }
 
     /** 곡 설정을 메트로놈에 적용한 뒤 화면을 옮긴다. */

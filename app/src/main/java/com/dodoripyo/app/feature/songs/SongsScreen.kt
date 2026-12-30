@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 fun SongsScreen(
     onAddSong: () -> Unit,
     onEditSong: (String) -> Unit,
+    onOpenFolder: (String) -> Unit,
     onOpenMetronome: () -> Unit,
     // 다른 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
     booksContent: @Composable () -> Unit,
@@ -48,8 +52,22 @@ fun SongsScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 SongsEffect.OpenMetronome -> onOpenMetronome()
+                is SongsEffect.OpenFolder -> onOpenFolder(effect.folderId)
             }
         }
+    }
+    var isCreatingFolder by rememberSaveable { mutableStateOf(false) }
+    if (isCreatingFolder) {
+        SongFolderDialog(
+            title = stringResource(R.string.song_folder_create),
+            initialName = "",
+            initialMemo = "",
+            onSave = { name, memo ->
+                viewModel.onCreateFolder(name, memo)
+                isCreatingFolder = false
+            },
+            onDismiss = { isCreatingFolder = false }
+        )
     }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -104,6 +122,18 @@ fun SongsScreen(
                 // 마지막 카드가 추가 버튼에 가리지 않게 한다.
                 contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
             ) {
+                // 찾는 동안에는 결과가 바로 보이게 폴더를 접는다. 곡도 폴더도 없으면 곡 추가부터 안내한다.
+                val hasContent = uiState.folders.isNotEmpty() || uiState.sections.isNotEmpty()
+                val canCreate = !filter.showArchived
+                if (!filter.isSearchOpen && hasContent && (canCreate || uiState.folders.isNotEmpty())) {
+                    item(key = "folders") {
+                        SongFolderRow(
+                            folders = uiState.folders,
+                            onOpen = onOpenFolder,
+                            onCreate = { isCreatingFolder = true }.takeIf { canCreate }
+                        )
+                    }
+                }
                 // 즐겨찾기가 없으면 제목 없이 늘어놓는다.
                 val hasFavorites = uiState.sections.any { it.isFavorite }
                 uiState.sections.forEach { section ->
