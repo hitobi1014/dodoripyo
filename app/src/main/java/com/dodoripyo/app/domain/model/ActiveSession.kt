@@ -31,9 +31,6 @@ data class SessionEntry(
     val chapter: ChapterRef? = null
 ) {
     val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
-
-    /** 아직 안 끝낸 세트가 있는지. 세트가 없는 항목은 진행 중이 아니다. */
-    val hasPendingSet: Boolean get() = sets.any { !it.isDone }
 }
 
 data class ActiveSession(
@@ -52,5 +49,12 @@ data class ActiveSession(
 
     /** 완료한 세트가 하나라도 있는지. 없으면 저장할 기록이 없다. */
     val hasDoneSet: Boolean get() = entries.any { entry -> entry.sets.any { it.isDone } }
+
+    /** 하단 [세트 완료]가 끝낼 세트. 타이머가 도는 세트가 먼저고, 없으면 지금 항목의 안 끝낸 첫 세트다. */
+    val setToComplete: SessionSet?
+        get() {
+            val pending = entries.getOrNull(clock.currentIndex)?.sets.orEmpty().filter { !it.isDone }
+            return pending.firstOrNull { it.id == clock.setTimerSetId } ?: pending.firstOrNull()
+        }
     val incompleteSetCount: Int get() = entries.sumOf { entry -> entry.sets.count { !it.isDone } }
 }

@@ -18,37 +18,40 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.domain.model.ActiveSession
 
-/** 메모, 이전 항목, 다음 항목. 안 끝낸 세트가 있으면 다음 버튼을 숨긴다(못 채워도 밀거나 목록에서 골라 넘어간다). */
+/** 이전 항목과 주 버튼. 주 버튼은 안 끝낸 세트가 있으면 세트 완료, 모두 끝내면 다음 항목(마지막은 연습 끝내기)이다. */
 @Composable
 internal fun SessionBottomBar(
     session: ActiveSession,
-    onMemo: () -> Unit,
+    onCompleteSet: (setId: String) -> Unit,
     onSelectEntry: (Int) -> Unit,
     onFinish: () -> Unit
 ) {
     val index = session.clock.currentIndex
     val next = session.entries.getOrNull(index + 1)
-    val hasPendingSet = session.entries.getOrNull(index)?.hasPendingSet == true
+    val setToComplete = session.setToComplete
     val height = Modifier.height(DodoSpacing.xLarge)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
     ) {
-        val memoModifier = if (hasPendingSet) height.weight(1f) else height
-        DodoOutlinedButton(onClick = onMemo, modifier = memoModifier) { Text(stringResource(R.string.item_field_memo)) }
         if (index > 0) {
             DodoOutlinedButton(onClick = { onSelectEntry(index - 1) }, modifier = height) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.session_previous))
             }
         }
-        if (hasPendingSet) return@Row
-        val onNext = { if (next == null) onFinish() else onSelectEntry(index + 1) }
-        val label = if (next == null) {
-            stringResource(R.string.session_finish_practice)
-        } else {
-            stringResource(R.string.session_next, next.name)
+        val onClick = {
+            when {
+                setToComplete != null -> onCompleteSet(setToComplete.id)
+                next == null -> onFinish()
+                else -> onSelectEntry(index + 1)
+            }
         }
-        DodoButton(onClick = onNext, modifier = height.weight(1f)) {
+        val label = when {
+            setToComplete != null -> stringResource(R.string.session_complete_set)
+            next == null -> stringResource(R.string.session_finish_practice)
+            else -> stringResource(R.string.session_next, next.name)
+        }
+        DodoButton(onClick = onClick, modifier = height.weight(1f)) {
             Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

@@ -283,6 +283,7 @@
     <string name="session_pause">일시정지</string>
     <string name="session_resume">다시 시작</string>
     <string name="session_finish">종료</string>
+    <string name="session_complete_set">세트 완료</string>
     <string name="session_finish_practice">연습 끝내기</string>
     <string name="session_collapse">접기</string>
     <string name="session_empty">연습할 항목을 골라 주세요.</string>
@@ -308,6 +309,7 @@
         <string name="session_previous">이전 항목</string>
     <string name="session_next">다음 항목 · %1$s</string>
     <string name="session_memo_title">이 항목 메모</string>
+    <string name="session_memo_add">메모 남기기</string>
     <string name="session_set_count">세트 %1$d개</string>
     <string name="session_set_add_cd">세트 추가</string>
     <string name="session_set_remove_last_cd">마지막 세트 삭제</string>
@@ -382,6 +384,10 @@
     <string name="summary_memo_hint">잘 된 점, 다음에 고칠 점</string>
     <string name="summary_continue">계속 연습</string>
     <string name="summary_save">저장하고 끝내기</string>
+    <string name="summary_discard">저장하지 않고 끝내기</string>
+    <string name="summary_discard_title">저장하지 않고 끝낼까요?</string>
+    <string name="summary_discard_message">이번 연습 기록이 모두 사라지고 되돌릴 수 없어요.</string>
+    <string name="summary_discard_confirm">기록 버리기</string>
     <string name="summary_routine_title">루틴에도 반영할까요?</string>
     <string name="summary_routine_message">이번에 바꾼 항목 순서와 세트를 루틴에 저장해요.</string>
     <string name="summary_routine_apply">반영하기</string>

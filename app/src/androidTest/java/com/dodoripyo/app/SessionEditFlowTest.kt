@@ -1,6 +1,7 @@
 package com.dodoripyo.app
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -10,9 +11,11 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextRange
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
@@ -179,26 +182,78 @@ class SessionEditFlowTest {
         }
     }
 
-    // 안 끝낸 세트가 있는 동안에는 다음 버튼을 숨기고, 모두 끝내면 보여 준다.
+    // 하단 버튼은 세트를 하나씩 끝내고, 모두 끝내면 다음 항목 버튼으로 바뀐다.
     @Test
-    fun nextButtonAppearsOnlyWhenAllSetsAreDone() {
+    fun bottomButtonCompletesSetsThenMovesToTheNextItem() {
         hilt.inject()
         runBlocking {
             prepare()
             sessions.start("instrument", "routine")
         }
+        val complete = string(R.string.session_complete_set)
         val next = string(R.string.session_next, "스케일")
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            text(string(R.string.item_field_memo)).assertIsDisplayed()
+            text(complete).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sets().map { it.doneAt != null } == listOf(true, false) }
             assertTrue(compose.onAllNodes(hasText(next)).fetchSemanticsNodes().isEmpty())
 
-            described(string(R.string.session_complete_all)).performClick()
+            text(complete).performClick()
+            text(next)
+            assertTrue(sets().all { it.doneAt != null })
+            assertEquals(0, currentIndex())
+
             text(next).performClick()
             compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
+            text(complete)
+        }
+    }
+
+    // 값 칸을 누르면 모두 선택되어, 지우지 않고 친 숫자가 값을 바꾼다.
+    @Test
+    fun tappingASetValueSelectsItAll() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(TIMEOUT_MS) {
-                compose.onAllNodes(hasText(string(R.string.session_finish_practice))).fetchSemanticsNodes().isEmpty()
+                compose.onAllNodes(hasText(string(R.string.session_reps, 3))).fetchSemanticsNodes().isNotEmpty()
             }
+            compose.onAllNodes(hasText(string(R.string.session_reps, 3)))[0].performClick()
+            val field = described(string(R.string.session_value_field_cd))
+            field.performClick()
+            compose.waitUntil(TIMEOUT_MS) {
+                field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange] == TextRange(0, 1)
+            }
+            field.performTextInput("12")
+            text(string(R.string.confirm)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sets().first().target == 12 }
+        }
+    }
+
+    // 메모는 항목 카드에서 쓰고, 적은 내용이 카드에 보인다.
+    @Test
+    fun memoIsWrittenAndShownOnTheItemCard() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_memo_add)).performClick()
+            text(string(R.string.session_memo_title))
+            compose.onNode(hasSetTextAction()).performTextReplacement("손목 힘 빼기")
+            text(string(R.string.save)).performClick()
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()
+            }
+            text("손목 힘 빼기").assertIsDisplayed()
         }
     }
 
@@ -289,6 +344,37 @@ class SessionEditFlowTest {
                 compose.onAllNodes(hasText(string(R.string.session_nothing_title))).fetchSemanticsNodes().isEmpty()
             )
             assertEquals(1, sessionCount())
+        }
+    }
+
+    // 요약에서 저장하지 않고 끝내면 확인을 거쳐 기록이 남지 않는다.
+    @Test
+    fun summaryCanDiscardThePracticeAfterConfirming() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+        runBlocking { sessions.setDone(sets().first().id, true) }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_finish)).performClick()
+            text(string(R.string.summary_discard)).performClick()
+            // 취소하면 그대로 남는다.
+            text(string(R.string.summary_discard_title))
+            text(string(R.string.cancel)).performClick()
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasText(string(R.string.summary_discard_title))).fetchSemanticsNodes().isEmpty()
+            }
+            assertEquals(1, sessionCount())
+
+            text(string(R.string.summary_discard)).performClick()
+            text(string(R.string.summary_discard_confirm)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { sessionCount() == 0 }
+            // 기록 홈으로 돌아온다.
+            text(string(R.string.log_start_routine)).assertIsDisplayed()
+            runBlocking { assertEquals(null, database.activeSessionStateDao().get()) }
         }
     }
 

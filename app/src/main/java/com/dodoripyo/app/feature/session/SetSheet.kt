@@ -173,15 +173,16 @@ private fun SetEditor(
 
     // BPM은 끝낸 세트에만 남는다.
     if (set.isDone) {
+        val bpmField = rememberSelectAllField(bpm) { bpm = it.filter(Char::isDigit).take(REPS_DIGITS) }
         OutlinedTextField(
             shape = MaterialTheme.shapes.medium,
-            value = bpm,
-            onValueChange = { bpm = it.filter(Char::isDigit).take(REPS_DIGITS) },
+            value = bpmField.value,
+            onValueChange = bpmField.onValueChange,
             label = { Text(stringResource(R.string.session_bpm_label)) },
             isError = !bpmValid,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().onFocusChanged { bpmField.onFocusChange(it.isFocused) }
         )
     }
     if (!focused) {
@@ -290,9 +291,10 @@ private fun ValueField(
         else -> colors.outline
     }
     val description = stringResource(R.string.session_value_field_cd)
+    val field = rememberSelectAllField(text, onTextChange)
     BasicTextField(
-        value = text,
-        onValueChange = onTextChange,
+        value = field.value,
+        onValueChange = field.onValueChange,
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineMedium.copy(
             color = if (isError) colors.error else colors.onSurface,
@@ -302,7 +304,10 @@ private fun ValueField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier
             .height(64.dp)
-            .onFocusChanged { onFocusChange(it.isFocused) }
+            .onFocusChanged {
+                field.onFocusChange(it.isFocused)
+                onFocusChange(it.isFocused)
+            }
             .border(
                 BorderStroke(
                     if (isFocused ||

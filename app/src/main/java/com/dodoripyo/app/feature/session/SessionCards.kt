@@ -1,12 +1,15 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
@@ -52,12 +56,13 @@ private fun TextStyle.centered() = copy(
 /** UI 테스트가 항목 카드를 찾는 표시. */
 const val ITEM_CARD_TAG = "session_item_card"
 
-/** 지금 항목. 한 줄 제목과 한 줄 요약으로 줄이고, 대체·삭제는 더보기 메뉴에 둔다. */
+/** 지금 항목. 제목, 요약, 메모를 한 줄씩 두고, 대체·삭제는 더보기 메뉴에 둔다. */
 @Composable
 internal fun CurrentItemCard(
     entry: SessionEntry,
     seconds: Int,
     previous: PreviousRecord?,
+    onMemo: () -> Unit,
     onReplace: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -100,7 +105,7 @@ internal fun CurrentItemCard(
                     modifier = Modifier.padding(end = DodoSpacing.card)
                 )
             }
-            val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo)
+            val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo)
                 .joinToString(" · ")
             if (summary.isNotEmpty()) {
                 Text(
@@ -112,7 +117,39 @@ internal fun CurrentItemCard(
                     modifier = Modifier.padding(end = DodoSpacing.card)
                 )
             }
+            MemoRow(entry.memo, onMemo)
         }
+    }
+}
+
+/** 이번 연습의 항목 메모. 누르면 고치는 창이 열리고, 비어 있으면 쓰라고 안내한다. */
+@Composable
+private fun MemoRow(memo: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val hasMemo = !memo.isNullOrBlank()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.session_memo_title), onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(end = DodoSpacing.card),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_edit),
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = if (hasMemo) memo.orEmpty() else stringResource(R.string.session_memo_add),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (hasMemo) colors.onSurface else colors.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
