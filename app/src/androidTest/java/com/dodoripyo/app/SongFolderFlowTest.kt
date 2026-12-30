@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
 
 private const val TIMEOUT_MS = 5_000L
 
-/** 곡 탭에서 즐겨찾기를 켜고, 폴더를 만들어 고른 순서대로 곡을 담는다. */
+/** 라이브러리 탭에서 즐겨찾기를 켜고, 폴더를 만들어 고른 순서대로 곡을 담는다. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class SongFolderFlowTest {
@@ -52,7 +52,7 @@ class SongFolderFlowTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            text(string(R.string.tab_songs)).performClick()
+            text(string(R.string.tab_library)).performClick()
             text("캐논")
             described(string(R.string.routine_favorite)).performClick()
             text(string(R.string.routines_favorites))

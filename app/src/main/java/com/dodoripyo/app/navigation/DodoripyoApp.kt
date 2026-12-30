@@ -3,6 +3,7 @@ package com.dodoripyo.app.navigation
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -59,7 +60,11 @@ private val NavDestination.isTopLevel: Boolean
     get() = TopLevelDestination.entries.any { hasRoute(it.routeClass) }
 
 @Composable
-fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel: LaunchViewModel = hiltViewModel()) {
+fun DodoripyoApp(
+    openSessionRequests: Flow<Unit> = emptyFlow(),
+    launchViewModel: LaunchViewModel = hiltViewModel(),
+    sessionBarViewModel: SessionBarViewModel = hiltViewModel()
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -79,6 +84,9 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             navController.navigate(SessionRoute) { launchSingleTop = true }
         }
     }
+
+    // 연습 화면을 접는 순간 바가 바로 보이도록 바가 숨어 있을 때도 구독한다. 읽는 곳은 bottomBar뿐이라 거기만 다시 그린다.
+    val sessionBar by sessionBarViewModel.uiState.collectAsStateWithLifecycle()
 
     var isHomeLoaded by remember { mutableStateOf(false) }
     var isSessionLoaded by remember { mutableStateOf(false) }
@@ -105,17 +113,20 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
         bottomBar = {
             // 편집 화면처럼 탭이 아닌 화면에서는 하단 탭을 숨긴다.
             if (currentDestination?.isTopLevel == false) return@Scaffold
-            DodoBottomBar(
-                items = TopLevelDestination.entries.map { tab ->
-                    DodoBottomBarItem(
-                        label = stringResource(tab.labelRes),
-                        iconRes = tab.iconRes,
-                        selectedIconRes = tab.selectedIconRes,
-                        selected = currentDestination?.hasRoute(tab.routeClass) == true,
-                        onClick = { openTab(tab.route) }
-                    )
-                }
-            )
+            Column {
+                sessionBar?.let { SessionBar(it, onClick = openSession) }
+                DodoBottomBar(
+                    items = TopLevelDestination.entries.map { tab ->
+                        DodoBottomBarItem(
+                            label = stringResource(tab.labelRes),
+                            iconRes = tab.iconRes,
+                            selectedIconRes = tab.selectedIconRes,
+                            selected = currentDestination?.hasRoute(tab.routeClass) == true,
+                            onClick = { openTab(tab.route) }
+                        )
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -155,8 +166,8 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             composable<ManualEntryRoute> { ManualEntryScreen(onClose = { navController.popBackStack() }) }
             composable<SessionRoute> {
                 SessionScreen(
-                    // 접으면 어디서 시작했든 기록 탭으로 간다.
-                    onCollapse = { navController.popBackStack(LogRoute, inclusive = false) },
+                    // 접으면 연습을 열기 전에 보던 화면으로 돌아간다.
+                    onCollapse = { navController.popBackStack(SessionRoute, inclusive = true) },
                     onClose = { navController.popBackStack(LogRoute, inclusive = false) },
                     onOpenSummary = { navController.navigate(SummaryRoute(it)) { launchSingleTop = true } },
                     onLoaded = { isSessionLoaded = true }

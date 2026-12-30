@@ -30,29 +30,18 @@ import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
-import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.Routine
 
-/** 진행 중이면 이어하기, 아니면 악기를 골라 시작한다. */
+/** 악기를 골라 시작한다. 진행 중이면 하단 메뉴 위의 이어서 하기 바가 대신하므로 비워 둔다. */
 @Composable
 internal fun StartSection(uiState: HomeUiState, actions: HomeActions, onChooseRoutine: () -> Unit) {
     val height = Modifier.height(DodoSpacing.xLarge)
     when {
-        uiState.hasActiveSession -> DodoCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(DodoSpacing.card),
-                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
-            ) {
-                Text(text = stringResource(R.string.session_in_progress), style = MaterialTheme.typography.titleSmall)
-                DodoButton(onClick = actions.onOpenSession, modifier = height.fillMaxWidth()) {
-                    Text(stringResource(R.string.session_continue))
-                }
-            }
-        }
+        uiState.hasActiveSession -> Unit
 
         uiState.instruments.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
             Text(text = stringResource(R.string.log_need_instrument), style = MaterialTheme.typography.bodyMedium)

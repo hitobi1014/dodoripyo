@@ -2,7 +2,7 @@
     <string name="app_name">도돌이표</string>
     <string name="tab_log">기록</string>
     <string name="tab_metronome">메트로놈</string>
-    <string name="tab_songs">곡</string>
+    <string name="tab_library">라이브러리</string>
     <string name="tab_tuner">튜너</string>
     <string name="tab_profile">프로필</string>
     <string name="profile_total_time">누적 연습</string>
@@ -73,7 +73,8 @@
     <string name="tempo_allegro">알레그로</string>
     <string name="tempo_presto">프레스토</string>
     <string name="tempo_prestissimo">프레스티시모</string>
-    <string name="songs_title">곡과 연습 항목</string>
+    <string name="songs_title">라이브러리</string>
+    <string name="segment_songs">곡</string>
     <string name="segment_books">교재</string>
     <string name="segment_items">연습 항목</string>
     <string name="segment_routines">루틴</string>
@@ -285,6 +286,7 @@
     <string name="routine_apply">적용</string>
     <string name="session_in_progress">진행 중인 연습이 있어요</string>
     <string name="session_continue">이어서 하기</string>
+    <string name="session_bar_status">%1$s · %2$s</string>
     <string name="session_already">끝낸 뒤에 새로 시작할 수 있어요.</string>
     <string name="log_need_instrument">연습하려면 악기를 먼저 추가해 주세요.</string>
     <string name="log_add_instrument">악기 추가</string>

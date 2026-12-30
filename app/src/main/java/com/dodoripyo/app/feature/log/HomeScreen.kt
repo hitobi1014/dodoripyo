@@ -36,7 +36,6 @@ import java.time.LocalDate
 /** 홈에서 할 수 있는 일. 미리보기는 빈 값을 쓴다. */
 data class HomeActions(
     val onOpenInstruments: () -> Unit = {},
-    val onOpenSession: () -> Unit = {},
     val onAddPast: () -> Unit = {},
     /** 기록 목록. 악기와 날짜가 null이면 전체를 처음부터 보여 준다. */
     val onOpenList: (String?, LocalDate?) -> Unit = { _, _ -> },
@@ -72,7 +71,6 @@ fun HomeScreen(
         uiState,
         HomeActions(
             onOpenInstruments = onOpenInstruments,
-            onOpenSession = onOpenSession,
             onAddPast = onAddPast,
             onOpenList = onOpenList,
             onOpenRecord = onOpenRecord,
