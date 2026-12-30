@@ -16,9 +16,20 @@ data class Song(
     val accents: List<BeatAccent> = emptyList(),
     val sound: ClickSound = ClickSound.CLICK,
     val instrumentId: String? = null,
+    /** 켜면 목록 맨 위 묶음에 온다. */
+    val favorite: Boolean = false,
     val updatedAt: Long = 0,
     val archivedAt: Long? = null
 )
+
+/** 곡 목록의 묶음. 즐겨찾기가 먼저다. */
+data class SongSection(val isFavorite: Boolean, val songs: List<Song>)
+
+/** 받은 순서를 지키며 즐겨찾기와 나머지로 나눈다. 빈 묶음은 뺀다. */
+fun songSections(songs: List<Song>): List<SongSection> {
+    val (favorites, others) = songs.partition { it.favorite }
+    return listOf(SongSection(true, favorites), SongSection(false, others)).filter { it.songs.isNotEmpty() }
+}
 
 /** BPM의 기준 음표(Q2). BEAT = 박 단위 음표, DOTTED = 점음표. */
 enum class BpmBasis { BEAT, DOTTED }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.data.repository.SongFolderRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.Song
 import com.dodoripyo.app.domain.model.withMetronome
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 class SongEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val songRepository: SongRepository,
+    private val folderRepository: SongFolderRepository,
     private val settingsRepository: SettingsRepository,
     instrumentRepository: InstrumentRepository
 ) : ViewModel() {
@@ -52,25 +54,40 @@ class SongEditViewModel @Inject constructor(
                 return@launch
             }
             original = song
+            val folderIds = if (song.id.isEmpty()) emptySet() else folderRepository.folderIdsOf(song.id)
             state.update {
-                it.copy(isLoading = false, isArchived = song.archivedAt != null, form = SongForm.from(song))
+                it.copy(
+                    isLoading = false,
+                    isArchived = song.archivedAt != null,
+                    form = SongForm.from(song),
+                    folderIds = folderIds
+                )
             }
         }
         viewModelScope.launch {
             instrumentRepository.observeInstruments().collect { list -> state.update { it.copy(instruments = list) } }
         }
+        viewModelScope.launch {
+            folderRepository.observeFolders().collect { list -> state.update { it.copy(folders = list) } }
+        }
     }
 
     fun onFormChange(form: SongForm) = state.update { it.copy(form = form) }
 
+    fun onFolderToggle(id: String) = state.update {
+        it.copy(folderIds = if (id in it.folderIds) it.folderIds - id else it.folderIds + id)
+    }
+
     fun onSave() {
         val form = state.value.form
+        val folderIds = state.value.folderIds
         if (!form.isValid) {
             state.update { it.copy(showErrors = true) }
             return
         }
         runAndClose {
             val id = songRepository.save(form.toSong(original))
+            folderRepository.setFolders(id, folderIds)
             // 메트로놈에서 만든 곡은 바로 선택된 곡이 된다.
             if (fromMetronome) settingsRepository.setMetronomeSongId(id)
         }

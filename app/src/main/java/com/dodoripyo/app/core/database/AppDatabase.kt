@@ -16,6 +16,7 @@ import com.dodoripyo.app.core.database.dao.RoutineItemDao
 import com.dodoripyo.app.core.database.dao.SessionItemDao
 import com.dodoripyo.app.core.database.dao.SetLogDao
 import com.dodoripyo.app.core.database.dao.SongDao
+import com.dodoripyo.app.core.database.dao.SongFolderDao
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
 import com.dodoripyo.app.core.database.entity.BookChapterEntity
@@ -29,11 +30,15 @@ import com.dodoripyo.app.core.database.entity.RoutineItemEntity
 import com.dodoripyo.app.core.database.entity.SessionItemEntity
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
+import com.dodoripyo.app.core.database.entity.SongFolderEntity
+import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
 
 @Database(
     entities = [
         InstrumentEntity::class,
         SongEntity::class,
+        SongFolderEntity::class,
+        SongFolderItemEntity::class,
         BookEntity::class,
         BookChapterEntity::class,
         ItemCategoryEntity::class,
@@ -57,6 +62,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun songDao(): SongDao
 
+    abstract fun songFolderDao(): SongFolderDao
+
     abstract fun bookDao(): BookDao
 
     abstract fun itemCategoryDao(): ItemCategoryDao
@@ -78,6 +85,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun activeSessionStateDao(): ActiveSessionStateDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 9
     }
 }

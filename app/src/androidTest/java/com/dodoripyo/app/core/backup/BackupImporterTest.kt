@@ -20,6 +20,8 @@ import com.dodoripyo.app.core.database.session
 import com.dodoripyo.app.core.database.sessionItem
 import com.dodoripyo.app.core.database.setLog
 import com.dodoripyo.app.core.database.song
+import com.dodoripyo.app.core.database.songFolder
+import com.dodoripyo.app.core.database.songFolderItem
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.ClickSound
@@ -82,7 +84,9 @@ class BackupImporterTest {
     private suspend fun Device.fill() {
         db.insertSessionParents()
         db.instrumentDao().insert(instrument("archived").copy(archivedAt = 5))
-        db.songDao().insert(song())
+        db.songDao().insert(song().copy(favorite = true))
+        db.songFolderDao().insert(songFolder().copy(memo = "3월"))
+        db.songFolderDao().insertItems(listOf(songFolderItem()))
         db.routineDao().insert(routine())
         db.routineItemDao().insert(routineItem())
         db.practiceSessionDao().insert(session().copy(status = SessionStatus.DONE))

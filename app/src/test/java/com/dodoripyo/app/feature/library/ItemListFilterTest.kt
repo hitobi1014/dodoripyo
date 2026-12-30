@@ -27,4 +27,11 @@ class ItemListFilterTest {
         assertEquals(listOf("basics"), result.map { it.category.id })
         assertEquals(listOf("Scale"), result.single().items.map { it.name })
     }
+
+    @Test
+    fun `초성으로 찾는다`() {
+        val result = filterGroups(listOf(group("korean", "롱톤", "체르니 30")), "ㅊㄹㄴ")
+
+        assertEquals(listOf("체르니 30"), result.single().items.map { it.name })
+    }
 }

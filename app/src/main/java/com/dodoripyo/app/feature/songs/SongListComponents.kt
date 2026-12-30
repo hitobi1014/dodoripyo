@@ -27,6 +27,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.Song
 
@@ -112,8 +113,9 @@ internal fun SongFilterBar(
     }
 }
 
+/** [onToggleFavorite]가 없으면 별을 그리지 않는다. */
 @Composable
-internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit) {
+internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit, onToggleFavorite: (() -> Unit)?) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
@@ -138,6 +140,9 @@ internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = muted
                 )
+            }
+            if (onToggleFavorite != null) {
+                FavoriteButton(isFavorite = song.favorite, onClick = onToggleFavorite)
             }
             IconButton(onClick = onEdit) {
                 Icon(

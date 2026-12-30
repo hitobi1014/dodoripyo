@@ -35,6 +35,7 @@ import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.ItemMultiPickerSheet
+import com.dodoripyo.app.core.designsystem.ItemPickerPurpose
 import com.dodoripyo.app.core.designsystem.ItemPickerSheet
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
@@ -56,7 +57,11 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
         } else {
             ItemMultiPickerSheet(
                 groups = uiState.pickerGroups,
-                startsPractice = session.entries.isEmpty(),
+                purpose = if (session.entries.isEmpty()) {
+                    ItemPickerPurpose.START_PRACTICE
+                } else {
+                    ItemPickerPurpose.ADD_TO_PRACTICE
+                },
                 onConfirm = viewModel::onPickMany,
                 onDismiss = viewModel::onDismiss
             )

@@ -14,6 +14,8 @@ import com.dodoripyo.app.core.backup.BackupSession
 import com.dodoripyo.app.core.backup.BackupSessionItem
 import com.dodoripyo.app.core.backup.BackupSetLog
 import com.dodoripyo.app.core.backup.BackupSong
+import com.dodoripyo.app.core.backup.BackupSongFolder
+import com.dodoripyo.app.core.backup.BackupSongFolderItem
 import com.dodoripyo.app.core.backup.BackupTables
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
@@ -34,6 +36,8 @@ import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
+import com.dodoripyo.app.core.database.entity.SongFolderEntity
+import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
 
 /**
  * 모든 테이블을 한 트랜잭션에서 비우고 [tables]로 채운다. 중간에 실패하면 원래 데이터가 남는다.
@@ -56,10 +60,14 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         dao.deleteItemCategories()
         dao.deleteBookChapters()
         dao.deleteBooks()
+        dao.deleteSongFolderItems()
+        dao.deleteSongFolders()
         dao.deleteSongs()
         dao.deleteInstruments()
         dao.insertInstruments(tables.instruments.map { it.toEntity() })
         dao.insertSongs(tables.songs.map { it.toEntity() })
+        dao.insertSongFolders(tables.songFolders.map { it.toEntity() })
+        dao.insertSongFolderItems(tables.songFolderItems.map { it.toEntity() })
         dao.insertBooks(tables.books.map { it.toEntity() })
         dao.insertBookChapters(tables.bookChapters.map { it.toEntity() })
         dao.insertItemCategories(tables.itemCategories.map { it.toEntity() })
@@ -111,7 +119,9 @@ suspend fun AppDatabase.readBackupTables(): BackupTables = withTransaction {
         achievements = dao.getAchievements().map { it.toBackup() },
         activeSessionStates = dao.getActiveSessionStates().map { it.toBackup() },
         books = dao.getBooks().map { it.toBackup() },
-        bookChapters = dao.getBookChapters().map { it.toBackup() }
+        bookChapters = dao.getBookChapters().map { it.toBackup() },
+        songFolders = dao.getSongFolders().map { it.toBackup() },
+        songFolderItems = dao.getSongFolderItems().map { it.toBackup() }
     )
 }
 
@@ -137,9 +147,27 @@ internal fun SongEntity.toBackup() = BackupSong(
     accentFirst = accentFirst,
     rhythm = rhythm,
     accents = accents,
+    favorite = favorite,
     sound = sound.name,
     instrumentId = instrumentId,
     archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+internal fun SongFolderEntity.toBackup() = BackupSongFolder(
+    id = id,
+    name = name,
+    memo = memo,
+    sortOrder = sortOrder,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+internal fun SongFolderItemEntity.toBackup() = BackupSongFolderItem(
+    id = id,
+    folderId = folderId,
+    songId = songId,
+    sortOrder = sortOrder,
     updatedAt = updatedAt
 )
 
@@ -302,9 +330,27 @@ private fun BackupSong.toEntity() = SongEntity(
     accentFirst = accentFirst,
     rhythm = rhythm,
     accents = accents,
+    favorite = favorite,
     sound = enumValueOf<ClickSound>(sound),
     instrumentId = instrumentId,
     archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupSongFolder.toEntity() = SongFolderEntity(
+    id = id,
+    name = name,
+    memo = memo,
+    sortOrder = sortOrder,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupSongFolderItem.toEntity() = SongFolderItemEntity(
+    id = id,
+    folderId = folderId,
+    songId = songId,
+    sortOrder = sortOrder,
     updatedAt = updatedAt
 )
 

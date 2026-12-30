@@ -33,6 +33,10 @@ data class EntryEdit(val entryId: String, val name: String, val form: ItemForm, 
 fun newEntry(id: String, item: PracticeItem) =
     RoutineEntry(id, item.id, item.name, item.type, item.targets, item.restSeconds)
 
+/** 고른 순서대로 맨 뒤에 붙인다. 이미 담은 항목도 한 번 더 담는다. */
+fun List<RoutineEntry>.withItems(items: List<PracticeItem>, newId: () -> String): List<RoutineEntry> =
+    this + items.map { newEntry(newId(), it) }
+
 data class RoutineEditUiState(
     val isLoading: Boolean = true,
     val isNew: Boolean = true,
