@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,8 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -91,14 +94,42 @@ internal fun BpmDisplay(uiState: MetronomeUiState, onBpmChange: (Int) -> Unit) {
         }
     )
     val isDotted = uiState.settings.clickBpm != uiState.settings.bpm
-    Text(
+    TempoMarkingButton(
         text = stringResource(
             if (isDotted) R.string.metronome_bpm_marking_dotted else R.string.metronome_bpm_marking,
             stringResource(uiState.tempoMarking.labelRes)
         ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        selected = uiState.tempoMarking,
+        onSelect = onBpmChange
     )
+}
+
+/** 지금 BPM의 빠르기말. 누르면 빠르기말로 BPM을 맞추는 시트가 열린다. */
+@Composable
+private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: (Int) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    if (isOpen) TempoMarkingSheet(selected, onSelect) { isOpen = false }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(DodoRadius.button))
+            .clickable(onClickLabel = stringResource(R.string.tempo_sheet_title), role = Role.Button) { isOpen = true }
+            .heightIn(min = DodoSpacing.xLarge)
+            .padding(horizontal = DodoSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Icon(
+            painterResource(R.drawable.ic_expand),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
 
 @Composable

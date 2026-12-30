@@ -73,6 +73,16 @@
     <string name="tempo_allegro">알레그로</string>
     <string name="tempo_presto">프레스토</string>
     <string name="tempo_prestissimo">프레스티시모</string>
+    <string name="tempo_largo_original" translatable="false">Largo</string>
+    <string name="tempo_larghetto_original" translatable="false">Larghetto</string>
+    <string name="tempo_adagio_original" translatable="false">Adagio</string>
+    <string name="tempo_andante_original" translatable="false">Andante</string>
+    <string name="tempo_moderato_original" translatable="false">Moderato</string>
+    <string name="tempo_allegro_original" translatable="false">Allegro</string>
+    <string name="tempo_presto_original" translatable="false">Presto</string>
+    <string name="tempo_prestissimo_original" translatable="false">Prestissimo</string>
+    <string name="tempo_sheet_title">빠르기말로 맞추기</string>
+    <string name="tempo_sheet_hint">고르면 오른쪽의 BPM으로 맞춰요. 책마다 값이 조금씩 달라요.</string>
     <string name="songs_title">라이브러리</string>
     <string name="segment_songs">곡</string>
     <string name="segment_books">교재</string>
