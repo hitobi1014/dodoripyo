@@ -36,6 +36,7 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.MeterAndRhythm
+import com.dodoripyo.app.core.designsystem.SoundPickerRow
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
@@ -112,7 +113,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                 modifier = Modifier.weight(1f)
             )
         }
-        SongMetronomeSection(form, viewModel::onFormChange)
+        SongMetronomeSection(form, viewModel::onFormChange, viewModel::onSoundChange)
         DodoCard(modifier = Modifier.fillMaxWidth()) {
             val none = stringResource(R.string.song_instrument_none)
             DodoMenuRow(
@@ -161,7 +162,7 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
 }
 
 @Composable
-private fun SongMetronomeSection(form: SongForm, onChange: (SongForm) -> Unit) {
+private fun SongMetronomeSection(form: SongForm, onChange: (SongForm) -> Unit, onSoundChange: (ClickSound) -> Unit) {
     MeterAndRhythm(
         beatsPerBar = form.beatsPerBar,
         beatUnit = form.beatUnit,
@@ -186,15 +187,10 @@ private fun SongMetronomeSection(form: SongForm, onChange: (SongForm) -> Unit) {
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
-        DodoMenuRow(
+        SoundPickerRow(
             label = stringResource(R.string.metronome_sound),
             selected = form.sound,
-            options = listOf(
-                ClickSound.CLICK to stringResource(R.string.metronome_sound_click),
-                ClickSound.WOOD to stringResource(R.string.metronome_sound_wood),
-                ClickSound.ELECTRONIC to stringResource(R.string.metronome_sound_beep)
-            ),
-            onSelect = { onChange(form.copy(sound = it)) }
+            onSelect = onSoundChange
         )
     }
 }

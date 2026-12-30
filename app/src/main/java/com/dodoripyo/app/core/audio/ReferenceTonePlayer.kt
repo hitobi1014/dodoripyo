@@ -1,7 +1,5 @@
 package com.dodoripyo.app.core.audio
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import javax.inject.Inject
@@ -21,11 +19,7 @@ class ReferenceTonePlayer @Inject constructor() {
         stop()
         val sampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
         val samples = ReferenceToneSynth.create(frequency, sampleRate)
-        val created = createTrack(sampleRate, samples.size * 2) ?: return
-        if (created.write(samples, 0, samples.size) != samples.size) {
-            created.release()
-            return
-        }
+        val created = createOneShotTrack(samples, sampleRate) ?: return
         track = created
         created.play()
     }
@@ -34,29 +28,5 @@ class ReferenceTonePlayer @Inject constructor() {
     fun stop() {
         track?.release()
         track = null
-    }
-
-    private fun createTrack(sampleRate: Int, bytes: Int): AudioTrack? = try {
-        AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .build()
-            )
-            .setBufferSizeInBytes(bytes)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-    } catch (_: UnsupportedOperationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
     }
 }

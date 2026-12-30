@@ -11,7 +11,7 @@ interface ClickRenderer {
 }
 
 /** 미리 합성한 클릭. clips[소리][세기] */
-class ClickClips(sampleRate: Int) {
+class ClickClips(val sampleRate: Int) {
     private val clips = Array(ClickSound.entries.size) { sound ->
         Array(ClickLevel.entries.size) { level ->
             ClickSynth.create(ClickSound.entries[sound], ClickLevel.entries[level], sampleRate)
@@ -21,7 +21,51 @@ class ClickClips(sampleRate: Int) {
     fun get(sound: ClickSound, level: ClickLevel): ShortArray = clips[sound.ordinal][level.ordinal]
 }
 
-/** 기본 메트로놈. 한 번에 한 소리만 낸다. */
+/**
+ * 한 줄의 소리. 앞 소리가 울리는 중에 다음 소리가 오면 앞 소리를 짧게 줄여 뚝 끊기는 잡음을 막는다.
+ * 오디오 스레드에서 부르므로 할당하지 않는다.
+ */
+class ClickVoice {
+    private var clip: ShortArray? = null
+    private var position = 0
+    private var tail: ShortArray? = null
+    private var tailPosition = 0
+    private var tailLeft = 0
+
+    fun start(next: ShortArray) {
+        tail = clip
+        tailPosition = position
+        tailLeft = TAIL_FRAMES
+        clip = next
+        position = 0
+    }
+
+    fun stop() {
+        clip = null
+        tail = null
+    }
+
+    fun next(): Int {
+        var sample = 0
+        clip?.let {
+            sample += it[position++]
+            if (position >= it.size) clip = null
+        }
+        tail?.let {
+            sample += it[tailPosition++] * tailLeft / TAIL_FRAMES
+            tailLeft--
+            if (tailLeft == 0 || tailPosition >= it.size) tail = null
+        }
+        return sample.coerceIn(-Short.MAX_VALUE.toInt(), Short.MAX_VALUE.toInt())
+    }
+
+    private companion object {
+        /** 48kHz에서 약 3ms. */
+        const val TAIL_FRAMES = 144
+    }
+}
+
+/** 기본 메트로놈. 새 소리는 울리던 소리를 끊고 난다. 소리 없는 칸에서는 앞 소리의 여운이 이어진다. */
 class BeatRenderer(
     private val sequencer: BeatSequencer,
     private val live: LiveMetronome,
@@ -30,8 +74,7 @@ class BeatRenderer(
 ) : ClickRenderer {
     private var framesFilled = 0L
     private var untilNextClick = 0
-    private var clip: ShortArray? = null
-    private var clipPosition = 0
+    private val voice = ClickVoice()
 
     override val isFinished: Boolean get() = sequencer.isFinished
 
@@ -39,14 +82,7 @@ class BeatRenderer(
         val volume = live.settings.volume
         for (i in buffer.indices) {
             if (untilNextClick <= 0 && !sequencer.isFinished) startNextClick()
-            val playing = clip
-            if (playing == null) {
-                buffer[i] = 0
-            } else {
-                buffer[i] = (playing[clipPosition] * volume).toInt().toShort()
-                clipPosition++
-                if (clipPosition >= playing.size) clip = null
-            }
+            buffer[i] = (voice.next() * volume).toInt().toShort()
             untilNextClick--
             framesFilled++
         }
@@ -66,7 +102,6 @@ class BeatRenderer(
                 sequencer.songBar
             )
         }
-        clip = sequencer.level?.let { clips.get(settings.sound, it) }
-        clipPosition = 0
+        sequencer.level?.let { voice.start(clips.get(settings.sound, it)) }
     }
 }

@@ -12,11 +12,9 @@ class PolyrhythmRenderer(
     private var framesFilled = 0L
     private var untilNextClick = 0
 
-    private var upperClip: ShortArray? = null
-    private var upperPosition = 0
+    private val upperVoice = ClickVoice()
     private var upperSlot = PolyrhythmSequencer.NONE
-    private var lowerClip: ShortArray? = null
-    private var lowerPosition = 0
+    private val lowerVoice = ClickVoice()
     private var lowerSlot = PolyrhythmSequencer.NONE
 
     override val isFinished: Boolean get() = false
@@ -27,16 +25,7 @@ class PolyrhythmRenderer(
         val lowerVolume = volumes.lower.volume
         for (i in buffer.indices) {
             if (untilNextClick <= 0) startNextClick()
-            var mixed = 0f
-            upperClip?.let {
-                mixed += it[upperPosition++] * upperVolume
-                if (upperPosition >= it.size) upperClip = null
-            }
-            lowerClip?.let {
-                mixed += it[lowerPosition++] * lowerVolume
-                if (lowerPosition >= it.size) lowerClip = null
-            }
-            buffer[i] = limit(mixed).toInt().toShort()
+            buffer[i] = limit(upperVoice.next() * upperVolume + lowerVoice.next() * lowerVolume).toInt().toShort()
             untilNextClick--
             framesFilled++
         }
@@ -48,17 +37,19 @@ class PolyrhythmRenderer(
         val level = if (sequencer.isCycleStart) ClickLevel.ACCENT else ClickLevel.BEAT
         if (sequencer.upperHit != PolyrhythmSequencer.NONE) {
             upperSlot = sequencer.upperHit
-            upperClip = clipOf(rhythm.upper, level)
-            upperPosition = 0
+            upperVoice.play(clipOf(rhythm.upper, level))
         }
         if (sequencer.lowerHit != PolyrhythmSequencer.NONE) {
             lowerSlot = sequencer.lowerHit
             // 예비 박은 아랫줄을 꺼 두었어도 들려준다.
-            lowerClip = if (sequencer.isCountIn) clips.get(rhythm.lower.sound, level) else clipOf(rhythm.lower, level)
-            lowerPosition = 0
+            lowerVoice.play(
+                if (sequencer.isCountIn) clips.get(rhythm.lower.sound, level) else clipOf(rhythm.lower, level)
+            )
         }
         events.offer(framesFilled, lowerSlot, rhythm.bpm, sequencer.isCountIn, upperBeat = upperSlot)
     }
+
+    private fun ClickVoice.play(clip: ShortArray?) = if (clip != null) start(clip) else stop()
 
     private fun clipOf(line: PolyrhythmLine, level: ClickLevel): ShortArray? =
         if (line.isOn) clips.get(line.sound, level) else null

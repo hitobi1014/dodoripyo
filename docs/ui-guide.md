@@ -83,6 +83,7 @@
 - `DodoSearchField`: 목록 위의 검색창. 왼쪽 돋보기, 안내 문구는 "무엇을 찾는지 + 검색", 입력하면 오른쪽에 지우기 버튼. 여러 개 고르기 시트도 같은 것을 쓴다.
 - `DodoCard`, `PrimaryButton`(accent 채움, 약한 번짐), `OutlineButton`(바탕 투명, accent 1dp 테두리·글자), `CategoryChip`(곡 = accentSoft/accent, 기본기 = sandSoft/sand).
 - `XpBar`(높이 6–8dp, track 위에 accent), `GrassGrid`(15열 × 7행, 칸 간격 3–4dp), `MiniMetronome`(박 칸, − BPM + 재생, 박자·리듬 칸), `BeatBoxes`(강은 accent 채움, 보통은 테두리, 무음은 점선), `MeterAndRhythm`(누르면 고르는 창), `SectionPlayer`(메트로놈 탭과 미니 메트로놈이 함께 쓴다. 미니에는 반복 버튼이 없다).
+- `SoundPickerRow`와 `SoundSheet`: 메트로놈 소리를 고르는 설정 줄(악기 아이콘 accent, 이름, 아래 화살표)과 바텀 시트. 시트는 두 칸씩 카드(아이콘, 이름, 한 줄 설명)이고 고른 카드는 accentSoft 바탕, accent 테두리, 아이콘 칸 accent 채움이다. 골라도 닫지 않는다. 메트로놈, 폴리리듬 줄, 곡 편집, 설정이 함께 쓴다. 아이콘(`ic_sound_*`)은 직접 그린 선 아이콘이다.
 
 ## 6. 화면별 구성
 
