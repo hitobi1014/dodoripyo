@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
 import com.dodoripyo.app.domain.model.NoteNaming
 
 private const val MIC = Manifest.permission.RECORD_AUDIO
@@ -86,7 +87,11 @@ fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
 @Composable
 internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DodoSpacing.screen),
+        modifier = Modifier
+            .fillMaxSize()
+            .keepScreenOnWhile(uiState.isListening)
+            .verticalScroll(rememberScrollState())
+            .padding(DodoSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
     ) {
         Row(
@@ -102,10 +107,10 @@ internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
             )
         }
         when (uiState.permission) {
-            MicPermission.GRANTED -> if (uiState.micFailed) {
-                MicNotice(R.string.tuner_mic_failed, R.string.tuner_retry, actions.onRetry)
-            } else {
+            MicPermission.GRANTED -> if (uiState.isListening) {
                 ReadingCard(uiState)
+            } else {
+                MicNotice(R.string.tuner_mic_failed, R.string.tuner_retry, actions.onRetry)
             }
 
             MicPermission.UNKNOWN ->
