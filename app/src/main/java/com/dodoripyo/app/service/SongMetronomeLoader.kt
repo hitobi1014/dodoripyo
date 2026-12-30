@@ -17,6 +17,7 @@ class SongMetronomeLoader @Inject constructor(
         val state = engine.state.value
         val base = if (state.isPlaying) state.settings else settingsRepository.metronome.first()
         engine.updateSettings { song.applyTo(base) }
+        engine.setSections(song.sections)
         settingsRepository.saveMetronome(engine.state.value.settings)
         settingsRepository.setMetronomeSongId(song.id)
     }

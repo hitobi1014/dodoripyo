@@ -11,6 +11,8 @@ class BeatEventQueue(private val capacity: Int = 64) {
     private val beats = IntArray(capacity)
     private val bpms = IntArray(capacity)
     private val countIns = BooleanArray(capacity)
+    private val sections = IntArray(capacity)
+    private val songBars = IntArray(capacity)
     private val written = AtomicLong()
 
     // 읽기 스레드 전용
@@ -23,13 +25,21 @@ class BeatEventQueue(private val capacity: Int = 64) {
     var isAudibleCountIn = false
         private set
 
-    fun offer(frame: Long, beat: Int, bpm: Int = 0, isCountIn: Boolean = false) {
+    /** 들리는 구간. 구간 재생이 아니면 [NONE]. */
+    var audibleSection = NONE
+        private set
+    var audibleSongBar = 0
+        private set
+
+    fun offer(frame: Long, beat: Int, bpm: Int = 0, isCountIn: Boolean = false, section: Int = NONE, songBar: Int = 0) {
         val index = written.get()
         val slot = (index % capacity).toInt()
         frames[slot] = frame
         beats[slot] = beat
         bpms[slot] = bpm
         countIns[slot] = isCountIn
+        sections[slot] = section
+        songBars[slot] = songBar
         written.set(index + 1)
     }
 
@@ -43,6 +53,8 @@ class BeatEventQueue(private val capacity: Int = 64) {
             audibleBeat = beats[slot]
             audibleBpm = bpms[slot]
             isAudibleCountIn = countIns[slot]
+            audibleSection = sections[slot]
+            audibleSongBar = songBars[slot]
             read++
         }
         return audibleBeat
