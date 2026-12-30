@@ -33,6 +33,21 @@ class DefaultDataInitializer @Inject constructor(
         return SONG_CATEGORY_ID
     }
 
+    /** 교재 카테고리 id. 첫 교재를 만들 때 목록 맨 뒤에 생긴다. */
+    suspend fun ensureBookCategory(): String {
+        val all = categoryDao.observeAll().first()
+        all.firstOrNull { it.kind == CategoryKind.BOOK }?.let { return it.id }
+        val category = ItemCategoryEntity(
+            id = BOOK_CATEGORY_ID,
+            name = context.getString(R.string.default_category_book),
+            sortOrder = (all.maxOfOrNull { it.sortOrder } ?: -1) + 1,
+            kind = CategoryKind.BOOK,
+            updatedAt = System.currentTimeMillis()
+        )
+        categoryDao.insertIfAbsent(listOf(category))
+        return BOOK_CATEGORY_ID
+    }
+
     private fun songCategory() = ItemCategoryEntity(
         id = SONG_CATEGORY_ID,
         name = context.getString(R.string.default_category_song),
@@ -52,5 +67,6 @@ class DefaultDataInitializer @Inject constructor(
     companion object {
         const val SONG_CATEGORY_ID = "7a1f3c52-9d4e-4b8a-a6f0-2c5e8b1d4a01"
         const val BASICS_CATEGORY_ID = "7a1f3c52-9d4e-4b8a-a6f0-2c5e8b1d4a02"
+        const val BOOK_CATEGORY_ID = "7a1f3c52-9d4e-4b8a-a6f0-2c5e8b1d4a03"
     }
 }

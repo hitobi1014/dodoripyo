@@ -26,7 +26,9 @@ data class SessionEntry(
     /** 항목에 적어 둔 메모. */
     val itemMemo: String? = null,
     /** 이번 세션에서 적은 메모. */
-    val memo: String? = null
+    val memo: String? = null,
+    /** 교재 항목이면 이번에 연습하는 챕터. */
+    val chapter: ChapterRef? = null
 ) {
     val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
 

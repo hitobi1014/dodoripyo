@@ -37,11 +37,11 @@ class ItemEditViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val groups = repository.observeGroups().first()
-            val categories = groups.map { it.category }.filterNot { it.isSong }
+            val categories = groups.map { it.category }.filterNot { it.isLinked }
             others = groups.flatMap { it.items }
             val item = itemId?.let { repository.observeItem(it).first() }
-            // 없는 항목이나 곡 항목은 여기서 고치지 않는다.
-            if (itemId != null && (item == null || item.songId != null)) {
+            // 없는 항목이나 곡·교재 항목은 여기서 고치지 않는다.
+            if (itemId != null && (item == null || item.songId != null || item.bookId != null)) {
                 effectChannel.send(ItemEditEffect.Close)
                 return@launch
             }

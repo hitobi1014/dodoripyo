@@ -35,15 +35,15 @@ internal fun ReorderableCategories(
     ) { category, modifier, handle ->
         CategoryCard(
             name = category.name,
-            onClick = if (category.isSong) null else ({ onClick(category.id) }),
+            onClick = if (category.isLinked) null else ({ onClick(category.id) }),
             modifier = modifier,
             leading = handle
         ) {
             Text(
-                text = if (category.isSong) {
-                    stringResource(R.string.categories_song_count, category.itemCount)
-                } else {
-                    stringResource(R.string.categories_count, category.itemCount)
+                text = when {
+                    category.isSong -> stringResource(R.string.categories_song_count, category.itemCount)
+                    category.isBook -> stringResource(R.string.categories_book_count, category.itemCount)
+                    else -> stringResource(R.string.categories_count, category.itemCount)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

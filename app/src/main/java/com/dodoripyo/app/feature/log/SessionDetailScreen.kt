@@ -36,6 +36,7 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.dayText
 import com.dodoripyo.app.core.designsystem.setText
 import com.dodoripyo.app.domain.model.PracticedItem
@@ -149,6 +150,7 @@ private fun ItemCard(item: PracticedItem, onClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {
                 Text(text = item.name, style = MaterialTheme.typography.titleSmall)
+                item.chapter?.let { Caption(chapterText(it)) }
                 Caption(stringResource(R.string.duration_minutes, item.activeSeconds / 60))
                 item.sets.forEachIndexed { index, set ->
                     Text(

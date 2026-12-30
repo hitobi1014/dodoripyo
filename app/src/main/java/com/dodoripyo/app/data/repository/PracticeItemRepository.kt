@@ -51,13 +51,13 @@ class PracticeItemRepository @Inject constructor(
 
     /**
      * [item]의 id가 비어 있으면 만들고 아니면 고친다. 저장한 항목의 id를 돌려준다.
-     * 곡에서 생긴 항목은 곡에서만 바꾸므로 건드리지 않는다(Q27).
+     * 곡이나 교재에서 생긴 항목은 그쪽에서만 바꾸므로 건드리지 않는다(Q27).
      */
     suspend fun save(item: PracticeItem): String = database.withTransaction {
         val dao = database.practiceItemDao()
         val now = System.currentTimeMillis()
         val current = if (item.id.isEmpty()) null else dao.observeById(item.id).first()
-        if (current?.songId != null) return@withTransaction current.id
+        if (current != null && current.isLinked) return@withTransaction current.id
         val id = current?.id ?: UUID.randomUUID().toString()
         val entity = PracticeItemEntity(
             id = id,
@@ -87,7 +87,7 @@ class PracticeItemRepository @Inject constructor(
     suspend fun archive(id: String) {
         val dao = database.practiceItemDao()
         val item = dao.observeById(id).first() ?: return
-        if (item.songId == null) dao.archive(id, System.currentTimeMillis())
+        if (!item.isLinked) dao.archive(id, System.currentTimeMillis())
     }
 
     private fun PracticeItemEntity.toItem() = PracticeItem(
@@ -99,6 +99,9 @@ class PracticeItemRepository @Inject constructor(
         songId = songId,
         restSeconds = restSeconds,
         memo = memo,
-        xpPerRep = xpPerRep
+        xpPerRep = xpPerRep,
+        bookId = bookId
     )
+
+    private val PracticeItemEntity.isLinked: Boolean get() = songId != null || bookId != null
 }

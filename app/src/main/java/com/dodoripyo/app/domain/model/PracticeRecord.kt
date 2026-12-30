@@ -24,7 +24,8 @@ data class PracticedItem(
     val xpPerRep: Int,
     val activeSeconds: Int,
     val sets: List<DoneSet>,
-    val memo: String? = null
+    val memo: String? = null,
+    val chapter: ChapterRef? = null
 ) {
     val doneSetCount: Int get() = sets.size
 

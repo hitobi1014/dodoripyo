@@ -3,7 +3,7 @@ package com.dodoripyo.app.feature.songs
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.Song
 
-enum class LibrarySegment { SONGS, ITEMS, ROUTINES }
+enum class LibrarySegment { SONGS, BOOKS, ITEMS, ROUTINES }
 
 data class SongFilter(
     val segment: LibrarySegment = LibrarySegment.SONGS,

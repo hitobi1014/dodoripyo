@@ -34,7 +34,8 @@ fun SongsScreen(
     onAddSong: () -> Unit,
     onEditSong: (String) -> Unit,
     onOpenMetronome: () -> Unit,
-    // 연습 항목 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
+    // 다른 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
+    booksContent: @Composable () -> Unit,
     itemsContent: @Composable (isSearchOpen: Boolean) -> Unit,
     routinesContent: @Composable () -> Unit,
     viewModel: SongsViewModel = hiltViewModel()
@@ -60,7 +61,7 @@ fun SongsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = stringResource(R.string.songs_title), style = MaterialTheme.typography.headlineMedium)
-                if (filter.segment != LibrarySegment.ROUTINES) {
+                if (filter.segment == LibrarySegment.SONGS || filter.segment == LibrarySegment.ITEMS) {
                     IconButton(onClick = viewModel::onSearchToggle) {
                         Icon(painterResource(R.drawable.ic_search), stringResource(R.string.songs_search))
                     }
@@ -68,6 +69,7 @@ fun SongsScreen(
             }
             LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
 
+            if (filter.segment == LibrarySegment.BOOKS) booksContent()
             if (filter.segment == LibrarySegment.ITEMS) itemsContent(filter.isSearchOpen)
             if (filter.segment == LibrarySegment.ROUTINES) routinesContent()
             if (filter.segment != LibrarySegment.SONGS) return@Column

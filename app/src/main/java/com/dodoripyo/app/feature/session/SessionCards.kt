@@ -35,6 +35,7 @@ import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.Sand
 import com.dodoripyo.app.core.designsystem.SandSoft
+import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.durationText
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemType
@@ -88,6 +89,16 @@ internal fun CurrentItemCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 ItemMenu(onReplace, onRemove)
+            }
+            entry.chapter?.let {
+                Text(
+                    text = chapterText(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = DodoSpacing.card)
+                )
             }
             val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo, entry.memo)
                 .joinToString(" · ")

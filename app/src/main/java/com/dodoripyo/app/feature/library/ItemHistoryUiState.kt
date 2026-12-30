@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.library
 
+import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
@@ -17,7 +18,9 @@ data class ItemHistoryEntry(
     /** BPM이 있는 바로 전 기록과의 차이. */
     val bpmChange: Int?,
     /** 완료 값 합. 횟수형은 회수, 시간형은 초다. */
-    val total: Int
+    val total: Int,
+    /** 교재 항목이면 그때 연습한 챕터. */
+    val chapters: List<ChapterRef> = emptyList()
 )
 
 data class ItemHistoryUiState(
@@ -48,7 +51,8 @@ fun itemHistory(
             seconds = rows.sumOf { it.activeSeconds },
             maxBpm = sets.mapNotNull { it.bpm }.maxOrNull(),
             bpmChange = null,
-            total = sets.sumOf { it.actual }
+            total = sets.sumOf { it.actual },
+            chapters = rows.mapNotNull { it.chapter }.distinct()
         )
     }
     return entries.mapIndexed { index, entry ->
