@@ -92,7 +92,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     restSeconds = row.restSeconds,
                     activeSeconds = row.activeSeconds,
                     sets = setsByRow[row.id].orEmpty().map {
-                        SessionSet(it.id, it.target, it.actual, it.doneAt != null, it.bpm)
+                        SessionSet(it.id, it.target, it.actual, it.doneAt != null, it.bpm, it.timerRemainingMs)
                     },
                     categoryName = category?.name.orEmpty(),
                     isSongCategory = category?.kind == CategoryKind.SONG,
@@ -192,16 +192,19 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             if (isDone) {
                 check(sessionId, next, setId, now, bpm)
             } else {
-                updateSet(sessionId, setId) { it.copy(doneAt = null, bpm = null, updatedAt = now) }
+                updateSet(sessionId, setId) {
+                    it.copy(doneAt = null, bpm = null, updatedAt = now, timerRemainingMs = null)
+                }
                 next.endRest()
             }
         }
 
-    /** 시간형 세트의 타이머를 켠다. 끝나면 [completeSetTimer]나 다음 조작 때 체크된다. */
+    /** 시간형 세트의 타이머를 켠다. 다른 항목에 다녀오느라 멈춘 세트면 남은 시간부터 잇는다. 끝나면 [completeSetTimer]나 다음 조작 때 체크된다. */
     suspend fun startSetTimer(setId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val index = itemIndexOf(sessionId, setId) ?: return@change clock
         val set = database.setLogDao().getBySession(sessionId).first { it.id == setId }
-        move(sessionId, clock, index, now).startSetTimer(setId, now, set.target)
+        updateSet(sessionId, setId) { it.copy(timerRemainingMs = null, updatedAt = now) }
+        move(sessionId, clock, index, now).startSetTimer(setId, now, set.target, set.timerRemainingMs)
     }
 
     suspend fun cancelSetTimer(now: Long = time.millis()) = change(now) { _, clock -> clock.cancelSetTimer() }
@@ -254,13 +257,15 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
 
     /**
      * 세트의 값을 고친다. 아직 안 끝낸 세트는 목표와 실제를 함께, 끝낸 세트는 실제만 고친다.
-     * 타이머가 도는 세트의 목표를 고치면 끝나는 시각도 그만큼 옮긴다.
+     * 타이머가 도는 세트의 목표를 고치면 끝나는 시각도, 멈춘 세트면 남은 시간도 그만큼 옮긴다.
      */
     suspend fun setValue(setId: String, value: Int, now: Long = time.millis()) = change(now) { sessionId, clock ->
         val set = database.setLogDao().getBySession(sessionId).firstOrNull { it.id == setId } ?: return@change clock
         val amount = value.coerceAtLeast(1)
         val edited = if (set.doneAt == null) set.copy(target = amount, actual = amount) else set.copy(actual = amount)
-        database.setLogDao().update(edited.copy(updatedAt = now))
+        // 줄인 목표를 이미 넘겼으면 새 목표로 처음부터 센다.
+        val remaining = set.timerRemainingMs?.plus((edited.target - set.target) * MILLIS_PER_SECOND)?.takeIf { it > 0 }
+        database.setLogDao().update(edited.copy(updatedAt = now, timerRemainingMs = remaining))
         val endsAt = clock.setTimerEndsAt
         if (clock.setTimerSetId == setId && endsAt != null) {
             clock.copy(setTimerEndsAt = endsAt + (amount - set.target) * MILLIS_PER_SECOND)
@@ -276,7 +281,10 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             if (index < 0) return@change clock
             val pending = database.setLogDao().getBySession(sessionId)
                 .filter { it.sessionItemId == sessionItemId && it.doneAt == null }
-            pending.forEach { database.setLogDao().update(it.copy(doneAt = now, bpm = bpm, updatedAt = now)) }
+            pending.forEach {
+                database.setLogDao()
+                    .update(it.copy(doneAt = now, bpm = bpm, updatedAt = now, timerRemainingMs = null))
+            }
             val moved = move(sessionId, clock, index, now)
             if (pending.isEmpty()) moved else moved.cancelSetTimer().endRest()
         }
@@ -608,7 +616,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
     ): SessionClock {
         val sets = database.setLogDao().getBySession(sessionId)
         val set = sets.firstOrNull { it.id == setId } ?: return clock
-        database.setLogDao().update(set.copy(doneAt = at, bpm = bpm, updatedAt = at))
+        database.setLogDao().update(set.copy(doneAt = at, bpm = bpm, updatedAt = at, timerRemainingMs = null))
         val row = database.sessionItemDao().getBySession(sessionId).first { it.id == set.sessionItemId }
         val hasMore = sets.any { it.sessionItemId == row.id && it.id != setId && it.doneAt == null }
         return if (hasMore) clock.startRest(at, row.restSeconds) else clock.endRest()
@@ -627,6 +635,12 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
 
     private suspend fun move(sessionId: String, clock: SessionClock, index: Int, now: Long): SessionClock {
         if (index !in database.sessionItemDao().getBySession(sessionId).indices) return clock
+        // 돌던 세트 타이머는 남은 시간을 세트에 남겨 두고 멈춘다.
+        val timerSetId = clock.setTimerSetId
+        if (index != clock.currentIndex && timerSetId != null) {
+            val remaining = clock.setTimerRemainingMs(now)
+            updateSet(sessionId, timerSetId) { it.copy(timerRemainingMs = remaining, updatedAt = now) }
+        }
         val (next, seconds) = clock.moveTo(index, now)
         addSeconds(sessionId, clock.currentIndex, seconds, now)
         return next

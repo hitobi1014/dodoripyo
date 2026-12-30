@@ -311,6 +311,42 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(11_000L, active().clock.setTimerEndsAt)
     }
 
+    // #75: 타이머를 켠 채 다른 항목에 다녀오면 세트가 처음 상태로 돌아갔다.
+    @Test
+    fun setTimerIsHeldWhileVisitingAnotherItemAndResumes() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val set = active().entries[0].sets[0]
+        repository.startSetTimer(set.id, now = 1_000)
+
+        repository.moveTo(1, now = 2_000)
+        assertNull(active().clock.setTimerSetId)
+        repository.moveTo(0, now = 60_000)
+
+        // 다녀온 시간은 줄지 않고, 직접 켜기 전에는 멈춰 있다.
+        assertEquals(2_000L, active().entries[0].sets[0].timerRemainingMs)
+        assertEquals(false, active().entries[0].sets[0].isDone)
+
+        repository.startSetTimer(set.id, now = 61_000)
+        assertEquals(63_000L, active().clock.setTimerEndsAt)
+        assertNull(active().entries[0].sets[0].timerRemainingMs)
+    }
+
+    @Test
+    fun heldTimerKeepsTheTimeOfAPauseAndIsClearedWhenDone() = runTest {
+        repository.start("instrument", "routine", now = 0)
+        val set = active().entries[0].sets[0]
+        repository.startSetTimer(set.id, now = 1_000)
+        repository.pause(now = 2_000)
+        repository.moveTo(1, now = 50_000)
+        assertEquals(2_000L, active().entries[0].sets[0].timerRemainingMs)
+
+        repository.setValue(set.id, 5, now = 51_000)
+        assertEquals(4_000L, active().entries[0].sets[0].timerRemainingMs)
+
+        repository.setDone(set.id, true, now = 52_000)
+        assertNull(active().entries[0].sets[0].timerRemainingMs)
+    }
+
     @Test
     fun completeAllChecksEveryPendingSetAndEndsRest() = runTest {
         repository.start("instrument", "routine", now = 0)
