@@ -12,7 +12,9 @@ data class AppSettings(
     val volume: Float = 1f,
     val accent: AccentColor = AccentColor.MINT,
     val streakMinMinutes: Int = 10,
-    val lastTab: AppTab = AppTab.LOG
+    val lastTab: AppTab = AppTab.LOG,
+    /** 연습 화면을 열 때 미니 메트로놈을 펼쳐 둘지. */
+    val isMiniMetronomeExpanded: Boolean = true
 )
 
 // DataStore에는 이름 문자열로 저장된다.

@@ -23,8 +23,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -34,7 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 진행 중 세션의 고정 알림과 휴식 끝 알림. 서비스를 띄우지 않는다(D8 ①).
+ * 진행 중 세션의 고정 알림과 휴식 끝·세트 타이머 끝 알림. 서비스를 띄우지 않는다(D8 ①).
  * 시간은 알림의 크로노미터가 세고, 휴식 카운트다운 알림은 끝나는 시각에 시스템이 지운다.
  */
 @Singleton
@@ -43,7 +46,7 @@ class SessionNotifier @Inject constructor(
     private val repository: SessionRepository,
     private val engine: MetronomeEngine,
     private val visibility: AppVisibility,
-    private val restAlert: RestAlert,
+    private val alert: PracticeAlert,
     private val time: Clock
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -59,6 +62,7 @@ class SessionNotifier @Inject constructor(
         scope.launch {
             clock.collectLatest { alertAtRestEnd(it) }
         }
+        scope.launch { watchSetTimer(clock.map { value -> value?.let(::setTimerAlertAt) }.distinctUntilChanged()) }
     }
 
     /** 알림 권한을 받은 뒤 다시 띄운다. */
@@ -68,9 +72,28 @@ class SessionNotifier @Inject constructor(
         val endsAt = clock?.restEndsAt ?: return
         delay(restAlertDelay(clock, time.millis()) ?: return)
         // 절전으로 늦게 깨어난 경우는 울리지 않는다.
-        if (!isRestAlertOnTime(endsAt, time.millis())) return
-        if (visibility.isVisible.value || engine.state.value.isPlaying) restAlert.play()
+        if (!isAlertOnTime(endsAt, time.millis())) return
+        if (canAlert()) alert.playRestEnd()
     }
+
+    private suspend fun watchSetTimer(ends: Flow<Long?>) = coroutineScope {
+        var job: Job? = null
+        var dueAt: Long? = null
+        ends.collect { endsAt ->
+            // 시간이 다 되면 화면이 세트를 체크하며 타이머를 지운다. 이미 울릴 때가 된 알림은 끊지 않는다.
+            val due = dueAt
+            if (due == null || time.millis() < due) job?.cancel()
+            dueAt = endsAt
+            job = endsAt?.let { launch { alertAtSetTimerEnd(it) } }
+        }
+    }
+
+    private suspend fun alertAtSetTimerEnd(endsAt: Long) {
+        delay(alertDelay(endsAt, time.millis()) ?: return)
+        if (isAlertOnTime(endsAt, time.millis()) && canAlert()) alert.playSetEnd()
+    }
+
+    private fun canAlert() = visibility.isVisible.value || engine.state.value.isPlaying
 
     private fun show(clock: SessionClock?) {
         if (clock == null) {

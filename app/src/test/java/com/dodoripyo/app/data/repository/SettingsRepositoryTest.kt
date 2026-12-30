@@ -57,6 +57,7 @@ class SettingsRepositoryTest {
         assertEquals(AccentColor.MINT, settings.accent)
         assertEquals(10, settings.streakMinMinutes)
         assertEquals(AppTab.LOG, settings.lastTab)
+        assertTrue(settings.isMiniMetronomeExpanded)
     }
 
     @Test
@@ -71,6 +72,7 @@ class SettingsRepositoryTest {
         repository.setAccent(AccentColor.CORAL)
         repository.setStreakMinMinutes(20)
         repository.setLastTab(AppTab.TUNER)
+        repository.setMiniMetronomeExpanded(false)
 
         val expected = AppSettings(
             defaultInstrumentId = "flute",
@@ -80,7 +82,8 @@ class SettingsRepositoryTest {
             volume = 0.5f,
             accent = AccentColor.CORAL,
             streakMinMinutes = 20,
-            lastTab = AppTab.TUNER
+            lastTab = AppTab.TUNER,
+            isMiniMetronomeExpanded = false
         )
         assertEquals(expected, repository.settings.first())
     }

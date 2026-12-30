@@ -62,6 +62,7 @@ data class SessionClock(
     /**
      * [index] 항목으로 넘어간다. 두 번째 값은 지금 항목에 더할 초이며,
      * 1초가 안 되는 나머지는 다음 항목으로 넘겨 합이 줄지 않게 한다. 휴식과 세트 타이머는 끝낸다.
+     * 세트 타이머의 남은 시간은 옮기기 전에 [setTimerRemainingMs]로 읽어 세트에 남긴다.
      */
     fun moveTo(index: Int, now: Long): Pair<SessionClock, Int> {
         if (index == currentIndex) return this to 0
@@ -74,9 +75,15 @@ data class SessionClock(
     /** 첫 항목이 생겼을 때처럼 지금부터 항목 시간을 잰다. */
     fun restartItem(now: Long): SessionClock = copy(itemStartedAt = effective(now))
 
-    /** 시간형 세트의 타이머를 켠다. 쉬고 있었으면 휴식을 끝낸다. */
-    fun startSetTimer(setId: String, now: Long, seconds: Int): SessionClock =
-        copy(setTimerSetId = setId, setTimerEndsAt = effective(now) + seconds * 1000L, restEndsAt = null)
+    /**
+     * 시간형 세트의 타이머를 켠다. 쉬고 있었으면 휴식을 끝낸다.
+     * [remainingMs]가 있으면 [seconds] 대신 멈췄던 남은 시간부터 이어 간다.
+     */
+    fun startSetTimer(setId: String, now: Long, seconds: Int, remainingMs: Long? = null): SessionClock = copy(
+        setTimerSetId = setId,
+        setTimerEndsAt = effective(now) + (remainingMs ?: (seconds * 1000L)),
+        restEndsAt = null
+    )
 
     fun cancelSetTimer(): SessionClock = copy(setTimerSetId = null, setTimerEndsAt = null)
 

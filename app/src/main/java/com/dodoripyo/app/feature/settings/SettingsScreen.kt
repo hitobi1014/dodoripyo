@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,6 +73,14 @@ private fun PracticeSection(uiState: SettingsUiState, viewModel: SettingsViewMod
             options = STREAK_MINUTE_OPTIONS.map { it to stringResource(R.string.settings_minutes, it) },
             onSelect = viewModel::onStreakMinutesChange
         )
+        RowDivider()
+        val isExpanded = uiState.settings.isMiniMetronomeExpanded
+        DodoSettingRow(
+            label = stringResource(R.string.settings_mini_metronome_expanded),
+            modifier = Modifier.clickable { viewModel.onMiniMetronomeExpandedChange(!isExpanded) }
+        ) {
+            Switch(checked = isExpanded, onCheckedChange = viewModel::onMiniMetronomeExpandedChange)
+        }
     }
 }
 

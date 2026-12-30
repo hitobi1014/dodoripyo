@@ -30,6 +30,8 @@ data class SessionUiState(
     val dialog: SessionDialog? = null,
     val shouldAskNotification: Boolean = false,
     val metronome: MiniMetronomeState = MiniMetronomeState(),
+    /** 설정에서 고른 미니 메트로놈의 처음 상태. */
+    val isMetronomeExpandedByDefault: Boolean = true,
     /** 현재 항목의 지난번 기록. */
     val previous: PreviousRecord? = null,
     /** 세트 시트에서 최근 기록을 펼쳤을 때 보여 줄 기록. */

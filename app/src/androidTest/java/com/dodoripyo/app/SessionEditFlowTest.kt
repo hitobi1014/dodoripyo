@@ -179,6 +179,55 @@ class SessionEditFlowTest {
         }
     }
 
+    // 안 끝낸 세트가 있는 동안에는 다음 버튼을 숨기고, 모두 끝내면 보여 준다.
+    @Test
+    fun nextButtonAppearsOnlyWhenAllSetsAreDone() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument", "routine")
+        }
+        val next = string(R.string.session_next, "스케일")
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.item_field_memo)).assertIsDisplayed()
+            assertTrue(compose.onAllNodes(hasText(next)).fetchSemanticsNodes().isEmpty())
+
+            described(string(R.string.session_complete_all)).performClick()
+            text(next).performClick()
+            compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasText(string(R.string.session_finish_practice))).fetchSemanticsNodes().isEmpty()
+            }
+        }
+    }
+
+    // 설정에서 접어 두면 접힌 채로 열리고, 접혀 있어도 BPM과 재생 버튼은 보인다.
+    @Test
+    fun miniMetronomeStartsCollapsedWhenTheSettingIsOff() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            settings.setMiniMetronomeExpanded(false)
+            sessions.start("instrument")
+            sessions.addItem("item")
+        }
+        val up = string(R.string.session_bpm_up_5)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            text(string(R.string.session_bpm, 120))
+            described(string(R.string.session_metronome_play))
+            assertTrue(compose.onAllNodes(hasContentDescription(up)).fetchSemanticsNodes().isEmpty())
+
+            described(string(R.string.session_metronome_expand)).performClick()
+            described(up)
+            described(string(R.string.session_metronome_collapse)).performClick()
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasContentDescription(up)).fetchSemanticsNodes().isEmpty()
+            }
+        }
+    }
+
     private fun sessionCount() = runBlocking { database.practiceSessionDao().observeAll().first().size }
 
     @Test
@@ -260,7 +309,7 @@ class SessionEditFlowTest {
             val y = compose.onNode(hasText("롱톤")).fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
-            text(string(R.string.session_finish_practice))
+            text(string(R.string.session_progress, 2, 2))
 
             // 오른쪽으로 밀면 이전 항목으로 돌아온다.
             val y2 = compose.onNode(hasText("스케일")).fetchSemanticsNode().boundsInRoot.center.y

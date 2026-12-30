@@ -28,4 +28,22 @@ class SessionNoticeTest {
         assertNull(restAlertDelay(clock.pause(12_000), 12_000))
         assertNull(restAlertDelay(clock.endRest(), 12_000))
     }
+
+    @Test
+    fun `세트 타이머는 도는 동안에만 끝 시각이 있고 멈춘 만큼 밀린다`() {
+        val timer = clock.startSetTimer("set", 20_000, 60)
+
+        assertEquals(80_000L, setTimerAlertAt(timer))
+        assertNull(setTimerAlertAt(timer.pause(30_000)))
+        assertEquals(90_000L, setTimerAlertAt(timer.pause(30_000).resume(40_000)))
+        assertNull(setTimerAlertAt(timer.cancelSetTimer()))
+        assertNull(setTimerAlertAt(clock))
+    }
+
+    @Test
+    fun `알림은 끝나는 시각까지 기다리고 3초 넘게 늦으면 울리지 않는다`() {
+        assertEquals(20_000L, alertDelay(80_000, 60_000))
+        assertEquals(0L, alertDelay(80_000, 82_999))
+        assertNull(alertDelay(80_000, 83_000))
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,11 +37,13 @@ import com.dodoripyo.app.core.designsystem.MeterAndRhythm
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.Rhythm
 
-/** 박 칸, − BPM + 재생, 박자와 리듬 칸. */
+/** 박 칸, − BPM + 재생, 박자와 리듬 칸. 접으면 제목 줄에 BPM과 재생 버튼만 남는다. */
 @Composable
 internal fun MiniMetronome(
     state: MiniMetronomeState,
     isSongItem: Boolean,
+    isExpanded: Boolean,
+    onExpandToggle: () -> Unit,
     onBpmStep: (Int) -> Unit,
     onBpmSet: (Int) -> Unit,
     onToggle: () -> Unit,
@@ -60,9 +64,11 @@ internal fun MiniMetronome(
             ) {
                 Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = stringResource(
-                        if (isSongItem) R.string.session_metronome_song else R.string.session_metronome_item
-                    ),
+                    text = when {
+                        !isExpanded -> stringResource(R.string.session_bpm, settings.bpm)
+                        isSongItem -> stringResource(R.string.session_metronome_song)
+                        else -> stringResource(R.string.session_metronome_item)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
@@ -83,7 +89,21 @@ internal fun MiniMetronome(
                         )
                     )
                 }
+                IconButton(onClick = onExpandToggle) {
+                    Icon(
+                        painterResource(R.drawable.ic_expand),
+                        stringResource(
+                            if (isExpanded) {
+                                R.string.session_metronome_collapse
+                            } else {
+                                R.string.session_metronome_expand
+                            }
+                        ),
+                        modifier = Modifier.rotate(if (isExpanded) 180f else 0f)
+                    )
+                }
             }
+            if (!isExpanded) return@Column
             BeatBoxes(
                 accents = settings.resolvedAccents(),
                 current = state.beat.takeIf { state.isPlaying },
