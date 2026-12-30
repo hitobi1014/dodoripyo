@@ -53,12 +53,8 @@ class SongsViewModel @Inject constructor(
         state.copy(folders = if (state.filter.showArchived) archived else active)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SongsUiState())
 
-    // 검색어는 세그먼트를 옮기면 지운다.
-    fun onSegmentChange(segment: LibrarySegment) =
-        filter.update { it.copy(segment = segment, isSearchOpen = false, query = "") }
-
-    // 검색창을 닫으면 검색어도 지운다.
-    fun onSearchToggle() = filter.update { it.copy(isSearchOpen = !it.isSearchOpen, query = "") }
+    // 검색창 하나를 함께 쓰므로 세그먼트를 옮겨도 검색어를 남긴다.
+    fun onSegmentChange(segment: LibrarySegment) = filter.update { it.copy(segment = segment) }
 
     fun onQueryChange(query: String) = filter.update { it.copy(query = query) }
 

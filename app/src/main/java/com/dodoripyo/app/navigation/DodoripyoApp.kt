@@ -216,9 +216,9 @@ fun DodoripyoApp(
                             onOpenSession = openSession
                         )
                     },
-                    itemsContent = { isSearchOpen ->
+                    itemsContent = { query ->
                         ItemsContent(
-                            isSearchOpen = isSearchOpen,
+                            query = query,
                             onOpenSong = { navController.navigate(SongEditRoute(it)) },
                             onOpenBook = { navController.navigate(BookDetailRoute(it)) },
                             onManageCategories = { navController.navigate(CategoriesRoute) },
