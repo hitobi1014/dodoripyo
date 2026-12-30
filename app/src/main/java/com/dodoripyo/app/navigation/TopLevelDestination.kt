@@ -20,19 +20,19 @@ enum class TopLevelDestination(
         R.drawable.ic_tab_log,
         R.drawable.ic_tab_log_filled
     ),
+    SONGS(
+        SongsRoute,
+        SongsRoute::class,
+        R.string.tab_library,
+        R.drawable.ic_tab_songs,
+        R.drawable.ic_tab_songs_filled
+    ),
     METRONOME(
         MetronomeRoute,
         MetronomeRoute::class,
         R.string.tab_metronome,
         R.drawable.ic_tab_metronome,
         R.drawable.ic_tab_metronome_filled
-    ),
-    SONGS(
-        SongsRoute,
-        SongsRoute::class,
-        R.string.tab_songs,
-        R.drawable.ic_tab_songs,
-        R.drawable.ic_tab_songs_filled
     ),
     TUNER(
         TunerRoute,

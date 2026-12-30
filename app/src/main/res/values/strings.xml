@@ -2,7 +2,7 @@
     <string name="app_name">도돌이표</string>
     <string name="tab_log">기록</string>
     <string name="tab_metronome">메트로놈</string>
-    <string name="tab_songs">곡</string>
+    <string name="tab_library">라이브러리</string>
     <string name="tab_tuner">튜너</string>
     <string name="tab_profile">프로필</string>
     <string name="profile_total_time">누적 연습</string>
@@ -73,7 +73,8 @@
     <string name="tempo_allegro">알레그로</string>
     <string name="tempo_presto">프레스토</string>
     <string name="tempo_prestissimo">프레스티시모</string>
-    <string name="songs_title">곡과 연습 항목</string>
+    <string name="songs_title">라이브러리</string>
+    <string name="segment_songs">곡</string>
     <string name="segment_books">교재</string>
     <string name="segment_items">연습 항목</string>
     <string name="segment_routines">루틴</string>

@@ -53,7 +53,7 @@ class SessionBarFlowTest {
             click(hasText("아침 기본기"))
             click(collapse)
 
-            listOf(R.string.tab_songs, R.string.tab_profile, R.string.tab_log, R.string.tab_metronome).forEach {
+            listOf(R.string.tab_library, R.string.tab_profile, R.string.tab_log, R.string.tab_metronome).forEach {
                 // 화면 제목과 겹치지 않게 누를 수 있는 탭만 찾는다.
                 click(hasText(context.getString(it)) and isTab)
                 waitFor(bar)

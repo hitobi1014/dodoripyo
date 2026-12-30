@@ -39,7 +39,7 @@ internal fun LibrarySegments(selected: LibrarySegment, onSelect: (LibrarySegment
         Row(modifier = Modifier.fillMaxWidth().padding(DodoSpacing.tiny)) {
             LibrarySegment.entries.forEach { segment ->
                 val label = when (segment) {
-                    LibrarySegment.SONGS -> R.string.tab_songs
+                    LibrarySegment.SONGS -> R.string.segment_songs
                     LibrarySegment.BOOKS -> R.string.segment_books
                     LibrarySegment.ITEMS -> R.string.segment_items
                     LibrarySegment.ROUTINES -> R.string.segment_routines
