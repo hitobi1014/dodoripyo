@@ -110,13 +110,15 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제. 타입은 항목에서 읽으므로 루틴에 담겼거나 연습 기록이 있는 항목은 타입을 바꾸지 못함 |
 | practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
 | session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, metro\_beat\_unit, metro\_rhythm, metro\_accents, memo, rest\_seconds | session 삭제 시 함께 삭제 |
-| set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
+| set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at, timer\_remaining\_ms | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
 **DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에 남긴다.
 
-**리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. 백업 파일 형식은 2이고 1 형식도 가져온다.
+**리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. v5의 백업 파일 형식은 2다.
+
+**멈춘 세트 타이머(v6)**: 시간형 세트의 타이머를 켠 채 다른 항목으로 가면 타이머를 멈추고 남은 시간을 set\_log.timer\_remaining\_ms에 남긴다. 돌아와서 타이머를 켜면 그 시간부터 이어지고, 켜거나 세트를 끝내면 비운다. 백업 파일 형식은 3이고 1·2 형식도 가져온다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 

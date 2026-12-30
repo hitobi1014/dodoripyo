@@ -134,7 +134,8 @@ class BackupJsonTest {
                     actual = 7,
                     bpm = 7,
                     doneAt = 1_700_000_000_000,
-                    updatedAt = 1_700_000_000_000
+                    updatedAt = 1_700_000_000_000,
+                    timerRemainingMs = 1_700_000_000_000
                 )
             ),
             achievements = listOf(
@@ -197,7 +198,7 @@ class BackupJsonTest {
                 "practiceSessions", "sessionItems", "setLogs", "achievements", "activeSessionStates"
             )
         keys.forEach { assertTrue(it, json.contains("\"$it\":")) }
-        assertTrue(json.startsWith("{\"formatVersion\":2,"))
+        assertTrue(json.startsWith("{\"formatVersion\":3,"))
     }
 
     @Test

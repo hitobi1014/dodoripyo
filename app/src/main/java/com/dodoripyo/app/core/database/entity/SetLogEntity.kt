@@ -29,5 +29,7 @@ data class SetLogEntity(
     val actual: Int,
     val bpm: Int?,
     @ColumnInfo(name = "done_at") val doneAt: Long?,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** 타이머를 켠 채 다른 항목으로 가서 멈춘 세트의 남은 시간. 멈춘 적이 없으면 null. */
+    @ColumnInfo(name = "timer_remaining_ms") val timerRemainingMs: Long? = null
 )

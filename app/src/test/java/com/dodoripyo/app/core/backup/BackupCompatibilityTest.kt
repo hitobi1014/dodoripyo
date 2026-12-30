@@ -24,6 +24,17 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `2 형식 파일을 읽는다`() {
+        val result = parse(sample("format-2.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val tables = (result as ParseResult.Valid).data.tables
+        assertEquals("QUARTER", tables.practiceItems.single().lastRhythm)
+        assertEquals(listOf(null, 90), tables.setLogs.map { it.bpm })
+        assertEquals(listOf(null, null), tables.setLogs.map { it.timerRemainingMs })
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

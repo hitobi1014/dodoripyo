@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 2
+        const val FORMAT_VERSION = 3
     }
 }
 
@@ -192,7 +192,8 @@ data class BackupSetLog(
     val actual: Int,
     val bpm: Int?,
     val doneAt: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val timerRemainingMs: Long? = null
 )
 
 @Serializable
