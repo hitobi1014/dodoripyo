@@ -272,6 +272,7 @@
     <string name="routine_apply">적용</string>
     <string name="session_in_progress">진행 중인 연습이 있어요</string>
     <string name="session_continue">이어서 하기</string>
+    <string name="session_bar_status">%1$s · %2$s</string>
     <string name="session_already">끝낸 뒤에 새로 시작할 수 있어요.</string>
     <string name="log_need_instrument">연습하려면 악기를 먼저 추가해 주세요.</string>
     <string name="log_add_instrument">악기 추가</string>
