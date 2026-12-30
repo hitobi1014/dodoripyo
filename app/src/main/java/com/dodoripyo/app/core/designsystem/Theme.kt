@@ -33,6 +33,8 @@ private fun colorScheme(accent: Color) = darkColorScheme(
     surfaceContainer = SurfaceHigh,
     surfaceContainerHigh = SurfaceHigh,
     surfaceContainerHighest = SurfaceHigh,
+    error = Danger,
+    onError = OnAccent,
     outline = OutlineStrong,
     outlineVariant = Outline
 )

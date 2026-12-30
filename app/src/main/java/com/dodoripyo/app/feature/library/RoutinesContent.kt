@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -18,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.core.designsystem.InstrumentChips
@@ -52,19 +52,19 @@ fun RoutinesContent(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var archivingId by rememberSaveable { mutableStateOf<String?>(null) }
     archivingId?.let { id ->
-        AlertDialog(
-            onDismissRequest = { archivingId = null },
-            title = { Text(stringResource(R.string.routine_archive_title)) },
-            text = { Text(stringResource(R.string.routine_archive_message)) },
-            confirmButton = {
-                TextButton(onClick = {
+        DodoDialog(
+            onDismiss = { archivingId = null },
+            title = stringResource(R.string.routine_archive_title),
+            confirm = DodoDialogAction(
+                text = stringResource(R.string.item_archive),
+                onClick = {
                     viewModel.onArchive(id)
                     archivingId = null
-                }) { Text(stringResource(R.string.item_archive)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { archivingId = null }) { Text(stringResource(R.string.cancel)) }
-            }
+                }
+            ),
+            cancel = DodoDialogAction(stringResource(R.string.cancel), { archivingId = null }),
+            icon = R.drawable.ic_archive,
+            message = stringResource(R.string.routine_archive_message)
         )
     }
 
@@ -214,28 +214,30 @@ private fun StartDialog(
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     val ids = uiState.instruments.map { it.id }
     val selectedId = pickedId ?: routine.instrumentId?.takeIf { it in ids } ?: uiState.defaultInstrumentId
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(if (uiState.hasActiveSession) stringResource(R.string.session_in_progress) else routine.name)
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = if (uiState.hasActiveSession) stringResource(R.string.session_in_progress) else routine.name,
+        confirm = if (uiState.hasActiveSession) {
+            DodoDialogAction(stringResource(R.string.session_continue), onContinue)
+        } else {
+            DodoDialogAction(
+                text = stringResource(R.string.routine_start),
+                onClick = { selectedId?.let(onStart) },
+                enabled = selectedId != null
+            )
         },
-        text = {
-            when {
-                uiState.hasActiveSession -> Text(stringResource(R.string.session_already))
-                ids.isEmpty() -> Text(stringResource(R.string.log_need_instrument))
-                else -> InstrumentChips(uiState.instruments, selectedId) { pickedId = it }
-            }
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss),
+        icon = if (uiState.hasActiveSession) R.drawable.ic_timer else R.drawable.ic_music_note,
+        message = when {
+            uiState.hasActiveSession -> stringResource(R.string.session_already)
+            ids.isEmpty() -> stringResource(R.string.log_need_instrument)
+            else -> null
         },
-        confirmButton = {
-            if (uiState.hasActiveSession) {
-                TextButton(onClick = onContinue) { Text(stringResource(R.string.session_continue)) }
-            } else {
-                TextButton(onClick = { selectedId?.let(onStart) }, enabled = selectedId != null) {
-                    Text(stringResource(R.string.routine_start))
-                }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        content = if (uiState.hasActiveSession || ids.isEmpty()) {
+            null
+        } else {
+            { InstrumentChips(uiState.instruments, selectedId) { pickedId = it } }
+        }
     )
 }
 
