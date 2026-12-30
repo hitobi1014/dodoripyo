@@ -25,6 +25,12 @@ val WarnText = Color(0xFFFFC861)
 val Danger = Color(0xFFFF6464)
 val OffPitch = Color(0xFFFF8A4C)
 
+// 레벨 캐릭터. 어두운 악기도 보이게 밝은 칸 위에 그리고, 강조 색을 바꿔도 그대로다.
+val LevelTile = Color(0xFFEAF6F1)
+val LevelInk = Color(0xFF2A3B36)
+val LevelCheek = Color(0xBFF49A8C)
+val LevelMouth = Color(0xFFB5483C)
+
 /** 설정에서 고른 강조 색의 값. */
 val AccentColor.color: Color
     get() = when (this) {

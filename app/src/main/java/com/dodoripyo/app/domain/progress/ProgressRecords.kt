@@ -32,7 +32,9 @@ fun PracticeRecord.toSessionRecord() = SessionRecord(
     items = items.map { ItemRecord(it.type, it.activeSeconds, it.completedReps, it.xpPerRep) }
 )
 
+internal fun SessionRecord.date(zone: ZoneId): LocalDate = Instant.ofEpochMilli(startedAt).atZone(zone).toLocalDate()
+
 /** 날짜별 연습 초. 자정을 넘긴 세션은 시작한 날에 모두 넣는다. */
 internal fun secondsByDate(sessions: List<SessionRecord>, zone: ZoneId): Map<LocalDate, Int> = sessions
-    .groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
+    .groupBy { it.date(zone) }
     .mapValues { (_, day) -> day.sumOf { it.activeSeconds } }

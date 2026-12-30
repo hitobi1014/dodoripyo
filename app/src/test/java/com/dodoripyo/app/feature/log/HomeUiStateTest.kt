@@ -48,6 +48,16 @@ class HomeUiStateTest {
     }
 
     @Test
+    fun `캐릭터는 기록이 있을 때만 있고 모든 악기의 연습으로 자란다`() {
+        assertNull(state(emptyList()).character)
+
+        val character = state(listOf(record("flute", 10, 30), record("piano", 9, 30))).character
+
+        assertEquals(60, character?.progress?.xp)
+        assertEquals(true, character?.hasPracticedToday)
+    }
+
+    @Test
     fun `잔디는 일요일부터 53주이고 악기 필터는 잔디에만 적용한다`() {
         val records = listOf(record("flute", 10, 30), record("piano", 10, 20))
 
