@@ -18,7 +18,7 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.domain.model.ActiveSession
 
-/** 메모, 이전 항목, 다음 항목. 세트를 다 채우면 다음 버튼을 채워서 강조한다(못 채워도 넘어갈 수 있다). */
+/** 메모, 이전 항목, 다음 항목. 안 끝낸 세트가 있으면 다음 버튼을 숨긴다(못 채워도 밀거나 목록에서 골라 넘어간다). */
 @Composable
 internal fun SessionBottomBar(
     session: ActiveSession,
@@ -28,31 +28,28 @@ internal fun SessionBottomBar(
 ) {
     val index = session.clock.currentIndex
     val next = session.entries.getOrNull(index + 1)
-    val isDone = session.entries.getOrNull(index)?.isAllDone == true
+    val hasPendingSet = session.entries.getOrNull(index)?.hasPendingSet == true
     val height = Modifier.height(DodoSpacing.xLarge)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
     ) {
-        DodoOutlinedButton(onClick = onMemo, modifier = height) { Text(stringResource(R.string.item_field_memo)) }
+        val memoModifier = if (hasPendingSet) height.weight(1f) else height
+        DodoOutlinedButton(onClick = onMemo, modifier = memoModifier) { Text(stringResource(R.string.item_field_memo)) }
         if (index > 0) {
             DodoOutlinedButton(onClick = { onSelectEntry(index - 1) }, modifier = height) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.session_previous))
             }
         }
+        if (hasPendingSet) return@Row
         val onNext = { if (next == null) onFinish() else onSelectEntry(index + 1) }
         val label = if (next == null) {
             stringResource(R.string.session_finish_practice)
         } else {
             stringResource(R.string.session_next, next.name)
         }
-        val content: @Composable () -> Unit = {
+        DodoButton(onClick = onNext, modifier = height.weight(1f)) {
             Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (isDone) {
-            DodoButton(onClick = onNext, modifier = height.weight(1f)) { content() }
-        } else {
-            DodoOutlinedButton(onClick = onNext, modifier = height.weight(1f)) { content() }
         }
     }
 }

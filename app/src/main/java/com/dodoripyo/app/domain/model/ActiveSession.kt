@@ -27,6 +27,9 @@ data class SessionEntry(
     val memo: String? = null
 ) {
     val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
+
+    /** 아직 안 끝낸 세트가 있는지. 세트가 없는 항목은 진행 중이 아니다. */
+    val hasPendingSet: Boolean get() = sets.any { !it.isDone }
 }
 
 data class ActiveSession(
