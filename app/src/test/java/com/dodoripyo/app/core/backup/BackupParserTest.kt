@@ -70,7 +70,9 @@ class BackupParserTest {
 
     @Test
     fun `미래 버전 파일은 모양이 달라도 버전으로 거부한다`() {
-        assertError(BackupError.UNSUPPORTED_VERSION, """{"formatVersion":3,"something":[1]}""")
+        val future = BackupData.FORMAT_VERSION + 1
+
+        assertError(BackupError.UNSUPPORTED_VERSION, """{"formatVersion":$future,"something":[1]}""")
         assertError(BackupError.UNSUPPORTED_VERSION, json(data.copy(dbSchemaVersion = 99)))
     }
 

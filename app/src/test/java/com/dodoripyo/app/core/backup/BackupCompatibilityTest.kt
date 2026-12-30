@@ -24,6 +24,17 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `2 형식 파일을 읽으면 미니 메트로놈은 펼침이고 나머지 설정은 그대로다`() {
+        val result = parse(sample("format-2.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val settings = (result as ParseResult.Valid).data.settings
+        assertEquals(true, settings.miniMetronomeExpanded)
+        assertEquals("EIGHTH", settings.metronomeRhythm)
+        assertEquals(1, settings.countInBars)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

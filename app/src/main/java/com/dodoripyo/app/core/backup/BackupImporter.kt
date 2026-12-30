@@ -65,7 +65,8 @@ class BackupImporter @Inject constructor(
             volume = backup.volume,
             accent = enumOr(backup.accentColor, defaults.accent),
             streakMinMinutes = backup.streakMinMinutes,
-            lastTab = enumOr(backup.lastTab, defaults.lastTab)
+            lastTab = enumOr(backup.lastTab, defaults.lastTab),
+            isMiniMetronomeExpanded = backup.miniMetronomeExpanded
         )
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,

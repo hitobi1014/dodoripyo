@@ -121,6 +121,7 @@
     <string name="settings_release_notes">업데이트 소식</string>
     <!-- 업데이트 내역을 적는 공개 페이지 주소. 비어 있으면 "준비 중"으로 보인다. -->
     <string name="release_notes_url" translatable="false"></string>
+    <string name="settings_mini_metronome_expanded">미니 메트로놈 펼쳐 두기</string>
     <string name="settings_streak">연속 연습일 기준</string>
     <string name="settings_minutes">하루 %1$d분</string>
     <string name="settings_default_sound">기본 소리</string>
@@ -358,6 +359,8 @@
     <string name="session_bpm_down_5">BPM 5 내리기</string>
     <string name="session_bpm_up_5">BPM 5 올리기</string>
     <string name="session_metronome_play">메트로놈 재생</string>
+    <string name="session_metronome_expand">미니 메트로놈 펼치기</string>
+    <string name="session_metronome_collapse">미니 메트로놈 접기</string>
     <string name="session_metronome_stop">메트로놈 정지</string>
     <string name="session_last_time">지난번: %1$s</string>
     <string name="session_previous_reps">%1$s회</string>

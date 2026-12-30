@@ -102,9 +102,15 @@ class SessionViewModel @Inject constructor(
         base,
         miniMetronome,
         previous,
-        recentRecords
-    ) { state, mini, record, recent ->
-        state.copy(metronome = mini, previous = record, recentRecords = recent)
+        recentRecords,
+        settingsRepository.settings.map { it.isMiniMetronomeExpanded }.distinctUntilChanged()
+    ) { state, mini, record, recent, isExpanded ->
+        state.copy(
+            metronome = mini,
+            previous = record,
+            recentRecords = recent,
+            isMetronomeExpandedByDefault = isExpanded
+        )
     }.onEach { state ->
         // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
         if (state.session?.clock?.isSetTimerDone(state.now) ==
