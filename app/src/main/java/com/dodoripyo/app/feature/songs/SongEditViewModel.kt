@@ -3,10 +3,12 @@ package com.dodoripyo.app.feature.songs
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongFolderRepository
 import com.dodoripyo.app.data.repository.SongRepository
+import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Song
 import com.dodoripyo.app.domain.model.withMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +28,7 @@ class SongEditViewModel @Inject constructor(
     private val songRepository: SongRepository,
     private val folderRepository: SongFolderRepository,
     private val settingsRepository: SettingsRepository,
+    private val previewPlayer: ClickPreviewPlayer,
     instrumentRepository: InstrumentRepository
 ) : ViewModel() {
     // 라우트 인자 이름과 같다. 없으면 새 곡이다.
@@ -73,6 +76,13 @@ class SongEditViewModel @Inject constructor(
     }
 
     fun onFormChange(form: SongForm) = state.update { it.copy(form = form) }
+
+    fun onSoundChange(sound: ClickSound) {
+        state.update { it.copy(form = it.form.copy(sound = sound)) }
+        previewPlayer.play(sound)
+    }
+
+    override fun onCleared() = previewPlayer.stop()
 
     fun onFolderToggle(id: String) = state.update {
         it.copy(folderIds = if (id in it.folderIds) it.folderIds - id else it.folderIds + id)

@@ -4,7 +4,7 @@ package com.dodoripyo.app.core.database.entity
 
 enum class BpmBasis { BEAT, DOTTED }
 
-enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL }
+enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL, CLAVES, RIMSHOT, HIHAT, SHAKER, TRIANGLE, MARIMBA }
 
 enum class CategoryKind { SONG, BOOK, CUSTOM }
 

@@ -173,7 +173,13 @@ private fun PolyrhythmMetronome(uiState: MetronomeUiState, viewModel: MetronomeV
         onTogglePlay = onTogglePlay,
         onSaveToSong = null
     )
-    PolyrhythmLinesCard(polyrhythm, viewModel::onUpperLineChange, viewModel::onLowerLineChange)
+    PolyrhythmLinesCard(
+        polyrhythm = polyrhythm,
+        onUpperChange = viewModel::onUpperLineChange,
+        onLowerChange = viewModel::onLowerLineChange,
+        onUpperSoundChange = viewModel::onUpperSoundChange,
+        onLowerSoundChange = viewModel::onLowerSoundChange
+    )
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         CountInRow(uiState.aids.countInBars, viewModel::onCountInChange)
     }

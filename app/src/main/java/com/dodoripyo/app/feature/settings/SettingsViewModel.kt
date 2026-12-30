@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.core.backup.BackupData
 import com.dodoripyo.app.core.backup.BackupError
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val metronome: MetronomeEngine,
+    private val previewPlayer: ClickPreviewPlayer,
     private val exporter: BackupExporter,
     private val importer: BackupImporter
 ) : ViewModel() {
@@ -65,7 +67,12 @@ class SettingsViewModel @Inject constructor(
     fun onSoundChange(sound: ClickSound) {
         metronome.updateSettings { it.copy(sound = sound) }
         save { settingsRepository.setDefaultSound(sound) }
+        // 기본 메트로놈이 울리는 중이면 다음 박부터 새 소리로 들린다.
+        val state = metronome.state.value
+        if (!state.isPlaying || state.isPolyrhythmPlaying) previewPlayer.play(sound, state.settings.volume)
     }
+
+    override fun onCleared() = previewPlayer.stop()
 
     fun onVolumeChange(volume: Float) {
         metronome.updateSettings { it.copy(volume = volume) }

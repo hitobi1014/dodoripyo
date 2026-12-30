@@ -22,7 +22,8 @@ data class AppSettings(
 /** LETTER = C D E, SOLFEGE = 도레미 */
 enum class NoteNaming { LETTER, SOLFEGE }
 
-enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL }
+/** 메트로놈 소리. DB와 백업에도 이름으로 남으므로 이름을 바꾸거나 지우지 않는다. */
+enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL, CLAVES, RIMSHOT, HIHAT, SHAKER, TRIANGLE, MARIMBA }
 
 /** 화면의 강조 색. 실제 색 값은 core/designsystem에 있다. */
 enum class AccentColor { MINT, VIOLET, CYAN, LIME, CORAL, AMBER }

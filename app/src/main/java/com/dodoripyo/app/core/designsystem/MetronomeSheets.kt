@@ -179,7 +179,7 @@ private fun TimeSignatureSheet(beats: Int, unit: Int, onChange: (Int, Int) -> Un
 }
 
 @Composable
-private fun <T> OptionGrid(items: List<T>, columns: Int, cell: @Composable (T, Modifier) -> Unit) {
+internal fun <T> OptionGrid(items: List<T>, columns: Int, cell: @Composable (T, Modifier) -> Unit) {
     items.chunked(columns).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
             row.forEach { cell(it, Modifier.weight(1f)) }

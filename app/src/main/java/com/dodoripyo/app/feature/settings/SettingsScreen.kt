@@ -30,7 +30,7 @@ import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.DodoValueText
-import com.dodoripyo.app.core.designsystem.SOUND_LABELS
+import com.dodoripyo.app.core.designsystem.SoundPickerRow
 import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.NoteNaming
@@ -104,10 +104,9 @@ private fun TunerSection(uiState: SettingsUiState, viewModel: SettingsViewModel)
 @Composable
 private fun MetronomeSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
     SettingsSection(R.string.tab_metronome) {
-        DodoMenuRow(
+        SoundPickerRow(
             label = stringResource(R.string.settings_default_sound),
             selected = uiState.settings.defaultSound,
-            options = SOUND_LABELS.map { it.first to stringResource(it.second) },
             onSelect = viewModel::onSoundChange
         )
         RowDivider()

@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.metronome
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.core.audio.MetronomeEngineState
 import com.dodoripyo.app.data.repository.SettingsRepository
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class MetronomeViewModel @Inject constructor(
     private val engine: MetronomeEngine,
+    private val previewPlayer: ClickPreviewPlayer,
     private val serviceController: PracticeServiceController,
     private val settingsRepository: SettingsRepository,
     private val songRepository: SongRepository,
@@ -136,6 +138,7 @@ class MetronomeViewModel @Inject constructor(
             serviceController.stopMetronome()
             return
         }
+        previewPlayer.stop()
         viewModelScope.launch {
             engine.prepare(settingsRepository.practiceAids.first(), isPolyrhythm = state.polyrhythm.isSelected)
             serviceController.startMetronome()
@@ -193,7 +196,27 @@ class MetronomeViewModel @Inject constructor(
 
     fun onBeatTap(beat: Int) = update { it.withAccentTapped(beat) }
 
-    fun onSoundChange(sound: ClickSound) = update { it.copy(sound = sound) }
+    fun onSoundChange(sound: ClickSound) {
+        update { it.copy(sound = sound) }
+        preview(sound, engine.state.value.settings.volume)
+    }
+
+    fun onUpperSoundChange(sound: ClickSound) {
+        engine.updatePolyrhythm { it.copy(upper = it.upper.copy(sound = sound)) }
+        preview(sound, engine.state.value.polyrhythm.upper.volume)
+    }
+
+    fun onLowerSoundChange(sound: ClickSound) {
+        engine.updatePolyrhythm { it.copy(lower = it.lower.copy(sound = sound)) }
+        preview(sound, engine.state.value.polyrhythm.lower.volume)
+    }
+
+    // 재생 중이면 다음 박부터 새 소리로 들리므로 따로 들려주지 않는다.
+    private fun preview(sound: ClickSound, volume: Float) {
+        if (!engine.state.value.isPlaying) previewPlayer.play(sound, volume)
+    }
+
+    override fun onCleared() = previewPlayer.stop()
 
     fun onVolumeChange(volume: Float) = update { it.copy(volume = volume) }
 

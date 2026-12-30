@@ -13,10 +13,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.SOUND_LABELS
+import com.dodoripyo.app.core.designsystem.SoundPickerRow
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 
@@ -28,11 +27,9 @@ internal fun MetronomeSettingsCard(
     onVolumeChange: (Float) -> Unit
 ) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        // 화면에 없는 소리(카우벨)가 저장돼 있으면 첫 항목으로 보여 준다.
-        DodoMenuRow(
+        SoundPickerRow(
             label = stringResource(R.string.metronome_sound),
             selected = settings.sound,
-            options = SOUND_LABELS.map { it.first to stringResource(it.second) },
             onSelect = onSoundChange
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)

@@ -65,6 +65,10 @@ class MetronomeEngine @Inject constructor() {
     private var session: AtomicBoolean? = null
     private var thread: Thread? = null
 
+    // 소리가 많아 합성에 시간이 걸린다. 처음 재생할 때 만든 것을 계속 쓴다.
+    @Volatile
+    private var cachedClips: ClickClips? = null
+
     /** 다음 [start] 한 번에만 쓰는 예비 박과 템포 올리기. [isPolyrhythm]이면 폴리리듬으로 친다. */
     @Synchronized
     fun prepare(aids: PracticeAids, isPolyrhythm: Boolean = false) {
@@ -191,7 +195,7 @@ class MetronomeEngine @Inject constructor() {
         }
 
         val beatEvents = BeatEventQueue()
-        val clips = ClickClips(sampleRate)
+        val clips = clipsFor(sampleRate)
         val renderer: ClickRenderer = if (isPolyrhythm) {
             PolyrhythmRenderer(PolyrhythmSequencer(sampleRate, countInBars), live, clips, beatEvents)
         } else {
@@ -215,6 +219,9 @@ class MetronomeEngine @Inject constructor() {
         // 구간이 끝났거나 오류로 멈췄다. 서비스가 이 상태를 보고 내려간다.
         if (endedByItself) onStopped()
     }
+
+    private fun clipsFor(sampleRate: Int): ClickClips =
+        cachedClips?.takeIf { it.sampleRate == sampleRate } ?: ClickClips(sampleRate).also { cachedClips = it }
 
     // 버퍼에 쓴 시점이 아니라 실제로 소리가 나는 시점에 맞춰 현재 박을 내보낸다.
     private fun runBeatSync(running: AtomicBoolean, track: AudioTrack, sampleRate: Int, events: BeatEventQueue) {

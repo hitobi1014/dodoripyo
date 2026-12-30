@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,9 +45,12 @@ import com.dodoripyo.app.core.designsystem.BpmInputDialog
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.SOUND_LABELS
+import com.dodoripyo.app.core.designsystem.SoundSheet
+import com.dodoripyo.app.core.designsystem.iconRes
+import com.dodoripyo.app.core.designsystem.labelRes
 import com.dodoripyo.app.core.designsystem.neonGlow
 import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
 
@@ -172,17 +172,24 @@ internal fun PolyrhythmBpm(polyrhythm: Polyrhythm, isCountIn: Boolean, onBpmChan
 internal fun PolyrhythmLinesCard(
     polyrhythm: Polyrhythm,
     onUpperChange: (PolyrhythmLine) -> Unit,
-    onLowerChange: (PolyrhythmLine) -> Unit
+    onLowerChange: (PolyrhythmLine) -> Unit,
+    onUpperSoundChange: (ClickSound) -> Unit,
+    onLowerSoundChange: (ClickSound) -> Unit
 ) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        LineSettings(R.string.poly_upper, polyrhythm.upper, onUpperChange)
+        LineSettings(R.string.poly_upper, polyrhythm.upper, onUpperChange, onUpperSoundChange)
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        LineSettings(R.string.poly_lower, polyrhythm.lower, onLowerChange)
+        LineSettings(R.string.poly_lower, polyrhythm.lower, onLowerChange, onLowerSoundChange)
     }
 }
 
 @Composable
-private fun LineSettings(@StringRes nameRes: Int, line: PolyrhythmLine, onChange: (PolyrhythmLine) -> Unit) {
+private fun LineSettings(
+    @StringRes nameRes: Int,
+    line: PolyrhythmLine,
+    onChange: (PolyrhythmLine) -> Unit,
+    onSoundChange: (ClickSound) -> Unit
+) {
     val name = stringResource(nameRes)
     Column(modifier = Modifier.padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +221,7 @@ private fun LineSettings(@StringRes nameRes: Int, line: PolyrhythmLine, onChange
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SoundMenu(name, line) { onChange(it) }
+            SoundButton(name, line.sound, onSoundChange)
             val volumeDescription = stringResource(R.string.poly_volume, name)
             Slider(
                 value = line.volume,
@@ -231,35 +238,31 @@ private fun LineSettings(@StringRes nameRes: Int, line: PolyrhythmLine, onChange
 }
 
 @Composable
-private fun SoundMenu(name: String, line: PolyrhythmLine, onChange: (PolyrhythmLine) -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
-    val label = stringResource((SOUND_LABELS.firstOrNull { it.first == line.sound } ?: SOUND_LABELS.first()).second)
+private fun SoundButton(name: String, sound: ClickSound, onSelect: (ClickSound) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(sound.labelRes)
     val description = stringResource(R.string.poly_sound_description, name, label)
-    Box(modifier = Modifier.width(112.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(DodoRadius.button))
-                .clickable(role = Role.Button) { isOpen = true }
-                .heightIn(min = DodoSpacing.xLarge)
-                .semantics { contentDescription = description },
-            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium)
-            Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.size(18.dp))
-        }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            SOUND_LABELS.forEach { (sound, labelRes) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
-                    onClick = {
-                        onChange(line.copy(sound = sound))
-                        isOpen = false
-                    }
-                )
-            }
-        }
+    Row(
+        modifier = Modifier
+            .width(128.dp)
+            .clip(RoundedCornerShape(DodoRadius.button))
+            .clickable(role = Role.Button) { isOpen = true }
+            .heightIn(min = DodoSpacing.xLarge)
+            .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(sound.iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.size(18.dp))
+    }
+    if (isOpen) {
+        SoundSheet(stringResource(R.string.poly_sound_title, name), sound, onSelect) { isOpen = false }
     }
 }
 
