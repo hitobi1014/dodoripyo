@@ -7,6 +7,7 @@ import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.os.Process
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.SectionPlayback
 import com.dodoripyo.app.domain.model.SectionPosition
@@ -25,7 +26,11 @@ data class MetronomeEngineState(
     val settings: MetronomeSettings = MetronomeSettings(),
     val isCountIn: Boolean = false,
     /** 곡의 구간. 구간 재생 중에도 [settings]의 BPM은 1구간의 BPM 그대로다. */
-    val sections: SectionPlayback = SectionPlayback()
+    val sections: SectionPlayback = SectionPlayback(),
+    /** 폴리리듬 설정. 기본 메트로놈의 [settings]와 섞이지 않는다. */
+    val polyrhythm: Polyrhythm = Polyrhythm(),
+    /** 지금 울리는 것이 폴리리듬인지. */
+    val isPolyrhythmPlaying: Boolean = false
 )
 
 /**
@@ -43,6 +48,11 @@ class MetronomeEngine @Inject constructor() {
     /** 지금 스피커에서 들리는 박(0부터). 정지 중에는 null. 구독자가 있을 때만 촘촘히 갱신한다. */
     val currentBeat: StateFlow<Int?> = _currentBeat.asStateFlow()
 
+    private val _currentUpperBeat = MutableStateFlow<Int?>(null)
+
+    /** 폴리리듬 윗줄에서 들리는 칸(0부터). 아랫줄은 [currentBeat]다. */
+    val currentUpperBeat: StateFlow<Int?> = _currentUpperBeat.asStateFlow()
+
     private val live = LiveMetronome()
 
     // 화면 동기화 스레드가 BPM을 올릴 때도 쓴다. start/stop의 락을 함께 쓰면 정지할 때 서로 기다린다.
@@ -50,13 +60,15 @@ class MetronomeEngine @Inject constructor() {
 
     private var countInBars = 0
     private var trainer: TempoTrainer? = null
+    private var isPolyrhythmPrepared = false
 
     private var session: AtomicBoolean? = null
     private var thread: Thread? = null
 
-    /** 다음 [start] 한 번에만 쓰는 예비 박과 템포 올리기. */
+    /** 다음 [start] 한 번에만 쓰는 예비 박과 템포 올리기. [isPolyrhythm]이면 폴리리듬으로 친다. */
     @Synchronized
-    fun prepare(aids: PracticeAids) {
+    fun prepare(aids: PracticeAids, isPolyrhythm: Boolean = false) {
+        isPolyrhythmPrepared = isPolyrhythm
         countInBars = aids.countInBars
         trainer = aids.trainer.takeIf { it.isOn }
         setSectionLoop(aids.loopSections)
@@ -100,19 +112,25 @@ class MetronomeEngine @Inject constructor() {
 
     @Synchronized
     fun start() {
-        if (thread != null) return
+        val isPolyrhythm = isPolyrhythmPrepared
+        isPolyrhythmPrepared = false
+        if (thread != null) {
+            if (_state.value.isPolyrhythmPlaying == isPolyrhythm) return
+            // 폴리리듬이 울리는데 미니 메트로놈을 켠 경우처럼 종류가 다르면 갈아탄다.
+            stop()
+        }
         val bars = countInBars
         // 구간 재생이 템포 올리기보다 먼저다.
-        val plan = trainer.takeIf { live.sections == null }
+        val plan = trainer.takeIf { live.sections == null && !isPolyrhythm }
         countInBars = 0
         trainer = null
         live.isTrainerActive = plan != null
         if (plan != null) setSettings { it.copy(bpm = plan.startBpm) }
         val running = AtomicBoolean(true)
-        val audioThread = Thread({ runAudioLoop(running, bars, plan) }, "MetronomeAudio")
+        val audioThread = Thread({ runAudioLoop(running, bars, plan, isPolyrhythm) }, "MetronomeAudio")
         session = running
         thread = audioThread
-        _state.update { it.copy(isPlaying = true) }
+        _state.update { it.copy(isPlaying = true, isPolyrhythmPlaying = isPolyrhythm) }
         audioThread.start()
     }
 
@@ -127,8 +145,14 @@ class MetronomeEngine @Inject constructor() {
 
     private fun onStopped() {
         _currentBeat.value = null
+        _currentUpperBeat.value = null
         _state.update {
-            it.copy(isPlaying = false, isCountIn = false, sections = it.sections.copy(position = null))
+            it.copy(
+                isPlaying = false,
+                isPolyrhythmPlaying = false,
+                isCountIn = false,
+                sections = it.sections.copy(position = null)
+            )
         }
     }
 
@@ -140,6 +164,13 @@ class MetronomeEngine @Inject constructor() {
         if (live.settings.bpm != before) cancelTrainer()
     }
 
+    /** 재생 중이면 BPM과 소리는 다음 소리부터, 횟수는 다음 바퀴부터 적용된다. */
+    fun updatePolyrhythm(transform: (Polyrhythm) -> Polyrhythm) = synchronized(settingsLock) {
+        val updated = transform(live.polyrhythm).coerced()
+        live.polyrhythm = updated
+        _state.update { it.copy(polyrhythm = updated) }
+    }
+
     private fun setSettings(transform: (MetronomeSettings) -> MetronomeSettings) = synchronized(settingsLock) {
         val updated = transform(live.settings).coerced()
         live.settings = updated
@@ -147,7 +178,7 @@ class MetronomeEngine @Inject constructor() {
     }
 
     // 오디오 스레드. 루프 안에서는 할당, 로그, 락을 쓰지 않는다.
-    private fun runAudioLoop(running: AtomicBoolean, countInBars: Int, plan: TempoTrainer?) {
+    private fun runAudioLoop(running: AtomicBoolean, countInBars: Int, plan: TempoTrainer?, isPolyrhythm: Boolean) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val sampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
         val chunkFrames = sampleRate / CHUNKS_PER_SECOND
@@ -160,8 +191,12 @@ class MetronomeEngine @Inject constructor() {
         }
 
         val beatEvents = BeatEventQueue()
-        val sequencer = BeatSequencer(sampleRate, countInBars, plan)
-        val renderer: ClickRenderer = BeatRenderer(sequencer, live, ClickClips(sampleRate), beatEvents)
+        val clips = ClickClips(sampleRate)
+        val renderer: ClickRenderer = if (isPolyrhythm) {
+            PolyrhythmRenderer(PolyrhythmSequencer(sampleRate, countInBars), live, clips, beatEvents)
+        } else {
+            BeatRenderer(BeatSequencer(sampleRate, countInBars, plan), live, clips, beatEvents)
+        }
         track.play()
         val syncThread = Thread({ runBeatSync(running, track, sampleRate, beatEvents) }, "MetronomeBeatSync")
         syncThread.start()
@@ -193,6 +228,7 @@ class MetronomeEngine @Inject constructor() {
             val beat = events.beatAt(played)
             if (beat != BeatEventQueue.NONE && running.get()) {
                 _currentBeat.value = beat
+                _currentUpperBeat.value = events.audibleUpperBeat.takeIf { it != BeatEventQueue.NONE }
                 publish(events)
             }
             val observed = _currentBeat.subscriptionCount.value > 0

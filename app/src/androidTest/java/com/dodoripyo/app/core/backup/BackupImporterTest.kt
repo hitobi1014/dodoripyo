@@ -27,6 +27,7 @@ import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.TempoTrainer
 import java.io.ByteArrayInputStream
@@ -103,6 +104,7 @@ class BackupImporterTest {
         settings.savePracticeAids(
             PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100), loopSections = false)
         )
+        settings.savePolyrhythm(Polyrhythm(isSelected = true, bpm = 72).withCounts(5, 4))
         settings.setDefaultInstrumentId("instrument")
         settings.setMetronomeSongId("song")
         settings.setA4Hz(442)

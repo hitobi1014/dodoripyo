@@ -26,7 +26,10 @@ class SessionMetronome @Inject constructor(
     val currentBeat get() = engine.currentBeat
 
     /** 메트로놈이 울리는 중일 때의 BPM. 세트 기록에 남긴다. 구간 재생 중이면 1구간의 BPM이다. */
-    val playingBpm: Int? get() = engine.state.value.takeIf { it.isPlaying }?.settings?.bpm
+    val playingBpm: Int? get() = engine.state.value.takeIf { isPlaying }?.settings?.bpm
+
+    /** 미니 메트로놈이 울리는 중. 메트로놈 탭에서 켠 폴리리듬은 세지 않는다. */
+    val isPlaying: Boolean get() = engine.state.value.let { it.isPlaying && !it.isPolyrhythmPlaying }
 
     /** [sessionItemId] 항목의 기본값으로 바꾼다. */
     suspend fun load(sessionItemId: String) {
@@ -70,7 +73,7 @@ class SessionMetronome @Inject constructor(
         sessionRepository.saveMetronome(sessionItemId, engine.state.value.settings)
 
     fun toggle() {
-        if (engine.state.value.isPlaying) serviceController.stopMetronome() else serviceController.startMetronome()
+        if (isPlaying) serviceController.stopMetronome() else serviceController.startMetronome()
     }
 
     fun stop() {

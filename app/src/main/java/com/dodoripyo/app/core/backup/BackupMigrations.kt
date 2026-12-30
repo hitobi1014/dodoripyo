@@ -25,7 +25,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 6 → 7: 곡 폴더가 생겼다. 예전 파일에는 폴더가 없으므로 빈 목록으로 읽는다.
     6 to { root -> root },
     // 7 → 8: 곡의 구간별 템포와 구간 반복 설정이 생겼다. 기본값(구간 없음, 반복)이 있어 손댈 것이 없다.
-    7 to { root -> root }
+    7 to { root -> root },
+    // 8 → 9: 폴리리듬 설정이 생겼다. 기본값(기본 메트로놈, 3:2)이 있어 손댈 것이 없다.
+    8 to { root -> root }
 )
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */

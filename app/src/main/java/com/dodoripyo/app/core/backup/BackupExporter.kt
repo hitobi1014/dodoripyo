@@ -6,6 +6,8 @@ import android.provider.DocumentsContract
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.readBackupTables
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.encodeAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -87,11 +89,18 @@ class BackupExporter @Inject constructor(
                 tempoTrainerStep = aids.trainer.step,
                 tempoTrainerEveryBars = aids.trainer.everyBars,
                 miniMetronomeExpanded = app.isMiniMetronomeExpanded,
-                sectionLoop = aids.loopSections
+                sectionLoop = aids.loopSections,
+                polyrhythm = settingsRepository.polyrhythm.first().toBackup()
             )
         )
     }
 }
+
+private fun Polyrhythm.toBackup() =
+    BackupPolyrhythm(selected = isSelected, bpm = bpm, upper = upper.toBackup(), lower = lower.toBackup())
+
+private fun PolyrhythmLine.toBackup() =
+    BackupPolyrhythmLine(count = count, sound = sound.name, volume = volume, on = isOn)
 
 /** 예: dodoripyo-backup-20261214-0930.json */
 fun backupFileName(now: LocalDateTime): String =

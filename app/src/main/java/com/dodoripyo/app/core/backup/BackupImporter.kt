@@ -12,6 +12,8 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
@@ -90,8 +92,16 @@ class BackupImporter @Inject constructor(
             ),
             loopSections = backup.sectionLoop
         )
-        settingsRepository.restore(app, metronome, backup.metronomeSongId, aids)
+        settingsRepository.restore(app, metronome, backup.metronomeSongId, aids, backup.polyrhythm.toModel())
     }
+
+    private fun BackupPolyrhythm.toModel(): Polyrhythm {
+        val defaults = Polyrhythm()
+        return Polyrhythm(selected, bpm, upper.toModel(defaults.upper), lower.toModel(defaults.lower))
+    }
+
+    private fun BackupPolyrhythmLine.toModel(defaults: PolyrhythmLine) =
+        PolyrhythmLine(count, enumOr(sound, defaults.sound), volume, on)
 
     // 모르는 설정 값은 저장소가 읽을 때처럼 기본값으로 둔다.
     private inline fun <reified T : Enum<T>> enumOr(name: String, default: T): T =

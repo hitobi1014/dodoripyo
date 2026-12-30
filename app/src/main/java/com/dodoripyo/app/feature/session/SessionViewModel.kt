@@ -85,7 +85,9 @@ class SessionViewModel @Inject constructor(
         .mapLatest { itemId -> itemId?.let { repository.recentRecords(it) }.orEmpty() }
 
     private val miniMetronome = combine(metronome.state, metronome.currentBeat) { state, beat ->
-        MiniMetronomeState(state.settings, state.isPlaying, beat, state.sections)
+        // 메트로놈 탭에서 켠 폴리리듬은 이 항목의 메트로놈이 아니다.
+        val isPlaying = state.isPlaying && !state.isPolyrhythmPlaying
+        MiniMetronomeState(state.settings, isPlaying, beat, state.sections)
     }
 
     private val base: Flow<SessionUiState> = combine(
@@ -168,7 +170,7 @@ class SessionViewModel @Inject constructor(
 
     fun onMetronomeToggle() = edit {
         val entryId = uiState.value.currentEntry?.id
-        if (!metronome.state.value.isPlaying && entryId != null) metronome.remember(entryId)
+        if (!metronome.isPlaying && entryId != null) metronome.remember(entryId)
         metronome.toggle()
     }
 

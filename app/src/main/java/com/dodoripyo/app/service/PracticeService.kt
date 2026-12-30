@@ -53,9 +53,10 @@ class PracticeService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
-        engine.start()
-        // 엔진이 스스로 멈추는 경우(AudioTrack 오류 등)에도 서비스를 내린다.
+        // 엔진이 기본과 폴리리듬을 갈아타며 잠깐 멈출 때 서비스가 내려가지 않게 먼저 끊는다.
         watchJob?.cancel()
+        engine.start()
+        // 엔진이 스스로 멈추는 경우(구간의 끝, AudioTrack 오류 등)에도 서비스를 내린다.
         watchJob = scope.launch {
             engine.state.first { !it.isPlaying }
             shutdown()

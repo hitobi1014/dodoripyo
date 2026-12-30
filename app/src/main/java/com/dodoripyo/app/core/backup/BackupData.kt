@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 8
+        const val FORMAT_VERSION = 9
     }
 }
 
@@ -68,7 +68,25 @@ data class BackupSettings(
     val tempoTrainerStep: Int = 4,
     val tempoTrainerEveryBars: Int = 4,
     val miniMetronomeExpanded: Boolean = true,
-    val sectionLoop: Boolean = true
+    val sectionLoop: Boolean = true,
+    val polyrhythm: BackupPolyrhythm = BackupPolyrhythm()
+)
+
+/** 폴리리듬의 마지막 설정. */
+@Serializable
+data class BackupPolyrhythm(
+    val selected: Boolean = false,
+    val bpm: Int = 60,
+    val upper: BackupPolyrhythmLine = BackupPolyrhythmLine(count = 3, sound = "CLICK"),
+    val lower: BackupPolyrhythmLine = BackupPolyrhythmLine(count = 2, sound = "WOOD")
+)
+
+@Serializable
+data class BackupPolyrhythmLine(
+    val count: Int = 1,
+    val sound: String = "CLICK",
+    val volume: Float = 1f,
+    val on: Boolean = true
 )
 
 @Serializable
