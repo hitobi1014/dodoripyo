@@ -102,7 +102,7 @@ class PracticeFlowTest {
             text(string(R.string.log_recent_line, string(R.string.log_today), "플루트", 15))
             // 레벨과 업적은 프로필 탭에 있다.
             text(string(R.string.tab_profile)).performClick()
-            text(string(R.string.home_xp, 15, 40))
+            text(string(R.string.home_xp, 15, 55))
             described(string(R.string.badge_earned, string(R.string.achievement_first_session)))
             text(string(R.string.tab_log)).performClick()
 

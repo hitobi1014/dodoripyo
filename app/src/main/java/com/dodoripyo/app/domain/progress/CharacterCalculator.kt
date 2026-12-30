@@ -34,7 +34,8 @@ class CharacterCalculator(private val clock: Clock) {
         val comment = if (todaySeconds > 0) {
             practicedComment(sessions, today, progress, todaySeconds)
         } else {
-            val restDays = seconds.keys.filter { it < today }.maxOrNull()?.let { ChronoUnit.DAYS.between(it, today) - 1 }
+            val lastDay = seconds.keys.filter { it < today }.maxOrNull()
+            val restDays = lastDay?.let { ChronoUnit.DAYS.between(it, today) - 1 }
             val streak = StreakCalculator(clock).streak(sessions, streakMinMinutes)
             waitingComment(progress, restDays ?: 0, streak, streakMinMinutes)
         }

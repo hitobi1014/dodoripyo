@@ -61,8 +61,7 @@ fun levelIconName(level: Int): String = stringResource(levelArt(LevelCalculator.
 
 /** 그 악기만의 말. */
 @Composable
-fun levelIconLines(level: Int): List<String> =
-    stringArrayResource(levelArt(LevelCalculator.icon(level)).lines).toList()
+fun levelIconLines(level: Int): List<String> = stringArrayResource(levelArt(LevelCalculator.icon(level)).lines).toList()
 
 @Composable
 private fun Layer(id: Int) {

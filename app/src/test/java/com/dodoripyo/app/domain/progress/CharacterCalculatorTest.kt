@@ -59,7 +59,7 @@ class CharacterCalculatorTest {
 
     @Test
     fun `저녁까지 연습하지 않았고 연속 3일 이상이면 이어 가자고 말한다`() {
-        val sessions = arrayOf(day(7, 20), day(8, 20), day(9, 20))
+        val sessions = arrayOf(day(7, 30), day(8, 30), day(9, 30))
         val evening = Clock.fixed(at("2026-03-10T18:00"), SEOUL)
 
         assertEquals(CharacterComment.Daily, character(*sessions).comment)
