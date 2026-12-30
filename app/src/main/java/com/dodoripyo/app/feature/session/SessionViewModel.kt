@@ -85,7 +85,7 @@ class SessionViewModel @Inject constructor(
         .mapLatest { itemId -> itemId?.let { repository.recentRecords(it) }.orEmpty() }
 
     private val miniMetronome = combine(metronome.state, metronome.currentBeat) { state, beat ->
-        MiniMetronomeState(state.settings, state.isPlaying, beat)
+        MiniMetronomeState(state.settings, state.isPlaying, beat, state.sections)
     }
 
     private val base: Flow<SessionUiState> = combine(
@@ -181,6 +181,10 @@ class SessionViewModel @Inject constructor(
     fun onTimeSignatureChange(beats: Int, unit: Int) = editMetronome { it.withTimeSignature(beats, unit) }
 
     fun onRhythmChange(rhythm: Rhythm) = editMetronome { it.copy(rhythm = rhythm) }
+
+    fun onSectionsOnChange(isOn: Boolean) = metronome.setSectionsOn(isOn)
+
+    fun onSectionSelect(index: Int) = metronome.startFromSection(index)
 
     private fun editMetronome(transform: (MetronomeSettings) -> MetronomeSettings) = edit {
         val entryId = uiState.value.currentEntry?.id ?: return@edit

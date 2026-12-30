@@ -86,33 +86,45 @@ internal fun BpmDisplay(uiState: MetronomeUiState, onBpmChange: (Int) -> Unit) {
             onDismiss = { isEditing = false }
         )
     }
-    Text(
-        text = uiState.settings.bpm.toString(),
-        style = MaterialTheme.typography.displayLarge,
-        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
-            isEditing = true
-        }
-    )
-    val isDotted = uiState.settings.clickBpm != uiState.settings.bpm
-    TempoMarkingButton(
-        text = stringResource(
-            if (isDotted) R.string.metronome_bpm_marking_dotted else R.string.metronome_bpm_marking,
-            stringResource(uiState.tempoMarking.labelRes)
-        ),
-        selected = uiState.tempoMarking,
-        onSelect = onBpmChange
-    )
+    // 누르는 영역을 48dp로 넓혀도 숫자와 멀어 보이지 않게 붙여 둔다.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // 구간 재생 중에는 구간이 정한 속도를 보여 주기만 한다.
+        val isLocked = uiState.sections.isActive
+        Text(
+            text = uiState.bpm.toString(),
+            style = MaterialTheme.typography.displayLarge,
+            modifier = Modifier.clickable(
+                enabled = !isLocked,
+                onClickLabel = stringResource(R.string.metronome_bpm_input_title)
+            ) {
+                isEditing = true
+            }
+        )
+        val isDotted = uiState.settings.clickBpm != uiState.settings.bpm
+        TempoMarkingButton(
+            text = stringResource(
+                if (isDotted) R.string.metronome_bpm_marking_dotted else R.string.metronome_bpm_marking,
+                stringResource(uiState.tempoMarking.labelRes)
+            ),
+            selected = uiState.tempoMarking,
+            onSelect = onBpmChange.takeUnless { isLocked }
+        )
+    }
 }
 
-/** 지금 BPM의 빠르기말. 누르면 빠르기말로 BPM을 맞추는 시트가 열린다. */
+/** 지금 BPM의 빠르기말. 누르면 빠르기말로 BPM을 맞추는 시트가 열린다. [onSelect]가 없으면 글자만 보여 준다. */
 @Composable
-private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: (Int) -> Unit) {
+private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: ((Int) -> Unit)?) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    if (isOpen) TempoMarkingSheet(selected, onSelect) { isOpen = false }
+    if (isOpen && onSelect != null) TempoMarkingSheet(selected, onSelect) { isOpen = false }
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(DodoRadius.button))
-            .clickable(onClickLabel = stringResource(R.string.tempo_sheet_title), role = Role.Button) { isOpen = true }
+            .clickable(
+                enabled = onSelect != null,
+                onClickLabel = stringResource(R.string.tempo_sheet_title),
+                role = Role.Button
+            ) { isOpen = true }
             .heightIn(min = DodoSpacing.xLarge)
             .padding(horizontal = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
@@ -123,12 +135,14 @@ private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: (
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Icon(
-            painterResource(R.drawable.ic_expand),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp)
-        )
+        if (onSelect != null) {
+            Icon(
+                painterResource(R.drawable.ic_expand),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -157,7 +171,8 @@ internal fun BpmControls(bpm: Int, onBpmChange: (Int) -> Unit, onBpmStep: (Int) 
 @Composable
 internal fun TransportControls(
     isPlaying: Boolean,
-    onTapTempo: () -> Unit,
+    /** 없으면 탭 버튼을 누를 수 없다. */
+    onTapTempo: (() -> Unit)?,
     onTogglePlay: () -> Unit,
     onSaveToSong: () -> Unit
 ) {
@@ -165,7 +180,9 @@ internal fun TransportControls(
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CircleButton(size = 72.dp, onClick = onTapTempo) { Text(stringResource(R.string.metronome_tap)) }
+        CircleButton(size = 72.dp, onClick = {
+            onTapTempo?.invoke()
+        }, enabled = onTapTempo != null) { Text(stringResource(R.string.metronome_tap)) }
         PlayButton(
             iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play,
             description = stringResource(if (isPlaying) R.string.metronome_stop else R.string.metronome_play),
@@ -192,13 +209,16 @@ private fun PlayButton(@DrawableRes iconRes: Int, description: String, onClick: 
 }
 
 @Composable
-private fun CircleButton(size: Dp, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun CircleButton(size: Dp, onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.size(size),
         shape = RoundedCornerShape(DodoRadius.button),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        color = colors.surface,
+        contentColor = if (enabled) colors.onSurface else colors.outline,
+        border = BorderStroke(1.dp, if (enabled) colors.outline else colors.outlineVariant)
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }

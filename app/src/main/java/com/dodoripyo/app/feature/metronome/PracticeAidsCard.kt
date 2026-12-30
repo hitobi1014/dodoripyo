@@ -41,6 +41,8 @@ import com.dodoripyo.app.domain.model.TempoTrainer
 @Composable
 internal fun PracticeAidsCard(
     aids: PracticeAids,
+    /** 구간 재생 중에는 템포 올리기를 쓰지 않는다. */
+    isTrainerPaused: Boolean,
     onCountInChange: (Int) -> Unit,
     onTrainerChange: (TempoTrainer) -> Unit
 ) {
@@ -62,10 +64,10 @@ internal fun PracticeAidsCard(
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         DodoSettingRow(stringResource(R.string.metronome_trainer), Modifier.clickable { isTrainerOpen = true }) {
             DodoValueText(
-                if (trainer.isOn) {
-                    stringResource(R.string.metronome_trainer_range, trainer.startBpm, trainer.targetBpm)
-                } else {
-                    stringResource(R.string.metronome_off)
+                when {
+                    !trainer.isOn -> stringResource(R.string.metronome_off)
+                    isTrainerPaused -> stringResource(R.string.metronome_trainer_paused)
+                    else -> stringResource(R.string.metronome_trainer_range, trainer.startBpm, trainer.targetBpm)
                 }
             )
         }

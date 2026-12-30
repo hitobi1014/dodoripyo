@@ -63,6 +63,7 @@ class MetronomeViewModel @Inject constructor(
             isPlaying = state.isPlaying,
             currentBeat = beat,
             isCountIn = state.isCountIn,
+            sections = state.sections,
             selectedSong = selected,
             songs = list.sortedByDescending { it.updatedAt },
             isSongSheetOpen = sheetOpen
@@ -73,15 +74,28 @@ class MetronomeViewModel @Inject constructor(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         // 첫 화면에 기본값(120, 4/4)이 잠깐 보이지 않게 엔진의 지금 값으로 시작한다.
-        MetronomeUiState(settings = engine.state.value.settings, isPlaying = engine.state.value.isPlaying)
+        engine.state.value.let {
+            MetronomeUiState(settings = it.settings, isPlaying = it.isPlaying, sections = it.sections)
+        }
     )
 
     init {
+        viewModelScope.launch {
+            settingsRepository.practiceAids.map { it.loopSections }
+                .distinctUntilChanged()
+                .collect { engine.setSectionLoop(it) }
+        }
         viewModelScope.launch {
             // 재생 중이면 엔진이 이미 최신 값을 갖고 있다.
             if (!engine.state.value.isPlaying) {
                 val saved = settingsRepository.metronome.first()
                 engine.updateSettings { saved }
+            }
+            // 앱을 다시 켰거나 선택한 곡의 구간을 고쳤으면 엔진에도 올린다.
+            launch {
+                selectedSong.map { it?.sections.orEmpty() }.distinctUntilChanged().collect { sections ->
+                    if (sections != engine.state.value.sections.sections) engine.setSections(sections)
+                }
             }
             // 저장이 밀리면 중간 값은 건너뛰고 마지막 값을 쓴다.
             engine.state.map { it.settings }
@@ -116,9 +130,9 @@ class MetronomeViewModel @Inject constructor(
         }
     }
 
-    fun onBpmChange(bpm: Int) = update { it.copy(bpm = bpm) }
+    fun onBpmChange(bpm: Int) = updateTempo { it.copy(bpm = bpm) }
 
-    fun onBpmStep(delta: Int) = update { it.copy(bpm = it.bpm + delta) }
+    fun onBpmStep(delta: Int) = updateTempo { it.copy(bpm = it.bpm + delta) }
 
     fun onTapTempo() {
         val bpm = tapTempo.tap(SystemClock.elapsedRealtime()) ?: return
@@ -127,7 +141,13 @@ class MetronomeViewModel @Inject constructor(
 
     fun onTimeSignatureChange(beats: Int, unit: Int) = update { it.withTimeSignature(beats, unit) }
 
-    fun onRhythmChange(rhythm: Rhythm) = update { it.copy(rhythm = rhythm) }
+    fun onRhythmChange(rhythm: Rhythm) = updateTempo { it.copy(rhythm = rhythm) }
+
+    fun onSectionsOnChange(isOn: Boolean) = engine.setSectionsOn(isOn)
+
+    fun onSectionSelect(index: Int) = engine.startFromSection(index)
+
+    fun onSectionLoopChange(isLoop: Boolean) = editAids { it.copy(loopSections = isLoop) }
 
     fun onBeatTap(beat: Int) = update { it.withAccentTapped(beat) }
 
@@ -159,8 +179,19 @@ class MetronomeViewModel @Inject constructor(
                 return@launch
             }
             songRepository.save(song.withMetronome(engine.state.value.settings))
-            effectChannel.send(MetronomeEffect.Saved(song.title))
+            effectChannel.send(
+                if (song.sections.isEmpty()) {
+                    MetronomeEffect.Saved(song.title)
+                } else {
+                    MetronomeEffect.SavedWithoutTempo(song.title)
+                }
+            )
         }
+    }
+
+    // 구간 재생 중에는 BPM과 리듬을 구간이 정한다.
+    private fun updateTempo(transform: (MetronomeSettings) -> MetronomeSettings) {
+        if (!engine.state.value.sections.isActive) update(transform)
     }
 
     private fun update(transform: (MetronomeSettings) -> MetronomeSettings) = engine.updateSettings(transform)

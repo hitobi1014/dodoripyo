@@ -36,14 +36,17 @@ import com.dodoripyo.app.domain.model.Rhythm
 
 private val COMMON_METERS = listOf(2 to 4, 3 to 4, 4 to 4, 6 to 8, 9 to 8, 12 to 8)
 
-/** "박자"와 "리듬 패턴" 두 칸. 누르면 고르는 창이 뜬다. [isCompact]는 연습 화면의 작은 칸. */
+/**
+ * "박자"와 "리듬 패턴" 두 칸. 누르면 고르는 창이 뜬다. [isCompact]는 연습 화면의 작은 칸.
+ * [rhythm]이 없으면 리듬 칸을 그리지 않고, [onRhythmChange]가 없으면 보여 주기만 한다.
+ */
 @Composable
 fun MeterAndRhythm(
     beatsPerBar: Int,
     beatUnit: Int,
-    rhythm: Rhythm,
+    rhythm: Rhythm?,
     onMeterChange: (Int, Int) -> Unit,
-    onRhythmChange: (Rhythm) -> Unit,
+    onRhythmChange: ((Rhythm) -> Unit)?,
     modifier: Modifier = Modifier,
     isCompact: Boolean = false
 ) {
@@ -56,31 +59,43 @@ fun MeterAndRhythm(
                 style = MaterialTheme.typography.titleLarge
             )
         }
-        PickerCard(stringResource(R.string.metronome_rhythm), isCompact, { isRhythmOpen = true }) {
-            RhythmGlyph(rhythm, beatUnit, height = 28.dp)
-            Text(
-                text = rhythmName(rhythm, beatUnit),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(start = DodoSpacing.small)
-            )
+        if (rhythm != null) {
+            val openRhythm = { isRhythmOpen = true }.takeIf { onRhythmChange != null }
+            PickerCard(stringResource(R.string.metronome_rhythm), isCompact, openRhythm) {
+                RhythmGlyph(rhythm, beatUnit, height = 28.dp)
+                Text(
+                    text = rhythmName(rhythm, beatUnit),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = DodoSpacing.small)
+                )
+            }
         }
     }
     if (isMeterOpen) {
         TimeSignatureSheet(beatsPerBar, beatUnit, onMeterChange) { isMeterOpen = false }
     }
-    if (isRhythmOpen) {
+    if (isRhythmOpen && rhythm != null && onRhythmChange != null) {
         RhythmSheet(rhythm, beatUnit, onRhythmChange) { isRhythmOpen = false }
     }
 }
 
 @Composable
-private fun RowScope.PickerCard(label: String, isCompact: Boolean, onClick: () -> Unit, value: @Composable () -> Unit) {
+private fun RowScope.PickerCard(
+    label: String,
+    isCompact: Boolean,
+    onClick: (() -> Unit)?,
+    value: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
         modifier = Modifier.weight(1f),
         shape = RoundedCornerShape(DodoRadius.card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        color = colors.surface,
+        contentColor = if (onClick != null) colors.onSurface else colors.onSurfaceVariant,
+        // 고를 수 없으면 카드와 같은 옅은 테두리로 둔다.
+        border = BorderStroke(1.dp, if (onClick != null) colors.outline else colors.outlineVariant)
     ) {
         Column(Modifier.padding(horizontal = DodoSpacing.medium, vertical = DodoSpacing.small)) {
             if (!isCompact) Caption(label)
@@ -112,19 +127,25 @@ fun PickerSheet(title: String, onDismiss: () -> Unit, content: @Composable Colum
 @Composable
 private fun RhythmSheet(selected: Rhythm, beatUnit: Int, onSelect: (Rhythm) -> Unit, onDismiss: () -> Unit) {
     PickerSheet(stringResource(R.string.metronome_rhythm), onDismiss) {
-        OptionGrid(Rhythm.entries, columns = 3) { rhythm, modifier ->
-            Option(
-                isSelected = rhythm == selected,
-                onClick = {
-                    onSelect(rhythm)
-                    onDismiss()
-                },
-                modifier = modifier.height(80.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    RhythmGlyph(rhythm, beatUnit, height = 36.dp)
-                    Text(rhythmName(rhythm, beatUnit), style = MaterialTheme.typography.labelMedium)
-                }
+        RhythmGrid(selected, beatUnit) {
+            onSelect(it)
+            onDismiss()
+        }
+    }
+}
+
+/** 리듬 10개를 세 칸씩 늘어놓고 고른다. 시트 안에서 쓴다. */
+@Composable
+fun RhythmGrid(selected: Rhythm, beatUnit: Int, onSelect: (Rhythm) -> Unit) {
+    OptionGrid(Rhythm.entries, columns = 3) { rhythm, modifier ->
+        Option(
+            isSelected = rhythm == selected,
+            onClick = { onSelect(rhythm) },
+            modifier = modifier.height(80.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RhythmGlyph(rhythm, beatUnit, height = 36.dp)
+                Text(rhythmName(rhythm, beatUnit), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
