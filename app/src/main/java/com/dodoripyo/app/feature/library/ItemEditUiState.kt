@@ -95,7 +95,7 @@ data class ItemEditUiState(
     val isLoading: Boolean = true,
     val isNew: Boolean = true,
     val form: ItemForm = ItemForm(),
-    /** 고를 수 있는 카테고리. '곡'은 곡에서만 만들어지므로 빠진다. */
+    /** 고를 수 있는 카테고리. '곡'과 '교재'는 그쪽에서만 만들어지므로 빠진다. */
     val categories: List<ItemCategory> = emptyList(),
     val isDuplicateName: Boolean = false,
     /** 루틴에 담겼거나 연습 기록이 있는 항목은 타입을 바꿀 수 없다. */

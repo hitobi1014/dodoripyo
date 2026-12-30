@@ -20,6 +20,7 @@ import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.amountText
+import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.dayText
 import com.dodoripyo.app.core.designsystem.setText
 import com.dodoripyo.app.domain.model.ItemType
@@ -59,6 +60,12 @@ private fun EntryCard(entry: ItemHistoryEntry, type: ItemType, today: LocalDate)
                 text = stringResource(R.string.item_history_head, dayText(entry.date, today), entry.instrumentName),
                 style = MaterialTheme.typography.titleSmall
             )
+            if (entry.chapters.isNotEmpty()) {
+                Text(
+                    text = entry.chapters.map { chapterText(it) }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             entry.maxBpm?.let { bpm ->
                 val change = entry.bpmChange
                 Text(

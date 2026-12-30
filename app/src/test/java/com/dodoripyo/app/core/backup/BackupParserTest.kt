@@ -96,6 +96,25 @@ class BackupParserTest {
     }
 
     @Test
+    fun `교재 참조가 맞으면 통과하고 깨지면 거부한다`() {
+        val book = BackupBook("book", "체르니 30")
+        val chapter = BackupBookChapter("chapter", "book", 1)
+        val good = tables.copy(
+            books = listOf(book),
+            bookChapters = listOf(chapter),
+            practiceItems = listOf(item.copy(bookId = "book")),
+            sessionItems = listOf(sessionItem.copy(chapterId = "chapter"))
+        )
+
+        assertEquals(ParseResult.Valid(data.copy(tables = good)), parse(json(data.copy(tables = good))))
+        assertBroken(good.copy(books = emptyList()))
+        assertBroken(good.copy(bookChapters = emptyList()))
+        assertBroken(good.copy(bookChapters = listOf(chapter, chapter.copy(id = "same number"))))
+        assertBroken(good.copy(books = listOf(book.copy(instrumentId = "none"))))
+        assertBroken(good.copy(practiceItems = listOf(item.copy(bookId = "book"), item.copy("i2", bookId = "book"))))
+    }
+
+    @Test
     fun `겹치는 id와 모르는 값은 거부한다`() {
         assertBroken(tables.copy(setLogs = listOf(setLog, setLog)))
         assertBroken(tables.copy(practiceSessions = listOf(session.copy(status = "PAUSED"))))

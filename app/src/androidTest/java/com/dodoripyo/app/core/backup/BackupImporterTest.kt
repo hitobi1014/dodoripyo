@@ -6,9 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.achievement
 import com.dodoripyo.app.core.database.activeState
+import com.dodoripyo.app.core.database.book
+import com.dodoripyo.app.core.database.bookChapter
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.insertSessionParents
 import com.dodoripyo.app.core.database.instrument
+import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.readBackupTables
 import com.dodoripyo.app.core.database.replaceBackupTables
 import com.dodoripyo.app.core.database.routine
@@ -83,7 +86,11 @@ class BackupImporterTest {
         db.routineDao().insert(routine())
         db.routineItemDao().insert(routineItem())
         db.practiceSessionDao().insert(session().copy(status = SessionStatus.DONE))
+        db.bookDao().insert(book())
+        db.bookDao().insertChapters(listOf(bookChapter().copy(name = "왼손", doneAt = 7), bookChapter("c2", 2)))
+        db.practiceItemDao().insert(practiceItem("bookItem").copy(bookId = "book"))
         db.sessionItemDao().insert(sessionItem())
+        db.sessionItemDao().insert(sessionItem("bookRow").copy(itemId = "bookItem", chapterId = "chapter"))
         db.setLogDao().insert(setLog())
         db.achievementDao().insert(achievement())
         settings.saveMetronome(MetronomeSettings(bpm = 96, sound = ClickSound.WOOD, volume = 0.5f))

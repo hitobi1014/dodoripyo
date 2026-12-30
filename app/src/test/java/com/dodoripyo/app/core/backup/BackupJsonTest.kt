@@ -160,7 +160,9 @@ class BackupJsonTest {
                     setTimerEndsAt = 1_700_000_000_000,
                     updatedAt = 1_700_000_000_000
                 )
-            )
+            ),
+            books = listOf(BackupBook("id", "title", "author", "memo", "instrumentId", 7, 7)),
+            bookChapters = listOf(BackupBookChapter("id", "bookId", 7, "name", 7, 7, 7))
         ),
         settings = BackupSettings(
             defaultInstrumentId = null,
@@ -189,16 +191,17 @@ class BackupJsonTest {
     }
 
     @Test
-    fun `파일에 버전과 설정과 테이블 11개가 모두 있다`() {
+    fun `파일에 버전과 설정과 테이블 13개가 모두 있다`() {
         val json = write()
 
         val keys = listOf("formatVersion", "appVersion", "exportedAt", "dbSchemaVersion", "tables", "settings") +
             listOf(
                 "instruments", "songs", "itemCategories", "practiceItems", "routines", "routineItems",
-                "practiceSessions", "sessionItems", "setLogs", "achievements", "activeSessionStates"
+                "practiceSessions", "sessionItems", "setLogs", "achievements", "activeSessionStates", "books",
+                "bookChapters"
             )
         keys.forEach { assertTrue(it, json.contains("\"$it\":")) }
-        assertTrue(json.startsWith("{\"formatVersion\":4,"))
+        assertTrue(json.startsWith("{\"formatVersion\":${BackupData.FORMAT_VERSION},"))
     }
 
     @Test

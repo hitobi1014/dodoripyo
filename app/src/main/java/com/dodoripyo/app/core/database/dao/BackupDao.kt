@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
+import com.dodoripyo.app.core.database.entity.BookChapterEntity
+import com.dodoripyo.app.core.database.entity.BookEntity
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
@@ -23,6 +25,12 @@ interface BackupDao {
 
     @Query("SELECT * FROM song ORDER BY id")
     suspend fun getSongs(): List<SongEntity>
+
+    @Query("SELECT * FROM book ORDER BY id")
+    suspend fun getBooks(): List<BookEntity>
+
+    @Query("SELECT * FROM book_chapter ORDER BY id")
+    suspend fun getBookChapters(): List<BookChapterEntity>
 
     @Query("SELECT * FROM item_category ORDER BY id")
     suspend fun getItemCategories(): List<ItemCategoryEntity>
@@ -62,6 +70,18 @@ interface BackupDao {
 
     @Query("DELETE FROM song")
     suspend fun deleteSongs()
+
+    @Insert
+    suspend fun insertBooks(rows: List<BookEntity>)
+
+    @Query("DELETE FROM book")
+    suspend fun deleteBooks()
+
+    @Insert
+    suspend fun insertBookChapters(rows: List<BookChapterEntity>)
+
+    @Query("DELETE FROM book_chapter")
+    suspend fun deleteBookChapters()
 
     @Insert
     suspend fun insertItemCategories(rows: List<ItemCategoryEntity>)

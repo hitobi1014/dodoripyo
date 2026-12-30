@@ -13,6 +13,7 @@ import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.ManualEntry
@@ -66,14 +67,16 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         combine(
             database.practiceItemDao().observeAll(),
             database.itemCategoryDao().observeActive(),
-            database.itemCategoryDao().observeArchived()
-        ) { items, active, archived -> items to (active + archived) }
-    ) { session, state, rows, sets, (items, categories) ->
+            database.itemCategoryDao().observeArchived(),
+            database.bookDao().observeAllChapters()
+        ) { items, active, archived, chapters -> Triple(items, active + archived, chapters) }
+    ) { session, state, rows, sets, (items, categories, chapters) ->
         if (session == null || session.status != SessionStatus.IN_PROGRESS || state?.sessionId != id) {
             return@combine null
         }
         val itemsById = items.associateBy { it.id }
         val categoriesById = categories.associateBy { it.id }
+        val chaptersById = chapters.associateBy { it.id }
         val setsByRow = sets.groupBy { it.sessionItemId }
         ActiveSession(
             id = id,
@@ -97,7 +100,8 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     categoryName = category?.name.orEmpty(),
                     isSongCategory = category?.kind == CategoryKind.SONG,
                     itemMemo = item.memo,
-                    memo = row.memo
+                    memo = row.memo,
+                    chapter = chaptersById[row.chapterId]?.let { ChapterRef(it.number, it.name) }
                 )
             }
         )
@@ -142,6 +146,9 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             }
     }
 
+    private suspend fun currentChapterId(item: PracticeItemEntity): String? =
+        item.bookId?.let { database.bookDao().findCurrentChapterId(it) }
+
     private suspend fun insertEntry(
         sessionId: String,
         index: Int,
@@ -152,7 +159,20 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
     ) {
         val rowId = UUID.randomUUID().toString()
         database.sessionItemDao().insert(
-            SessionItemEntity(rowId, sessionId, item.id, index, 0, null, null, null, null, restSeconds, now)
+            SessionItemEntity(
+                id = rowId,
+                sessionId = sessionId,
+                itemId = item.id,
+                sortOrder = index,
+                activeSeconds = 0,
+                metroBpm = null,
+                metroBeats = null,
+                metroSubdivision = null,
+                memo = null,
+                restSeconds = restSeconds,
+                updatedAt = now,
+                chapterId = currentChapterId(item)
+            )
         )
         targets.forEachIndexed { setIndex, target ->
             database.setLogDao().insert(
@@ -329,7 +349,8 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     metroSubdivision = null,
                     memo = null,
                     restSeconds = item.restSeconds,
-                    updatedAt = now
+                    updatedAt = now,
+                    chapterId = currentChapterId(item)
                 )
             )
             item.defaultTargets.forEachIndexed { setIndex, target ->

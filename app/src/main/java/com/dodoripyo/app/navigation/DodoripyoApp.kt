@@ -27,6 +27,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dodoripyo.app.core.designsystem.DodoBottomBar
 import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
+import com.dodoripyo.app.feature.books.BookDetailScreen
+import com.dodoripyo.app.feature.books.BookEditScreen
+import com.dodoripyo.app.feature.books.BooksContent
 import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.library.CategoriesScreen
 import com.dodoripyo.app.feature.library.ItemEditScreen
@@ -187,6 +190,12 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                     onAddSong = { navController.navigate(SongEditRoute()) },
                     onEditSong = { navController.navigate(SongEditRoute(it)) },
                     onOpenMetronome = { openTab(MetronomeRoute) },
+                    booksContent = {
+                        BooksContent(
+                            onAddBook = { navController.navigate(BookEditRoute()) },
+                            onOpenBook = { navController.navigate(BookDetailRoute(it)) }
+                        )
+                    },
                     routinesContent = {
                         RoutinesContent(
                             onAddRoutine = { navController.navigate(RoutineEditRoute()) },
@@ -198,6 +207,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                         ItemsContent(
                             isSearchOpen = isSearchOpen,
                             onOpenSong = { navController.navigate(SongEditRoute(it)) },
+                            onOpenBook = { navController.navigate(BookDetailRoute(it)) },
                             onManageCategories = { navController.navigate(CategoriesRoute) },
                             onAddItem = { navController.navigate(ItemEditRoute()) },
                             onEditItem = { navController.navigate(ItemEditRoute(it)) }
@@ -206,6 +216,13 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
                 )
             }
             composable<SongEditRoute> { SongEditScreen(onClose = { navController.popBackStack() }) }
+            composable<BookEditRoute> { BookEditScreen(onClose = { navController.popBackStack() }) }
+            composable<BookDetailRoute> {
+                BookDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate(BookEditRoute(it)) }
+                )
+            }
             composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
             composable<ItemEditRoute> {
                 ItemEditScreen(

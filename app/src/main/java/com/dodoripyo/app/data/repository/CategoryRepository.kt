@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
-/** 연습 항목 카테고리 저장소. '곡' 카테고리는 이름 변경과 보관을 할 수 없다. */
+/** 연습 항목 카테고리 저장소. '곡'과 '교재' 카테고리는 이름 변경과 보관을 할 수 없다. */
 class CategoryRepository @Inject constructor(private val database: AppDatabase) {
     private val categoryDao = database.itemCategoryDao()
     private val itemDao = database.practiceItemDao()
@@ -61,7 +61,7 @@ class CategoryRepository @Inject constructor(private val database: AppDatabase) 
     }
 
     private suspend fun editable(id: String): ItemCategoryEntity? =
-        categoryDao.observeById(id).first()?.takeIf { it.kind != CategoryKind.SONG }
+        categoryDao.observeById(id).first()?.takeIf { it.kind == CategoryKind.CUSTOM }
 
     private suspend fun nextSortOrder(): Int =
         (categoryDao.observeActive().first().maxOfOrNull { it.sortOrder } ?: -1) + 1
@@ -70,6 +70,14 @@ class CategoryRepository @Inject constructor(private val database: AppDatabase) 
     private fun withItemCounts(categories: Flow<List<ItemCategoryEntity>>): Flow<List<ItemCategory>> =
         combine(categories, itemDao.observeActive()) { list, items ->
             val counts = items.groupingBy { it.categoryId }.eachCount()
-            list.map { ItemCategory(it.id, it.name, it.kind == CategoryKind.SONG, counts[it.id] ?: 0) }
+            list.map {
+                ItemCategory(
+                    id = it.id,
+                    name = it.name,
+                    isSong = it.kind == CategoryKind.SONG,
+                    itemCount = counts[it.id] ?: 0,
+                    isBook = it.kind == CategoryKind.BOOK
+                )
+            }
         }
 }

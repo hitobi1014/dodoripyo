@@ -70,12 +70,13 @@ com.dodoripyo.app
 │  ├─ library/      연습 항목·카테고리·루틴 관리, 항목별 이전 기록
 │  ├─ metronome/    메트로놈 탭
 │  ├─ songs/        곡 목록, 곡 편집
+│  ├─ books/        교재 목록, 교재 편집, 챕터 완료 체크
 │  ├─ tuner/        튜너 탭
 │  ├─ instruments/  악기 관리
 │  ├─ profile/      프로필 탭 (레벨·악기별 레벨·업적·설정 진입)
 │  └─ settings/     설정, 백업·복원
 ├─ data/
-│  └─ repository/   Song, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
+│  └─ repository/   Song, Book, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
 ├─ domain/
 │  ├─ model/        화면과 로직이 쓰는 모델 (DB 타입과 분리)
 │  └─ progress/     XP·레벨·잔디·연속일·업적 계산 (순수 Kotlin)
@@ -98,18 +99,20 @@ com.dodoripyo.app
 
 ## DB 스키마
 
-Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID 문자열, 시각은 epoch 밀리초(Long), 목록 값은 JSON 문자열(TypeConverter)로 저장한다. 표에서 공통 컬럼(id, updated\_at)은 생략했다.
+Room 테이블 13개와 DataStore 설정으로 구성한다. 모든 id는 UUID 문자열, 시각은 epoch 밀리초(Long), 목록 값은 JSON 문자열(TypeConverter)로 저장한다. 표에서 공통 컬럼(id, updated\_at)은 생략했다.
 
 | 테이블 | 주요 컬럼 | 관계·비고 |
 | --- | --- | --- |
 | instrument | name, color, archived\_at | 삭제 대신 보관 (Q11) |
 | song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, rhythm, accents, sound, instrument\_id, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4) |
-| item\_category | name, sort\_order, kind, archived\_at | kind = SONG 또는 CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. SONG은 보관·이름 변경 불가 |
-| practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, last\_beat\_unit, last\_rhythm, last\_accents, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
+| book | title, author, memo, instrument\_id, archived\_at | 제목만 필수. 달성률은 저장하지 않고 챕터에서 계산. v7에서 추가 |
+| book\_chapter | book\_id, number, name, done\_at, archived\_at | (book\_id, number)는 고유. done\_at은 사용자가 직접 체크한 시각. 챕터 수를 줄이면 보관. v7에서 추가 |
+| item\_category | name, sort\_order, kind, archived\_at | kind = SONG, BOOK, CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. BOOK은 첫 교재를 만들 때 생성. SONG과 BOOK은 보관·이름 변경 불가 |
+| practice\_item | category\_id, name, type, default\_targets, rest\_seconds, memo, song\_id, xp\_per\_rep, last\_bpm, last\_beats, last\_subdivision, last\_sound, last\_beat\_unit, last\_rhythm, last\_accents, book\_id, archived\_at | 곡을 만들면 SONG 카테고리 항목이 함께 생김 (Q27). song\_id는 고유 |
 | routine | name, folder, favorite, instrument\_id, sort\_order, archived\_at |  |
 | routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제. 타입은 항목에서 읽으므로 루틴에 담겼거나 연습 기록이 있는 항목은 타입을 바꾸지 못함 |
 | practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
-| session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, metro\_beat\_unit, metro\_rhythm, metro\_accents, memo, rest\_seconds | session 삭제 시 함께 삭제 |
+| session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, metro\_beat\_unit, metro\_rhythm, metro\_accents, memo, rest\_seconds, chapter\_id | chapter\_id는 교재 항목을 담을 때의 현재 챕터. session 삭제 시 함께 삭제 |
 | set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at, timer\_remaining\_ms | done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
@@ -120,7 +123,9 @@ Room 테이블 11개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 **멈춘 세트 타이머(v6)**: 시간형 세트의 타이머를 켠 채 다른 항목으로 가면 타이머를 멈추고 남은 시간을 set\_log.timer\_remaining\_ms에 남긴다. 돌아와서 타이머를 켜면 그 시간부터 이어지고, 켜거나 세트를 끝내면 비운다. v6의 백업 파일 형식은 3이다.
 
-**백업 파일 형식**: 지금은 4이고(4에서 미니 메트로놈 펼침 설정을 더함) 1·2·3 형식도 가져온다.
+**교재(v7)**: 교재를 만들면 BOOK 카테고리에 연습 항목이 하나 생기고(book\_id는 고유), 루틴과 세션은 그 항목을 쓴다. 현재 챕터는 완료하지 않은 첫 챕터이고 저장하지 않는다. 세션에 항목을 담을 때 그 챕터를 session\_item.chapter\_id에 남기므로, 루틴을 고치지 않아도 진도를 따라가고 지난 기록은 바뀌지 않는다. 모두 끝냈거나 챕터가 없으면 비워 둔다. 달성률은 완료한 챕터 ÷ 전체 챕터(소수점 버림)다. 사후 입력에는 챕터를 남기지 않는다.
+
+**백업 파일 형식**: 지금은 5이고(4에서 미니 메트로놈 펼침 설정, 5에서 교재와 챕터를 더함) 1·2·3·4 형식도 가져온다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 

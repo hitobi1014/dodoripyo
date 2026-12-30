@@ -2,6 +2,7 @@ package com.dodoripyo.app.core.database
 
 import com.dodoripyo.app.core.database.dao.AchievementDao
 import com.dodoripyo.app.core.database.dao.ActiveSessionStateDao
+import com.dodoripyo.app.core.database.dao.BookDao
 import com.dodoripyo.app.core.database.dao.InstrumentDao
 import com.dodoripyo.app.core.database.dao.ItemCategoryDao
 import com.dodoripyo.app.core.database.dao.PracticeItemDao
@@ -24,6 +25,9 @@ object DaoModule {
 
     @Provides
     fun provideSongDao(database: AppDatabase): SongDao = database.songDao()
+
+    @Provides
+    fun provideBookDao(database: AppDatabase): BookDao = database.bookDao()
 
     @Provides
     fun provideItemCategoryDao(database: AppDatabase): ItemCategoryDao = database.itemCategoryDao()

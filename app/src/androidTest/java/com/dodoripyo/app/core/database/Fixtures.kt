@@ -2,6 +2,8 @@ package com.dodoripyo.app.core.database
 
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
+import com.dodoripyo.app.core.database.entity.BookChapterEntity
+import com.dodoripyo.app.core.database.entity.BookEntity
 import com.dodoripyo.app.core.database.entity.BpmBasis
 import com.dodoripyo.app.core.database.entity.CategoryKind
 import com.dodoripyo.app.core.database.entity.ClickSound
@@ -35,6 +37,26 @@ fun song(id: String = "song") = SongEntity(
     accentFirst = true,
     sound = ClickSound.WOOD,
     instrumentId = null,
+    archivedAt = null,
+    updatedAt = 1
+)
+
+fun book(id: String = "book") = BookEntity(
+    id = id,
+    title = "체르니 30",
+    author = null,
+    memo = null,
+    instrumentId = null,
+    archivedAt = null,
+    updatedAt = 1
+)
+
+fun bookChapter(id: String = "chapter", number: Int = 1) = BookChapterEntity(
+    id = id,
+    bookId = "book",
+    number = number,
+    name = null,
+    doneAt = null,
     archivedAt = null,
     updatedAt = 1
 )

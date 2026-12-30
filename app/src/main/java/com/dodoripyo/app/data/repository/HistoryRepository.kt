@@ -2,6 +2,7 @@ package com.dodoripyo.app.data.repository
 
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.entity.SessionSource
+import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeRecord
@@ -18,9 +19,11 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
         database.sessionItemDao().observeDone(),
         database.setLogDao().observeDone(),
         // 보관한 항목도 이름을 보여 줘야 한다.
-        database.practiceItemDao().observeAll()
-    ) { sessions, rows, sets, items ->
+        database.practiceItemDao().observeAll(),
+        database.bookDao().observeAllChapters()
+    ) { sessions, rows, sets, items, chapters ->
         val itemsById = items.associateBy { it.id }
+        val chaptersById = chapters.associateBy { it.id }
         val setsByRow = sets.groupBy { it.sessionItemId }
         val rowsBySession = rows.groupBy { it.sessionId }
         sessions.map { session ->
@@ -43,7 +46,8 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
                         xpPerRep = item.xpPerRep,
                         activeSeconds = row.activeSeconds,
                         sets = done.map { DoneSet(it.actual, it.bpm) },
-                        memo = row.memo
+                        memo = row.memo,
+                        chapter = chaptersById[row.chapterId]?.let { ChapterRef(it.number, it.name) }
                     )
                 }
             )

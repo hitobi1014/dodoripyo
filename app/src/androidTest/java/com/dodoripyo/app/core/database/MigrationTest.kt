@@ -9,6 +9,7 @@ import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
 import com.dodoripyo.app.core.database.migration.MIGRATION_4_5
 import com.dodoripyo.app.core.database.migration.MIGRATION_5_6
+import com.dodoripyo.app.core.database.migration.MIGRATION_6_7
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,6 +80,28 @@ class MigrationTest {
         helper.runMigrationsAndValidate(NAME, 6, true, MIGRATION_5_6).close()
     }
 
+    @Test
+    fun migrate6To7KeepsItemsAndAddsBooks() {
+        helper.createDatabase(NAME, 6).use {
+            it.execSQL(
+                "INSERT INTO item_category (id, name, sort_order, kind, updated_at) " +
+                    "VALUES ('c', '기본기', 0, 'CUSTOM', 5)"
+            )
+            it.execSQL(
+                "INSERT INTO practice_item (id, category_id, name, type, default_targets, rest_seconds, " +
+                    "xp_per_rep, updated_at) VALUES ('i', 'c', '롱톤', 'REPS', '[1]', 60, 1, 5)"
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 7, true, MIGRATION_6_7).use { db ->
+            db.query("SELECT name, book_id FROM practice_item").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("롱톤", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -91,7 +114,14 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, AppDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+                MIGRATION_6_7
+            )
             .build()
         try {
             db.query("SELECT name FROM instrument", null).use {

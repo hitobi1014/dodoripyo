@@ -5,6 +5,8 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     val idLists = listOf(
         instruments.map { it.id },
         songs.map { it.id },
+        books.map { it.id },
+        bookChapters.map { it.id },
         itemCategories.map { it.id },
         practiceItems.map { it.id },
         routines.map { it.id },
@@ -16,12 +18,18 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
         activeSessionStates.map { it.id }
     )
     if (idLists.any { it.size != it.toSet().size }) return false
-    // 곡 하나에 연습 항목 하나.
+    // 곡이나 교재 하나에 연습 항목 하나.
     val linkedSongs = practiceItems.mapNotNull { it.songId }
     if (linkedSongs.size != linkedSongs.toSet().size) return false
+    val linkedBooks = practiceItems.mapNotNull { it.bookId }
+    if (linkedBooks.size != linkedBooks.toSet().size) return false
+    // 한 교재에 같은 번호의 챕터는 하나.
+    if (bookChapters.distinctBy { it.bookId to it.number }.size != bookChapters.size) return false
 
     val instrumentIds = instruments.map { it.id }.toSet()
     val songIds = songs.map { it.id }.toSet()
+    val bookIds = books.map { it.id }.toSet()
+    val chapterIds = bookChapters.map { it.id }.toSet()
     val categoryIds = itemCategories.map { it.id }.toSet()
     val itemIds = practiceItems.map { it.id }.toSet()
     val routineIds = routines.map { it.id }.toSet()
@@ -29,13 +37,21 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     val sessionItemIds = sessionItems.map { it.id }.toSet()
 
     songs.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
-        practiceItems.all { it.categoryId in categoryIds && (it.songId == null || it.songId in songIds) } &&
+        books.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
+        bookChapters.all { it.bookId in bookIds } &&
+        practiceItems.all {
+            it.categoryId in categoryIds && (it.songId == null || it.songId in songIds) &&
+                (it.bookId == null || it.bookId in bookIds)
+        } &&
         routines.all { it.instrumentId == null || it.instrumentId in instrumentIds } &&
         routineItems.all { it.routineId in routineIds && it.itemId in itemIds } &&
         practiceSessions.all {
             it.instrumentId in instrumentIds && (it.routineId == null || it.routineId in routineIds)
         } &&
-        sessionItems.all { it.sessionId in sessionIds && it.itemId in itemIds } &&
+        sessionItems.all {
+            it.sessionId in sessionIds && it.itemId in itemIds &&
+                (it.chapterId == null || it.chapterId in chapterIds)
+        } &&
         setLogs.all { it.sessionItemId in sessionItemIds } &&
         activeSessionStates.all { it.sessionId in sessionIds }
 }

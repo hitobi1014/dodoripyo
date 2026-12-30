@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** song_id는 고유하다. 곡 하나에 연습 항목 하나. */
+/** song_id와 book_id는 고유하다. 곡이나 교재 하나에 연습 항목 하나. */
 @Entity(
     tableName = "practice_item",
     foreignKeys = [
@@ -19,11 +19,17 @@ import androidx.room.PrimaryKey
             entity = SongEntity::class,
             parentColumns = ["id"],
             childColumns = ["song_id"]
+        ),
+        ForeignKey(
+            entity = BookEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["book_id"]
         )
     ],
     indices = [
         Index("category_id"),
-        Index("song_id", unique = true)
+        Index("song_id", unique = true),
+        Index("book_id", unique = true)
     ]
 )
 data class PracticeItemEntity(
@@ -44,5 +50,6 @@ data class PracticeItemEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "last_beat_unit") val lastBeatUnit: Int? = null,
     @ColumnInfo(name = "last_rhythm") val lastRhythm: String? = null,
-    @ColumnInfo(name = "last_accents") val lastAccents: String? = null
+    @ColumnInfo(name = "last_accents") val lastAccents: String? = null,
+    @ColumnInfo(name = "book_id") val bookId: String? = null
 )

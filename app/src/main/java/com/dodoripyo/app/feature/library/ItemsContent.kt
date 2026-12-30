@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 fun ItemsContent(
     isSearchOpen: Boolean,
     onOpenSong: (String) -> Unit,
+    onOpenBook: (String) -> Unit,
     onManageCategories: () -> Unit,
     onAddItem: () -> Unit,
     onEditItem: (String) -> Unit,
@@ -92,9 +93,16 @@ fun ItemsContent(
                     }
                     group.items.forEach { item ->
                         item(key = item.id) {
-                            // 곡 항목은 여기서 고치지 않고 곡을 연다.
+                            // 곡과 교재 항목은 여기서 고치지 않고 곡이나 교재를 연다.
                             val songId = item.songId
-                            ItemCard(item) { if (songId == null) onEditItem(item.id) else onOpenSong(songId) }
+                            val bookId = item.bookId
+                            ItemCard(item) {
+                                when {
+                                    songId != null -> onOpenSong(songId)
+                                    bookId != null -> onOpenBook(bookId)
+                                    else -> onEditItem(item.id)
+                                }
+                            }
                         }
                     }
                 }

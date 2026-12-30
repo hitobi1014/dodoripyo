@@ -3,6 +3,8 @@ package com.dodoripyo.app.core.database
 import androidx.room.withTransaction
 import com.dodoripyo.app.core.backup.BackupAchievement
 import com.dodoripyo.app.core.backup.BackupActiveSession
+import com.dodoripyo.app.core.backup.BackupBook
+import com.dodoripyo.app.core.backup.BackupBookChapter
 import com.dodoripyo.app.core.backup.BackupInstrument
 import com.dodoripyo.app.core.backup.BackupItemCategory
 import com.dodoripyo.app.core.backup.BackupPracticeItem
@@ -15,6 +17,8 @@ import com.dodoripyo.app.core.backup.BackupSong
 import com.dodoripyo.app.core.backup.BackupTables
 import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
+import com.dodoripyo.app.core.database.entity.BookChapterEntity
+import com.dodoripyo.app.core.database.entity.BookEntity
 import com.dodoripyo.app.core.database.entity.BpmBasis
 import com.dodoripyo.app.core.database.entity.CategoryKind
 import com.dodoripyo.app.core.database.entity.ClickSound
@@ -50,10 +54,14 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         dao.deleteRoutines()
         dao.deletePracticeItems()
         dao.deleteItemCategories()
+        dao.deleteBookChapters()
+        dao.deleteBooks()
         dao.deleteSongs()
         dao.deleteInstruments()
         dao.insertInstruments(tables.instruments.map { it.toEntity() })
         dao.insertSongs(tables.songs.map { it.toEntity() })
+        dao.insertBooks(tables.books.map { it.toEntity() })
+        dao.insertBookChapters(tables.bookChapters.map { it.toEntity() })
         dao.insertItemCategories(tables.itemCategories.map { it.toEntity() })
         dao.insertPracticeItems(tables.practiceItems.map { it.toEntity() })
         dao.insertRoutines(tables.routines.map { it.toEntity() })
@@ -71,6 +79,8 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
 fun hasKnownValues(tables: BackupTables): Boolean = try {
     tables.instruments.forEach { it.toEntity() }
     tables.songs.forEach { it.toEntity() }
+    tables.books.forEach { it.toEntity() }
+    tables.bookChapters.forEach { it.toEntity() }
     tables.itemCategories.forEach { it.toEntity() }
     tables.practiceItems.forEach { it.toEntity() }
     tables.routines.forEach { it.toEntity() }
@@ -99,7 +109,9 @@ suspend fun AppDatabase.readBackupTables(): BackupTables = withTransaction {
         sessionItems = dao.getSessionItems().map { it.toBackup() },
         setLogs = dao.getSetLogs().map { it.toBackup() },
         achievements = dao.getAchievements().map { it.toBackup() },
-        activeSessionStates = dao.getActiveSessionStates().map { it.toBackup() }
+        activeSessionStates = dao.getActiveSessionStates().map { it.toBackup() },
+        books = dao.getBooks().map { it.toBackup() },
+        bookChapters = dao.getBookChapters().map { it.toBackup() }
     )
 }
 
@@ -131,6 +143,26 @@ internal fun SongEntity.toBackup() = BackupSong(
     updatedAt = updatedAt
 )
 
+internal fun BookEntity.toBackup() = BackupBook(
+    id = id,
+    title = title,
+    author = author,
+    memo = memo,
+    instrumentId = instrumentId,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+internal fun BookChapterEntity.toBackup() = BackupBookChapter(
+    id = id,
+    bookId = bookId,
+    number = number,
+    name = name,
+    doneAt = doneAt,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
 internal fun ItemCategoryEntity.toBackup() = BackupItemCategory(
     id = id,
     name = name,
@@ -149,6 +181,7 @@ internal fun PracticeItemEntity.toBackup() = BackupPracticeItem(
     restSeconds = restSeconds,
     memo = memo,
     songId = songId,
+    bookId = bookId,
     xpPerRep = xpPerRep,
     lastBpm = lastBpm,
     lastBeats = lastBeats,
@@ -208,6 +241,7 @@ internal fun SessionItemEntity.toBackup() = BackupSessionItem(
     metroBeatUnit = metroBeatUnit,
     metroRhythm = metroRhythm,
     metroAccents = metroAccents,
+    chapterId = chapterId,
     memo = memo,
     restSeconds = restSeconds,
     updatedAt = updatedAt
@@ -274,6 +308,26 @@ private fun BackupSong.toEntity() = SongEntity(
     updatedAt = updatedAt
 )
 
+private fun BackupBook.toEntity() = BookEntity(
+    id = id,
+    title = title,
+    author = author,
+    memo = memo,
+    instrumentId = instrumentId,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupBookChapter.toEntity() = BookChapterEntity(
+    id = id,
+    bookId = bookId,
+    number = number,
+    name = name,
+    doneAt = doneAt,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
 private fun BackupItemCategory.toEntity() = ItemCategoryEntity(
     id = id,
     name = name,
@@ -292,6 +346,7 @@ private fun BackupPracticeItem.toEntity() = PracticeItemEntity(
     restSeconds = restSeconds,
     memo = memo,
     songId = songId,
+    bookId = bookId,
     xpPerRep = xpPerRep,
     lastBpm = lastBpm,
     lastBeats = lastBeats,
@@ -351,6 +406,7 @@ private fun BackupSessionItem.toEntity() = SessionItemEntity(
     metroBeatUnit = metroBeatUnit,
     metroRhythm = metroRhythm,
     metroAccents = metroAccents,
+    chapterId = chapterId,
     memo = memo,
     restSeconds = restSeconds,
     updatedAt = updatedAt
