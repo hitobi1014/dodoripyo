@@ -338,6 +338,8 @@
     <string name="session_recent_total">%1$d세트\n총 %2$s</string>
     <string name="picker_multi_title">연습 항목 고르기</string>
     <string name="picker_multi_hint">여러 개를 골라 순서대로 연습할 수 있어요.</string>
+    <string name="picker_multi_hint_routine">고른 순서대로 루틴 맨 뒤에 추가돼요.</string>
+    <string name="picker_added">담김</string>
     <string name="picker_filter_all">전체</string>
     <string name="picker_multi_add">%1$d개 추가</string>
     <string name="picker_multi_start">%1$d개로 연습 시작</string>

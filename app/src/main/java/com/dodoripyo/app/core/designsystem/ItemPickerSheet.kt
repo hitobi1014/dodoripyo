@@ -34,7 +34,7 @@ import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PracticeItem
 
 /**
- * 카테고리 → 항목 2단으로 연습 항목 하나를 고르는 시트. 루틴 편집과 연습 진행에서 쓴다.
+ * 카테고리 → 항목 2단으로 연습 항목 하나를 고르는 시트. 사후 입력과 연습 진행의 항목 바꾸기에서 쓴다.
  * [groups]는 보여 줄 순서대로 받는다.
  */
 @OptIn(ExperimentalMaterial3Api::class)

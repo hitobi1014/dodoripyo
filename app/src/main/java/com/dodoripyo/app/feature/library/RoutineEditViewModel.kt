@@ -85,8 +85,8 @@ class RoutineEditViewModel @Inject constructor(
 
     fun onPickerOpenChange(isOpen: Boolean) = state.update { it.copy(isPickerOpen = isOpen) }
 
-    fun onPick(item: PracticeItem) = state.update {
-        it.copy(entries = it.entries + newEntry(UUID.randomUUID().toString(), item), isPickerOpen = false)
+    fun onPickMany(items: List<PracticeItem>) = state.update {
+        it.copy(entries = it.entries.withItems(items) { UUID.randomUUID().toString() }, isPickerOpen = false)
     }
 
     fun onReorder(ids: List<String>) = state.update { current ->
