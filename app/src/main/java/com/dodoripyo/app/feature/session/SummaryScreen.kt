@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
@@ -41,13 +43,13 @@ import com.dodoripyo.app.core.designsystem.numberText
 
 /** 세션 요약. 저장하기 전까지 세션은 진행 중이다. */
 @Composable
-fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: SummaryViewModel = hiltViewModel()) {
+fun SummaryScreen(onContinue: () -> Unit, onClose: () -> Unit, viewModel: SummaryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 SummaryEffect.Continue -> onContinue()
-                SummaryEffect.Saved -> onSaved()
+                SummaryEffect.Closed -> onClose()
             }
         }
     }
@@ -60,6 +62,9 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
     }
     if (uiState.isAskingRoutine) {
         RoutineDialog(viewModel::onRoutineAnswer, viewModel::onRoutineDismiss)
+    }
+    if (uiState.isAskingDiscard) {
+        DiscardDialog(viewModel::onDiscard, viewModel::onDiscardDismiss)
     }
 
     Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = DodoSpacing.screen)) {
@@ -87,7 +92,7 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = DodoSpacing.medium),
+            modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.medium),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             val height = Modifier.height(DodoSpacing.xLarge)
@@ -97,6 +102,12 @@ fun SummaryScreen(onContinue: () -> Unit, onSaved: () -> Unit, viewModel: Summar
             DodoButton(onClick = viewModel::onSave, modifier = height.weight(1f)) {
                 Text(stringResource(R.string.summary_save))
             }
+        }
+        TextButton(
+            onClick = viewModel::onDiscardRequest,
+            modifier = Modifier.fillMaxWidth().padding(vertical = DodoSpacing.tiny).heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.summary_discard), color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -212,5 +223,20 @@ private fun RoutineDialog(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.summary_routine_skip)) }
         }
+    )
+}
+
+@Composable
+private fun DiscardDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.summary_discard_title)) },
+        text = { Text(stringResource(R.string.summary_discard_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.summary_discard_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

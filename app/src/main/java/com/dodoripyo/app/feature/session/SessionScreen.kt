@@ -87,7 +87,7 @@ fun SessionScreen(
         if (entry != null) {
             SessionBottomBar(
                 session = session,
-                onMemo = { viewModel.onOpen(SessionDialog.Memo(entry.id)) },
+                onCompleteSet = { viewModel.onSetDone(it, true) },
                 onSelectEntry = viewModel::onSelectEntry,
                 onFinish = viewModel::onFinishRequest
             )

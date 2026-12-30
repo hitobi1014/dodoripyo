@@ -68,6 +68,7 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
                 entry = entry,
                 seconds = entry.activeSeconds + running,
                 previous = uiState.previous.takeIf { isCurrent },
+                onMemo = { viewModel.onOpen(SessionDialog.Memo(entry.id)) },
                 onReplace = { viewModel.onOpen(SessionDialog.Picker(entry.id)) },
                 onRemove = { viewModel.onOpen(SessionDialog.RemoveItem(entry.id)) }
             )

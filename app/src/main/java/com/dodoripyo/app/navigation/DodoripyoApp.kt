@@ -164,7 +164,7 @@ fun DodoripyoApp(openSessionRequests: Flow<Unit> = emptyFlow(), launchViewModel:
             composable<SummaryRoute> {
                 SummaryScreen(
                     onContinue = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack(LogRoute, inclusive = false) }
+                    onClose = { navController.popBackStack(LogRoute, inclusive = false) }
                 )
             }
             composable<SettingsRoute> {

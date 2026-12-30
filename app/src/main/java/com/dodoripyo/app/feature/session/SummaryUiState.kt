@@ -27,6 +27,7 @@ data class SummaryUiState(
     val items: List<SummaryItem> = emptyList(),
     val memo: String = "",
     val isAskingRoutine: Boolean = false,
+    val isAskingDiscard: Boolean = false,
     /** 저장한 뒤에 채워지고, 그때는 얻은 것을 보여 준다. */
     val result: SessionSavedResult? = null
 )
@@ -35,6 +36,6 @@ sealed interface SummaryEffect {
     /** 진행 화면으로 돌아간다. */
     data object Continue : SummaryEffect
 
-    /** 저장을 마치고 화면을 닫는다. */
-    data object Saved : SummaryEffect
+    /** 저장했거나 버린 뒤에 화면을 닫는다. */
+    data object Closed : SummaryEffect
 }

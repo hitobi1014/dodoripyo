@@ -40,6 +40,7 @@ class SummaryViewModel @Inject constructor(
     private val resumeOnContinue: Boolean = savedStateHandle["resumeOnContinue"] ?: false
     private val isAskingRoutine = MutableStateFlow(false)
     private var isLeaving = false
+    private val isAskingDiscard = MutableStateFlow(false)
     private val result = MutableStateFlow<SessionSavedResult?>(null)
 
     // 아래의 getStateFlow가 빈 값을 넣기 전에 본다.
@@ -59,15 +60,23 @@ class SummaryViewModel @Inject constructor(
         content,
         savedStateHandle.getStateFlow(KEY_MEMO, ""),
         isAskingRoutine,
+        isAskingDiscard,
         result
-    ) { summary, memo, asking, saved -> summary.copy(memo = memo, isAskingRoutine = asking, result = saved) }
+    ) { summary, memo, askingRoutine, askingDiscard, saved ->
+        summary.copy(
+            memo = memo,
+            isAskingRoutine = askingRoutine,
+            isAskingDiscard = askingDiscard,
+            result = saved
+        )
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SummaryUiState())
 
     init {
         viewModelScope.launch {
             val session = repository.observeActive().first()
             if (session == null) {
-                effectChannel.send(SummaryEffect.Saved)
+                effectChannel.send(SummaryEffect.Closed)
             } else if (!hasTypedMemo) {
                 savedStateHandle[KEY_MEMO] = session.memo.orEmpty()
             }
@@ -107,11 +116,29 @@ class SummaryViewModel @Inject constructor(
     private fun finish(applyToRoutine: Boolean) = leave {
         metronome.stop()
         val saved = saveSession(savedStateHandle[KEY_MEMO] ?: "", applyToRoutine)
-        if (saved == null) effectChannel.send(SummaryEffect.Saved) else result.value = saved
+        if (saved == null) effectChannel.send(SummaryEffect.Closed) else result.value = saved
+    }
+
+    fun onDiscardRequest() {
+        isAskingDiscard.value = true
+    }
+
+    fun onDiscardDismiss() {
+        isAskingDiscard.value = false
+    }
+
+    /** 기록을 남기지 않고 끝낸다. 되돌릴 수 없어 먼저 확인을 받는다. */
+    fun onDiscard() {
+        isAskingDiscard.value = false
+        leave {
+            metronome.stop()
+            repository.discard()
+            effectChannel.send(SummaryEffect.Closed)
+        }
     }
 
     fun onDone() {
-        viewModelScope.launch { effectChannel.send(SummaryEffect.Saved) }
+        viewModelScope.launch { effectChannel.send(SummaryEffect.Closed) }
     }
 
     // 버튼을 두 번 눌러도 한 번만 처리한다.

@@ -275,7 +275,10 @@ class SessionViewModel @Inject constructor(
     /** 기록 없이 끝낸다. 세션이 지워지면 화면은 스스로 닫힌다. */
     fun onDiscard() {
         dialog.value = null
-        edit { repository.discard() }
+        edit {
+            metronome.stop()
+            repository.discard()
+        }
     }
 
     private fun edit(block: suspend () -> Unit) {
