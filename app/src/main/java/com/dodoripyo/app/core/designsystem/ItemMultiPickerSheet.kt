@@ -19,7 +19,7 @@ import com.dodoripyo.app.domain.model.PracticeItem
 enum class ItemPickerPurpose { START_PRACTICE, ADD_TO_PRACTICE, ADD_TO_ROUTINE }
 
 /**
- * 연습 항목 여러 개를 고른 순서대로 한 번에 더하는 시트. 카테고리 칩으로 거른다.
+ * 연습 항목 여러 개를 고른 순서대로 한 번에 더하는 시트. 카테고리 칩과 검색으로 거른다.
  * [addedIds]의 항목에는 "담김"을 붙인다.
  */
 @Composable
@@ -43,7 +43,8 @@ fun ItemMultiPickerSheet(
     MultiPickerSheet(
         title = stringResource(R.string.picker_multi_title),
         hint = stringResource(hint),
-        options = shown.map { MultiPickerOption(it.id, it.name, { itemSummary(it) }, it.id in addedIds) },
+        searchHint = stringResource(R.string.items_search_hint),
+        options = shown.map { MultiPickerOption(it.id, it.name, { itemSummary(it) }, isAdded = it.id in addedIds) },
         emptyText = stringResource(R.string.picker_empty),
         confirmText = { count -> stringResource(confirm, count) },
         onConfirm = { ids ->

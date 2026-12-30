@@ -32,6 +32,12 @@ class SongListFilterTest {
     }
 
     @Test
+    fun `제목과 작곡가를 초성으로도 찾는다`() {
+        assertEquals(listOf("c"), ids(query = "ㄱㅎㅇㅂ"))
+        assertEquals(listOf("a"), ids(query = "ㅍㅎ벨"))
+    }
+
+    @Test
     fun `악기로 거르고 검색과 함께 쓴다`() {
         assertEquals(listOf("b", "a"), ids(instrumentId = "piano"))
         assertEquals(listOf("a"), ids(query = "캐논", instrumentId = "piano"))
