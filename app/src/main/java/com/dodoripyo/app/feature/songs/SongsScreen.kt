@@ -4,17 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoSearchField
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.ScrollToTopOnSearch
 import com.dodoripyo.app.core.designsystem.SongSectionTitle
 import kotlinx.coroutines.Dispatchers
 
@@ -41,7 +40,7 @@ fun SongsScreen(
     onOpenMetronome: () -> Unit,
     // 다른 세그먼트의 내용. feature끼리 import하지 않으므로 내비게이션이 넣어 준다.
     booksContent: @Composable () -> Unit,
-    itemsContent: @Composable (isSearchOpen: Boolean) -> Unit,
+    itemsContent: @Composable (query: String) -> Unit,
     routinesContent: @Composable () -> Unit,
     viewModel: SongsViewModel = hiltViewModel()
 ) {
@@ -74,35 +73,31 @@ fun SongsScreen(
             modifier = Modifier.fillMaxSize().padding(horizontal = DodoSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.screen),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = stringResource(R.string.songs_title), style = MaterialTheme.typography.headlineMedium)
-                if (filter.segment == LibrarySegment.SONGS || filter.segment == LibrarySegment.ITEMS) {
-                    IconButton(onClick = viewModel::onSearchToggle) {
-                        Icon(painterResource(R.drawable.ic_search), stringResource(R.string.songs_search))
-                    }
-                }
-            }
+            Text(
+                text = stringResource(R.string.songs_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = DodoSpacing.screen)
+            )
             LibrarySegments(selected = filter.segment, onSelect = viewModel::onSegmentChange)
+            // 세그먼트를 옮겨도 입력칸과 키보드가 그대로 남도록 한 곳에서만 그린다.
+            if (filter.segment.isSearchable) {
+                val hint = if (filter.segment == LibrarySegment.ITEMS) {
+                    R.string.items_search_hint
+                } else {
+                    R.string.songs_search_hint
+                }
+                DodoSearchField(
+                    query = filter.query,
+                    onQueryChange = viewModel::onQueryChange,
+                    hint = stringResource(hint)
+                )
+            }
 
             if (filter.segment == LibrarySegment.BOOKS) booksContent()
-            if (filter.segment == LibrarySegment.ITEMS) itemsContent(filter.isSearchOpen)
+            if (filter.segment == LibrarySegment.ITEMS) itemsContent(filter.query)
             if (filter.segment == LibrarySegment.ROUTINES) routinesContent()
             if (filter.segment != LibrarySegment.SONGS) return@Column
 
-            if (filter.isSearchOpen) {
-                OutlinedTextField(
-                    shape = MaterialTheme.shapes.medium,
-                    value = filter.query,
-                    onValueChange = viewModel::onQueryChange,
-                    placeholder = { Text(stringResource(R.string.songs_search_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
             SongFilterBar(
                 filter = filter,
                 instruments = uiState.instruments,
@@ -117,7 +112,10 @@ fun SongsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            val listState = rememberLazyListState()
+            ScrollToTopOnSearch(listState, filter.query)
             LazyColumn(
+                state = listState,
                 verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
                 // 마지막 카드가 추가 버튼에 가리지 않게 한다.
                 contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
@@ -125,7 +123,7 @@ fun SongsScreen(
                 // 찾는 동안에는 결과가 바로 보이게 폴더를 접는다. 곡도 폴더도 없으면 곡 추가부터 안내한다.
                 val hasContent = uiState.folders.isNotEmpty() || uiState.sections.isNotEmpty()
                 val canCreate = !filter.showArchived
-                if (!filter.isSearchOpen && hasContent && (canCreate || uiState.folders.isNotEmpty())) {
+                if (filter.query.isBlank() && hasContent && (canCreate || uiState.folders.isNotEmpty())) {
                     item(key = "folders") {
                         SongFolderRow(
                             folders = uiState.folders,

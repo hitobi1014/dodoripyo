@@ -17,10 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -95,15 +92,7 @@ fun MultiPickerContent(
         verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
     ) {
         Text(text = title, style = MaterialTheme.typography.titleLarge)
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.medium,
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(searchHint) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        DodoSearchField(query = query, onQueryChange = { query = it }, hint = searchHint)
         filters()
         Caption(hint)
         if (shown.isEmpty()) {

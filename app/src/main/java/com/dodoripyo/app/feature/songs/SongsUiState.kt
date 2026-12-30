@@ -4,11 +4,16 @@ import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.SongFolder
 import com.dodoripyo.app.domain.model.SongSection
 
-enum class LibrarySegment { SONGS, BOOKS, ITEMS, ROUTINES }
+enum class LibrarySegment(val isSearchable: Boolean) {
+    SONGS(isSearchable = true),
+    BOOKS(isSearchable = false),
+    ITEMS(isSearchable = true),
+    ROUTINES(isSearchable = false)
+}
 
 data class SongFilter(
     val segment: LibrarySegment = LibrarySegment.SONGS,
-    val isSearchOpen: Boolean = false,
+    /** 곡과 연습 항목 세그먼트가 함께 쓴다. */
     val query: String = "",
     val sort: SongSort = SongSort.RECENT,
     val instrumentId: String? = null,
