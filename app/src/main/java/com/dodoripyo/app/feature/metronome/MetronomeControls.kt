@@ -81,7 +81,7 @@ internal fun MetronomeHeader(
 }
 
 @Composable
-internal fun BpmDisplay(uiState: MetronomeUiState, onBpmChange: (Int) -> Unit) {
+internal fun BpmDisplay(uiState: MetronomeUiState, isCompact: Boolean, onBpmChange: (Int) -> Unit) {
     var isEditing by rememberSaveable { mutableStateOf(false) }
     if (isEditing) {
         BpmInputDialog(
@@ -99,7 +99,7 @@ internal fun BpmDisplay(uiState: MetronomeUiState, onBpmChange: (Int) -> Unit) {
         val isLocked = uiState.sections.isActive
         Text(
             text = uiState.bpm.toString(),
-            style = MaterialTheme.typography.displayLarge,
+            style = if (isCompact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
             modifier = Modifier.clickable(
                 enabled = !isLocked,
                 onClickLabel = stringResource(R.string.metronome_bpm_input_title)
@@ -132,7 +132,7 @@ private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: (
                 onClickLabel = stringResource(R.string.tempo_sheet_title),
                 role = Role.Button
             ) { isOpen = true }
-            .heightIn(min = DodoSpacing.xLarge)
+            .heightIn(min = if (onSelect != null) DodoSpacing.xLarge else 0.dp)
             .padding(horizontal = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
         verticalAlignment = Alignment.CenterVertically

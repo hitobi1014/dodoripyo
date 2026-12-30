@@ -57,7 +57,7 @@ data class SectionPlayback(
     val currentBar: Int get() = position?.bar ?: sections.startBar(startIndex)
     val current: TempoSection? get() = sections.getOrNull(currentIndex)
 
-    /** 이어서 칠 구간. 반복을 끄면 마지막 구간 뒤에는 없다. */
-    val next: TempoSection?
-        get() = sections.getOrNull(currentIndex + 1) ?: sections.firstOrNull().takeIf { isLoop && sections.size > 1 }
+    /** 지금 구간 안에서 몇 번째 마디인지(1부터). */
+    val barInSection: Int
+        get() = (currentBar - sections.startBar(currentIndex) + 1).coerceIn(1, current?.bars ?: 1)
 }

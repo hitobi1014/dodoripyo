@@ -111,12 +111,16 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
 @Composable
 private fun BasicMetronome(uiState: MetronomeUiState, viewModel: MetronomeViewModel, onTogglePlay: () -> Unit) {
     BeatBoxes(uiState.settings.resolvedAccents(), uiState.currentBeat, viewModel::onBeatTap)
-    Caption(
-        stringResource(
-            if (uiState.isCountIn) R.string.metronome_counting_in else R.string.metronome_accent_hint
+    // 구간이 있는 곡은 보여 줄 것이 많다. 안내 문구를 빼고 숫자를 줄여 박자와 리듬까지 한 화면에 담는다.
+    val isCompact = uiState.sections.sections.isNotEmpty()
+    if (!isCompact || (uiState.isCountIn && !uiState.sections.isActive)) {
+        Caption(
+            stringResource(
+                if (uiState.isCountIn) R.string.metronome_counting_in else R.string.metronome_accent_hint
+            )
         )
-    )
-    BpmDisplay(uiState, viewModel::onBpmChange)
+    }
+    BpmDisplay(uiState, isCompact, viewModel::onBpmChange)
     val sections = uiState.sections
     if (sections.isActive) {
         SectionPlayer(
@@ -124,6 +128,7 @@ private fun BasicMetronome(uiState: MetronomeUiState, viewModel: MetronomeViewMo
             beatUnit = uiState.settings.beatUnit,
             onSelect = viewModel::onSectionSelect,
             onTurnOff = { viewModel.onSectionsOnChange(false) },
+            isCountIn = uiState.isCountIn,
             onLoopChange = viewModel::onSectionLoopChange
         )
     } else {
@@ -143,7 +148,8 @@ private fun BasicMetronome(uiState: MetronomeUiState, viewModel: MetronomeViewMo
         beatUnit = uiState.settings.beatUnit,
         rhythm = uiState.rhythm,
         onMeterChange = viewModel::onTimeSignatureChange,
-        onRhythmChange = viewModel::onRhythmChange.takeUnless { sections.isActive }
+        onRhythmChange = viewModel::onRhythmChange.takeUnless { sections.isActive },
+        isCompact = isCompact
     )
     PracticeAidsCard(
         aids = uiState.aids,

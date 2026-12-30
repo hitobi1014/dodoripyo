@@ -50,6 +50,7 @@ private fun bold(size: Int, lineHeight: Int) = style(size, lineHeight, FontWeigh
 val Typography = Typography(
     displayLarge = number(96, 104), // 메트로놈 BPM, 얻은 XP
     displayMedium = number(120, 128), // 튜너 음 이름
+    displaySmall = number(72, 76), // 구간이 있는 곡의 메트로놈 BPM
     headlineMedium = bold(26, 34), // 화면 제목
     headlineSmall = bold(24, 32), // 항목 이름
     titleLarge = bold(22, 30), // 타이머, 레벨, 요약 숫자

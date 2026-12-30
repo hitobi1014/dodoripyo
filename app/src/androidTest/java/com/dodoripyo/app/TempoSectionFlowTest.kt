@@ -62,10 +62,9 @@ class TempoSectionFlowTest {
 
             text(string(R.string.section_count, 2), substring = true)
             text("캐논").performClick()
-            text(string(R.string.section_position, 1, 2, 1))
-            node(hasContentDescription(string(R.string.section_start_from, 2, 100))).performScrollTo().performClick()
-            // 1구간이 4마디라 2구간은 5마디에서 시작한다.
-            text(string(R.string.section_position, 2, 2, 5))
+            text(string(R.string.section_position, 1, 1, 4))
+            node(hasContentDescription(string(R.string.section_start_from, 2, 4, 100))).performScrollTo().performClick()
+            text(string(R.string.section_position, 2, 1, 4))
 
             text(string(R.string.section_turn_off)).performScrollTo().performClick()
             text(string(R.string.section_turn_on, 2)).performScrollTo().performClick()

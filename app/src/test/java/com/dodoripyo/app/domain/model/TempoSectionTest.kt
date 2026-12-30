@@ -37,4 +37,20 @@ class TempoSectionTest {
         assertEquals(sections, saved.sections)
         assertEquals(3 to ClickSound.WOOD, saved.beatsPerBar to saved.sound)
     }
+
+    @Test
+    fun `구간 안에서 몇 번째 마디인지는 앞 구간의 마디를 빼고 센다`() {
+        val sections = listOf(
+            TempoSection(4, 120, Rhythm.QUARTER),
+            TempoSection(2, 120, Rhythm.EIGHTH),
+            TempoSection(3, 80, Rhythm.TRIPLET)
+        )
+
+        // 멈춰 있으면 시작할 구간의 첫 마디다.
+        assertEquals(1, SectionPlayback(sections, startIndex = 1).barInSection)
+        assertEquals(2, SectionPlayback(sections, position = SectionPosition(index = 1, bar = 6)).barInSection)
+        assertEquals(1, SectionPlayback(sections, position = SectionPosition(index = 2, bar = 7)).barInSection)
+        // 재생 중에 구간을 줄여도 전체 마디 수를 넘지 않는다.
+        assertEquals(3, SectionPlayback(sections, position = SectionPosition(index = 2, bar = 20)).barInSection)
+    }
 }

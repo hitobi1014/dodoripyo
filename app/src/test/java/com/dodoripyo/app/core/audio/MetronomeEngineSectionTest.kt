@@ -53,13 +53,15 @@ class MetronomeEngineSectionTest {
     }
 
     @Test
-    fun `다음 구간은 반복할 때만 처음으로 돌아간다`() {
+    fun `구간을 고르고 반복을 꺼도 고른 구간에서 시작한다`() {
         engine.setSections(sections)
         engine.startFromSection(1)
-        assertEquals(100, engine.state.value.sections.next?.bpm)
 
         engine.setSectionLoop(false)
 
-        assertEquals(null, engine.state.value.sections.next)
+        val playback = engine.state.value.sections
+        assertEquals(1, playback.currentIndex)
+        assertEquals(1, playback.barInSection)
+        assertFalse(playback.isLoop)
     }
 }
