@@ -10,6 +10,8 @@ import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
@@ -39,10 +41,32 @@ class SettingsRepositoryTest {
         val repository = SettingsRepository(createDataStore())
         assertEquals(PracticeAids(), repository.practiceAids.first())
 
-        val aids = PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100, step = 2, everyBars = 8))
+        val aids = PracticeAids(
+            countInBars = 1,
+            trainer = TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100, step = 2, everyBars = 8),
+            loopSections = false
+        )
         repository.savePracticeAids(aids)
 
         assertEquals(aids, repository.practiceAids.first())
+    }
+
+    @Test
+    fun `폴리리듬의 마지막 설정을 다시 읽는다`() = runTest {
+        val repository = SettingsRepository(createDataStore())
+        assertEquals(Polyrhythm(), repository.polyrhythm.first())
+
+        val last = Polyrhythm(
+            isSelected = true,
+            bpm = 72,
+            upper = PolyrhythmLine(5, ClickSound.ELECTRONIC, volume = 0.4f, isOn = false),
+            lower = PolyrhythmLine(4, ClickSound.CLICK, volume = 0.8f)
+        )
+        repository.savePolyrhythm(last)
+        assertEquals(last, repository.polyrhythm.first())
+
+        repository.setPolyrhythmSelected(false)
+        assertEquals(last.copy(isSelected = false), repository.polyrhythm.first())
     }
 
     @Test

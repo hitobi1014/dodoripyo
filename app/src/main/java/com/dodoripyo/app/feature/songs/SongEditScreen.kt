@@ -92,14 +92,17 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
             MetronomeSettings.MAX_BPM
         )
         Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
-            DodoTextField(
-                value = form.bpm,
-                onValueChange = { viewModel.onFormChange(form.copy(bpm = it)) },
-                label = stringResource(R.string.song_field_bpm),
-                error = bpmError.takeIf { uiState.showErrors && !form.isBpmValid },
-                keyboardType = KeyboardType.Number,
-                modifier = Modifier.weight(1f)
-            )
+            // 구간이 있으면 1구간의 BPM을 쓴다.
+            if (!form.isSectionsOn) {
+                DodoTextField(
+                    value = form.bpm,
+                    onValueChange = { viewModel.onFormChange(form.copy(bpm = it)) },
+                    label = stringResource(R.string.song_field_bpm),
+                    error = bpmError.takeIf { uiState.showErrors && !form.isBpmValid },
+                    keyboardType = KeyboardType.Number,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             DodoTextField(
                 value = form.targetBpm,
                 onValueChange = { viewModel.onFormChange(form.copy(targetBpm = it)) },
@@ -162,12 +165,14 @@ private fun SongMetronomeSection(form: SongForm, onChange: (SongForm) -> Unit) {
     MeterAndRhythm(
         beatsPerBar = form.beatsPerBar,
         beatUnit = form.beatUnit,
-        rhythm = form.rhythm,
+        // 구간이 있으면 리듬은 구간마다 고른다.
+        rhythm = form.rhythm.takeUnless { form.isSectionsOn },
         onMeterChange = { beats, unit -> onChange(form.withTimeSignature(beats, unit)) },
         onRhythmChange = { onChange(form.copy(rhythm = it)) }
     )
     BeatBoxes(form.resolvedAccents, current = null, onTap = { onChange(form.withAccentTapped(it)) }, height = 48.dp)
     Caption(stringResource(R.string.metronome_accent_hint))
+    SongSectionsEditor(form, onChange)
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         if (form.beatUnit == 8) {
             DodoMenuRow(

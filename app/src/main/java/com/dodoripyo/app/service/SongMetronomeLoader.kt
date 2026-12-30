@@ -17,6 +17,11 @@ class SongMetronomeLoader @Inject constructor(
         val state = engine.state.value
         val base = if (state.isPlaying) state.settings else settingsRepository.metronome.first()
         engine.updateSettings { song.applyTo(base) }
+        engine.setSections(song.sections)
+        // 곡은 기본 메트로놈으로 친다. 폴리리듬이 울리고 있으면 멈추고 넘어간다.
+        if (state.isPolyrhythmPlaying) engine.stop()
+        engine.updatePolyrhythm { it.copy(isSelected = false) }
+        settingsRepository.setPolyrhythmSelected(false)
         settingsRepository.saveMetronome(engine.state.value.settings)
         settingsRepository.setMetronomeSongId(song.id)
     }

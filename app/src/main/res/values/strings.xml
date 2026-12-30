@@ -60,6 +60,39 @@
     <string name="metronome_trainer_step">올리는 폭</string>
     <string name="metronome_trainer_every">몇 마디마다</string>
     <string name="metronome_trainer_hint">다음 재생부터 적용되고, 목표에 닿으면 그 속도를 유지해요. 재생 중에 BPM을 직접 바꾸면 멈춰요.</string>
+    <string name="metronome_trainer_paused">구간 재생 중에는 쉬어요</string>
+    <string name="section_name">%1$d구간</string>
+    <string name="section_position">%1$d구간 · %2$d/%3$d마디</string>
+    <string name="section_counting_in">%1$d구간 · 예비 박</string>
+    <string name="section_bar_count">%1$d마디</string>
+    <string name="section_loop_on">반복 켬</string>
+    <string name="section_loop_off">반복 끔</string>
+    <string name="section_turn_off">구간 끄기</string>
+    <string name="section_turn_on">구간 %1$d개로 재생하기</string>
+    <string name="section_start_from">%1$d구간부터 재생, %2$d마디, %3$d BPM</string>
+    <string name="section_count">구간 %1$d개</string>
+    <string name="section_row_title">%1$d구간 · %2$d BPM</string>
+    <string name="section_bar_single">%1$d마디</string>
+    <string name="section_bar_range">%1$d~%2$d마디</string>
+    <string name="section_reorder">%1$d구간 순서 변경</string>
+    <string name="section_add">구간 추가</string>
+    <string name="section_duplicate">복제</string>
+    <string name="section_remove">삭제</string>
+    <string name="section_field_bars">마디 수</string>
+    <string name="metronome_mode_basic">기본</string>
+    <string name="metronome_mode_poly">폴리리듬</string>
+    <string name="poly_upper">윗줄</string>
+    <string name="poly_lower">아랫줄</string>
+    <string name="poly_ratio">%1$d : %2$d</string>
+    <string name="poly_ratio_description">%1$d 대 %2$d</string>
+    <string name="poly_boxes_description">윗줄 %1$d번, 아랫줄 %2$d번</string>
+    <string name="poly_bpm_caption">아랫줄 BPM · 윗줄은 %1$d</string>
+    <string name="poly_count_minus">%1$s 횟수 줄이기</string>
+    <string name="poly_count_plus">%1$s 횟수 늘리기</string>
+    <string name="poly_count_description">%1$s %2$d번</string>
+    <string name="poly_sound_on">%1$s 소리 켜기</string>
+    <string name="poly_sound_description">%1$s 소리 %2$s</string>
+    <string name="poly_volume">%1$s 음량</string>
     <string name="metronome_sound">소리</string>
     <string name="metronome_sound_click">클릭</string>
     <string name="metronome_sound_wood">우드블록</string>
@@ -73,6 +106,16 @@
     <string name="tempo_allegro">알레그로</string>
     <string name="tempo_presto">프레스토</string>
     <string name="tempo_prestissimo">프레스티시모</string>
+    <string name="tempo_largo_original" translatable="false">Largo</string>
+    <string name="tempo_larghetto_original" translatable="false">Larghetto</string>
+    <string name="tempo_adagio_original" translatable="false">Adagio</string>
+    <string name="tempo_andante_original" translatable="false">Andante</string>
+    <string name="tempo_moderato_original" translatable="false">Moderato</string>
+    <string name="tempo_allegro_original" translatable="false">Allegro</string>
+    <string name="tempo_presto_original" translatable="false">Presto</string>
+    <string name="tempo_prestissimo_original" translatable="false">Prestissimo</string>
+    <string name="tempo_sheet_title">빠르기말로 맞추기</string>
+    <string name="tempo_sheet_hint">고르면 오른쪽의 BPM으로 맞춰요. 책마다 값이 조금씩 달라요.</string>
     <string name="songs_title">라이브러리</string>
     <string name="segment_songs">곡</string>
     <string name="segment_books">교재</string>
@@ -111,6 +154,9 @@
     <string name="song_field_memo">메모</string>
     <string name="song_field_bpm">지금 BPM</string>
     <string name="song_field_target_bpm">목표 BPM</string>
+    <string name="song_sections">구간별 템포</string>
+    <string name="song_sections_off_hint">곡 중간에 빠르기나 리듬이 바뀌면 켜 주세요.</string>
+    <string name="song_sections_on_hint">구간을 누르면 고쳐요. 곡의 지금 BPM은 1구간 BPM이에요.</string>
     <string name="song_field_bpm_basis">BPM 기준</string>
     <string name="song_bpm_basis_beat">8분음표</string>
     <string name="song_bpm_basis_dotted">점4분음표</string>
@@ -123,6 +169,7 @@
     <string name="metronome_signature">%1$d/%2$d</string>
     <string name="metronome_bpm_marking_dotted">BPM(점4분음표) · %1$s</string>
     <string name="metronome_saved_to_song">‘%1$s’에 저장했어요</string>
+    <string name="metronome_saved_sections_song">‘%1$s’에 박자와 소리를 저장했어요. 구간별 템포는 곡 수정에서 바꿔요.</string>
     <string name="metronome_no_songs">아직 곡이 없어요. ‘곡에 저장’으로 만들 수 있어요.</string>
     <string name="metronome_no_selection">곡 선택 안 함</string>
     <string name="songs_edit">곡 수정</string>

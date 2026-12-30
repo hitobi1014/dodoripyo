@@ -101,7 +101,9 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
                 viewModel::onMetronomeToggle,
                 viewModel::onBeatTap,
                 viewModel::onTimeSignatureChange,
-                viewModel::onRhythmChange
+                viewModel::onRhythmChange,
+                viewModel::onSectionsOnChange,
+                viewModel::onSectionSelect
             )
         }
     }

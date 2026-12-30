@@ -17,6 +17,8 @@ import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
@@ -52,6 +54,15 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         dataStore.edit { it.put(aids.coerced()) }
     }
 
+    /** 폴리리듬의 마지막 설정. */
+    val polyrhythm: Flow<Polyrhythm> = preferences.map { it.toPolyrhythm() }.distinctUntilChanged()
+
+    suspend fun savePolyrhythm(polyrhythm: Polyrhythm) {
+        dataStore.edit { it.put(polyrhythm.coerced()) }
+    }
+
+    suspend fun setPolyrhythmSelected(isSelected: Boolean) = set(POLY_SELECTED, isSelected)
+
     suspend fun setMetronomeSongId(id: String?) {
         dataStore.edit { if (id == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = id }
     }
@@ -72,8 +83,15 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     }
 
     /** 백업의 설정을 한 번에 쓴다. 권한을 물었는지 같은 기기 상태는 그대로 둔다. */
-    suspend fun restore(app: AppSettings, metronome: MetronomeSettings, songId: String?, aids: PracticeAids) {
+    suspend fun restore(
+        app: AppSettings,
+        metronome: MetronomeSettings,
+        songId: String?,
+        aids: PracticeAids,
+        polyrhythm: Polyrhythm
+    ) {
         dataStore.edit {
+            it.put(polyrhythm.coerced())
             it.put(aids.coerced())
             val instrumentId = app.defaultInstrumentId
             if (instrumentId == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = instrumentId
@@ -136,6 +154,45 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         this[TRAINER_TARGET] = aids.trainer.targetBpm
         this[TRAINER_STEP] = aids.trainer.step
         this[TRAINER_BARS] = aids.trainer.everyBars
+        this[SECTION_LOOP] = aids.loopSections
+    }
+
+    private fun MutablePreferences.put(polyrhythm: Polyrhythm) {
+        this[POLY_SELECTED] = polyrhythm.isSelected
+        this[POLY_BPM] = polyrhythm.bpm
+        put(POLY_UPPER, polyrhythm.upper)
+        put(POLY_LOWER, polyrhythm.lower)
+    }
+
+    private fun MutablePreferences.put(keys: PolyrhythmLineKeys, line: PolyrhythmLine) {
+        this[keys.count] = line.count
+        this[keys.sound] = line.sound.name
+        this[keys.volume] = line.volume
+        this[keys.isOn] = line.isOn
+    }
+
+    private fun Preferences.toPolyrhythm(): Polyrhythm {
+        val defaults = Polyrhythm()
+        return Polyrhythm(
+            isSelected = this[POLY_SELECTED] ?: defaults.isSelected,
+            bpm = this[POLY_BPM] ?: defaults.bpm,
+            upper = toPolyrhythmLine(POLY_UPPER, defaults.upper),
+            lower = toPolyrhythmLine(POLY_LOWER, defaults.lower)
+        ).coerced()
+    }
+
+    private fun Preferences.toPolyrhythmLine(keys: PolyrhythmLineKeys, defaults: PolyrhythmLine) = PolyrhythmLine(
+        count = this[keys.count] ?: defaults.count,
+        sound = enumOr(this[keys.sound], defaults.sound),
+        volume = this[keys.volume] ?: defaults.volume,
+        isOn = this[keys.isOn] ?: defaults.isOn
+    )
+
+    private class PolyrhythmLineKeys(prefix: String) {
+        val count = intPreferencesKey("${prefix}_count")
+        val sound = stringPreferencesKey("${prefix}_sound")
+        val volume = floatPreferencesKey("${prefix}_volume")
+        val isOn = booleanPreferencesKey("${prefix}_on")
     }
 
     private fun Preferences.toPracticeAids(): PracticeAids {
@@ -148,7 +205,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
                 targetBpm = this[TRAINER_TARGET] ?: defaults.targetBpm,
                 step = this[TRAINER_STEP] ?: defaults.step,
                 everyBars = this[TRAINER_BARS] ?: defaults.everyBars
-            )
+            ),
+            loopSections = this[SECTION_LOOP] ?: true
         ).coerced()
     }
 
@@ -212,6 +270,11 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val TRAINER_TARGET = intPreferencesKey("tempo_trainer_target_bpm")
         val TRAINER_STEP = intPreferencesKey("tempo_trainer_step")
         val TRAINER_BARS = intPreferencesKey("tempo_trainer_every_bars")
+        val SECTION_LOOP = booleanPreferencesKey("section_loop")
+        val POLY_SELECTED = booleanPreferencesKey("polyrhythm_selected")
+        val POLY_BPM = intPreferencesKey("polyrhythm_bpm")
+        val POLY_UPPER = PolyrhythmLineKeys("polyrhythm_upper")
+        val POLY_LOWER = PolyrhythmLineKeys("polyrhythm_lower")
         val METRONOME_SONG_ID = stringPreferencesKey("metronome_song_id")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val DEFAULT_DATA_INITIALIZED = booleanPreferencesKey("default_data_initialized")

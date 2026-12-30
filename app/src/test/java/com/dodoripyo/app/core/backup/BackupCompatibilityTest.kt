@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.backup
 
+import com.dodoripyo.app.domain.model.decodeSections
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,6 +75,28 @@ class BackupCompatibilityTest {
         val tables = (result as ParseResult.Valid).data.tables
         assertEquals(true, tables.songs.single().favorite)
         assertTrue(tables.songFolders.isEmpty() && tables.songFolderItems.isEmpty())
+    }
+
+    @Test
+    fun `7 형식 파일을 읽으면 곡 폴더는 그대로고 구간은 없다`() {
+        val result = parse(sample("format-7.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        assertEquals("봄 연주회", data.tables.songFolders.single().name)
+        assertEquals(null, data.tables.songs.single().sections)
+        assertEquals(true, data.settings.sectionLoop)
+    }
+
+    @Test
+    fun `8 형식 파일을 읽으면 구간은 그대로고 폴리리듬은 기본값이다`() {
+        val result = parse(sample("format-8.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        assertEquals(listOf(90, 120), decodeSections(data.tables.songs.single().sections).map { it.bpm })
+        assertEquals(false, data.settings.sectionLoop)
+        assertEquals(BackupPolyrhythm(), data.settings.polyrhythm)
     }
 
     @Test

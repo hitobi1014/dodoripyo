@@ -18,6 +18,8 @@ data class Song(
     val instrumentId: String? = null,
     /** 켜면 목록 맨 위 묶음에 온다. */
     val favorite: Boolean = false,
+    /** 구간별 템포. 비어 있으면 곡 전체를 [bpm]과 [rhythm]으로 친다. 있으면 두 값은 1구간의 값이다. */
+    val sections: List<TempoSection> = emptyList(),
     val updatedAt: Long = 0,
     val archivedAt: Long? = null
 )

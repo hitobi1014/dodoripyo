@@ -14,7 +14,9 @@ import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
 import com.dodoripyo.app.domain.model.canonicalAccents
 import com.dodoripyo.app.domain.model.decodeAccents
+import com.dodoripyo.app.domain.model.decodeSections
 import com.dodoripyo.app.domain.model.encodeAccents
+import com.dodoripyo.app.domain.model.encodeSections
 import com.dodoripyo.app.domain.model.legacyAccents
 import com.dodoripyo.app.domain.model.resolveAccents
 import java.util.UUID
@@ -113,6 +115,7 @@ class SongRepository @Inject constructor(
         sound = ClickSound.valueOf(sound.name),
         instrumentId = instrumentId,
         favorite = favorite,
+        sections = decodeSections(sections),
         updatedAt = updatedAt,
         archivedAt = archivedAt
     )
@@ -135,7 +138,8 @@ class SongRepository @Inject constructor(
         instrumentId = instrumentId,
         archivedAt = archivedAt,
         updatedAt = updatedAt,
-        favorite = favorite
+        favorite = favorite,
+        sections = encodeSections(sections)
     )
 
     private companion object {

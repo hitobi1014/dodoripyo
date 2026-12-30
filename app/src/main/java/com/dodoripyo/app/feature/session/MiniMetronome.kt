@@ -34,6 +34,8 @@ import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.MeterAndRhythm
+import com.dodoripyo.app.core.designsystem.SectionPlayer
+import com.dodoripyo.app.core.designsystem.SectionTurnOnButton
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.Rhythm
 
@@ -49,7 +51,9 @@ internal fun MiniMetronome(
     onToggle: () -> Unit,
     onBeatTap: (Int) -> Unit,
     onMeterChange: (Int, Int) -> Unit,
-    onRhythmChange: (Rhythm) -> Unit
+    onRhythmChange: (Rhythm) -> Unit,
+    onSectionsOnChange: (Boolean) -> Unit,
+    onSectionSelect: (Int) -> Unit
 ) {
     val settings = state.settings
     DodoCard(modifier = Modifier.fillMaxWidth()) {
@@ -65,7 +69,7 @@ internal fun MiniMetronome(
                 Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = when {
-                        !isExpanded -> stringResource(R.string.session_bpm, settings.bpm)
+                        !isExpanded -> stringResource(R.string.session_bpm, state.bpm)
                         isSongItem -> stringResource(R.string.session_metronome_song)
                         else -> stringResource(R.string.session_metronome_item)
                     },
@@ -110,53 +114,72 @@ internal fun MiniMetronome(
                 onTap = onBeatTap,
                 height = 36.dp
             )
-            var isEditing by rememberSaveable { mutableStateOf(false) }
-            if (isEditing) {
-                BpmInputDialog(
-                    bpm = settings.bpm,
-                    onConfirm = {
-                        onBpmSet(it)
-                        isEditing = false
-                    },
-                    onDismiss = { isEditing = false }
+            val sections = state.sections
+            if (sections.isActive) {
+                SectionPlayer(
+                    playback = sections,
+                    beatUnit = settings.beatUnit,
+                    onSelect = onSectionSelect,
+                    onTurnOff = { onSectionsOnChange(false) }
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StepButton(R.string.metronome_minus_5, R.string.session_bpm_down_5) { onBpmStep(-5) }
-                StepButton(R.string.metronome_minus_1, R.string.session_bpm_down) { onBpmStep(-1) }
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
-                            isEditing = true
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(text = numberText(settings.bpm.toString()), style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = stringResource(R.string.session_bpm_unit),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = DodoSpacing.tiny, bottom = DodoSpacing.tiny)
-                    )
+            } else {
+                BpmStepper(settings.bpm, onBpmStep, onBpmSet)
+                if (sections.sections.isNotEmpty()) {
+                    SectionTurnOnButton(sections.sections.size, onClick = { onSectionsOnChange(true) })
                 }
-                StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
-                StepButton(R.string.metronome_plus_5, R.string.session_bpm_up_5) { onBpmStep(5) }
             }
             MeterAndRhythm(
                 beatsPerBar = settings.beatsPerBar,
                 beatUnit = settings.beatUnit,
-                rhythm = settings.rhythm,
+                rhythm = state.rhythm,
                 onMeterChange = onMeterChange,
-                onRhythmChange = onRhythmChange,
+                onRhythmChange = onRhythmChange.takeUnless { state.sections.isActive },
                 isCompact = true
             )
         }
+    }
+}
+
+/** −5 −1 BPM +1 +5. BPM을 누르면 직접 입력한다. */
+@Composable
+private fun BpmStepper(bpm: Int, onBpmStep: (Int) -> Unit, onBpmSet: (Int) -> Unit) {
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    if (isEditing) {
+        BpmInputDialog(
+            bpm = bpm,
+            onConfirm = {
+                onBpmSet(it)
+                isEditing = false
+            },
+            onDismiss = { isEditing = false }
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StepButton(R.string.metronome_minus_5, R.string.session_bpm_down_5) { onBpmStep(-5) }
+        StepButton(R.string.metronome_minus_1, R.string.session_bpm_down) { onBpmStep(-1) }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
+                    isEditing = true
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(text = numberText(bpm.toString()), style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = stringResource(R.string.session_bpm_unit),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = DodoSpacing.tiny, bottom = DodoSpacing.tiny)
+            )
+        }
+        StepButton(R.string.metronome_plus_1, R.string.session_bpm_up) { onBpmStep(1) }
+        StepButton(R.string.metronome_plus_5, R.string.session_bpm_up_5) { onBpmStep(5) }
     }
 }
 

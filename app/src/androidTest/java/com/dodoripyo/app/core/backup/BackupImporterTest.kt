@@ -27,6 +27,7 @@ import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.TempoTrainer
 import java.io.ByteArrayInputStream
@@ -45,6 +46,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private const val SECTIONS = """[{"bars":2,"bpm":100,"rhythm":"EIGHTH"}]"""
 
 class BackupImporterTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -84,7 +87,7 @@ class BackupImporterTest {
     private suspend fun Device.fill() {
         db.insertSessionParents()
         db.instrumentDao().insert(instrument("archived").copy(archivedAt = 5))
-        db.songDao().insert(song().copy(favorite = true))
+        db.songDao().insert(song().copy(favorite = true, sections = SECTIONS))
         db.songFolderDao().insert(songFolder().copy(memo = "3월"))
         db.songFolderDao().insertItems(listOf(songFolderItem()))
         db.routineDao().insert(routine())
@@ -98,7 +101,10 @@ class BackupImporterTest {
         db.setLogDao().insert(setLog())
         db.achievementDao().insert(achievement())
         settings.saveMetronome(MetronomeSettings(bpm = 96, sound = ClickSound.WOOD, volume = 0.5f))
-        settings.savePracticeAids(PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100)))
+        settings.savePracticeAids(
+            PracticeAids(1, TempoTrainer(isOn = true, startBpm = 70, targetBpm = 100), loopSections = false)
+        )
+        settings.savePolyrhythm(Polyrhythm(isSelected = true, bpm = 72).withCounts(5, 4))
         settings.setDefaultInstrumentId("instrument")
         settings.setMetronomeSongId("song")
         settings.setA4Hz(442)

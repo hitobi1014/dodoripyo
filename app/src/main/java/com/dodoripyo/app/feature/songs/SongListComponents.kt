@@ -131,12 +131,14 @@ internal fun SongCard(song: Song, onClick: () -> Unit, onEdit: () -> Unit, onTog
                     color = muted
                 )
                 val target = song.targetBpm
+                val bpm = if (target == null) {
+                    stringResource(R.string.songs_bpm, song.bpm)
+                } else {
+                    stringResource(R.string.songs_bpm_to_target, song.bpm, target)
+                }
+                val sections = song.sections.size.takeIf { it > 0 }?.let { stringResource(R.string.section_count, it) }
                 Text(
-                    text = if (target == null) {
-                        stringResource(R.string.songs_bpm, song.bpm)
-                    } else {
-                        stringResource(R.string.songs_bpm_to_target, song.bpm, target)
-                    },
+                    text = listOfNotNull(bpm, sections).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted
                 )

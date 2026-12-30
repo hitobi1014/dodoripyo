@@ -5,7 +5,10 @@ import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.RecentRecord
+import com.dodoripyo.app.domain.model.Rhythm
+import com.dodoripyo.app.domain.model.SectionPlayback
 import com.dodoripyo.app.domain.model.SessionEntry
+import com.dodoripyo.app.domain.model.TempoSection
 
 sealed interface SessionDialog {
     /** [replaceEntryId]가 있으면 그 항목을 고른 항목으로 바꾸고, 없으면 여러 항목을 뒤에 더한다. */
@@ -44,8 +47,15 @@ data class MiniMetronomeState(
     val settings: MetronomeSettings = MetronomeSettings(),
     val isPlaying: Boolean = false,
     /** 지금 들리는 박(0부터). */
-    val beat: Int? = null
-)
+    val beat: Int? = null,
+    /** 곡 항목의 구간. */
+    val sections: SectionPlayback = SectionPlayback()
+) {
+    private val playingSection: TempoSection? get() = sections.current.takeIf { sections.isActive }
+
+    val bpm: Int get() = playingSection?.bpm ?: settings.bpm
+    val rhythm: Rhythm get() = playingSection?.rhythm ?: settings.rhythm
+}
 
 sealed interface SessionEffect {
     data object Close : SessionEffect
