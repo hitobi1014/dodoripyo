@@ -4,10 +4,12 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.MetronomeEngine
+import com.dodoripyo.app.core.audio.MetronomeEngineState
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.Song
@@ -66,16 +68,26 @@ class MetronomeViewModel @Inject constructor(
             sections = state.sections,
             selectedSong = selected,
             songs = list.sortedByDescending { it.updatedAt },
-            isSongSheetOpen = sheetOpen
+            isSongSheetOpen = sheetOpen,
+            isPolyrhythm = state.showsPolyrhythm,
+            polyrhythm = state.polyrhythm
         )
     }.combine(settingsRepository.practiceAids) { state, aids ->
         state.copy(aids = aids)
+    }.combine(engine.currentUpperBeat) { state, upperBeat ->
+        state.copy(currentUpperBeat = upperBeat)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         // 첫 화면에 기본값(120, 4/4)이 잠깐 보이지 않게 엔진의 지금 값으로 시작한다.
         engine.state.value.let {
-            MetronomeUiState(settings = it.settings, isPlaying = it.isPlaying, sections = it.sections)
+            MetronomeUiState(
+                settings = it.settings,
+                isPlaying = it.isPlaying,
+                sections = it.sections,
+                isPolyrhythm = it.showsPolyrhythm,
+                polyrhythm = it.polyrhythm
+            )
         }
     )
 
@@ -103,19 +115,49 @@ class MetronomeViewModel @Inject constructor(
                 .conflate()
                 .collect { settingsRepository.saveMetronome(it) }
         }
+        viewModelScope.launch {
+            if (!engine.state.value.isPolyrhythmPlaying) {
+                val saved = settingsRepository.polyrhythm.first()
+                engine.updatePolyrhythm { saved }
+            }
+            engine.state.map { it.polyrhythm }
+                .distinctUntilChanged()
+                .conflate()
+                .collect { settingsRepository.savePolyrhythm(it) }
+        }
     }
 
     // 재생과 정지는 서비스가 엔진을 켜고 끈다. 화면을 닫아도 서비스가 소리를 이어 간다.
     fun onTogglePlay() {
-        if (engine.state.value.isPlaying) {
+        val state = engine.state.value
+        if (state.isPlaying) {
+            // 멈춘 뒤에도 방금 울리던 쪽 화면에 머문다.
+            engine.updatePolyrhythm { it.copy(isSelected = state.isPolyrhythmPlaying) }
             serviceController.stopMetronome()
             return
         }
         viewModelScope.launch {
-            engine.prepare(settingsRepository.practiceAids.first())
+            engine.prepare(settingsRepository.practiceAids.first(), isPolyrhythm = state.polyrhythm.isSelected)
             serviceController.startMetronome()
         }
     }
+
+    /** 기본과 폴리리듬을 바꾼다. 재생 중이면 멈춘다. */
+    fun onModeChange(isPolyrhythm: Boolean) {
+        val state = engine.state.value
+        if (state.isPlaying && state.isPolyrhythmPlaying != isPolyrhythm) serviceController.stopMetronome()
+        engine.updatePolyrhythm { it.copy(isSelected = isPolyrhythm) }
+    }
+
+    fun onPolyrhythmBpmChange(bpm: Int) = engine.updatePolyrhythm { it.copy(bpm = bpm) }
+
+    fun onPolyrhythmBpmStep(delta: Int) = engine.updatePolyrhythm { it.copy(bpm = it.bpm + delta) }
+
+    fun onRatioSelect(upper: Int, lower: Int) = engine.updatePolyrhythm { it.withCounts(upper, lower) }
+
+    fun onUpperLineChange(line: PolyrhythmLine) = engine.updatePolyrhythm { it.copy(upper = line) }
+
+    fun onLowerLineChange(line: PolyrhythmLine) = engine.updatePolyrhythm { it.copy(lower = line) }
 
     fun onCountInChange(bars: Int) = editAids { it.copy(countInBars = bars) }
 
@@ -136,7 +178,7 @@ class MetronomeViewModel @Inject constructor(
 
     fun onTapTempo() {
         val bpm = tapTempo.tap(SystemClock.elapsedRealtime()) ?: return
-        onBpmChange(bpm)
+        if (engine.state.value.showsPolyrhythm) onPolyrhythmBpmChange(bpm) else onBpmChange(bpm)
     }
 
     fun onTimeSignatureChange(beats: Int, unit: Int) = update { it.withTimeSignature(beats, unit) }
@@ -195,6 +237,9 @@ class MetronomeViewModel @Inject constructor(
     }
 
     private fun update(transform: (MetronomeSettings) -> MetronomeSettings) = engine.updateSettings(transform)
+
+    private val MetronomeEngineState.showsPolyrhythm: Boolean
+        get() = if (isPlaying) isPolyrhythmPlaying else polyrhythm.isSelected
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

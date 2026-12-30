@@ -47,15 +47,20 @@ import com.dodoripyo.app.domain.model.MetronomeSettings
 import kotlin.math.roundToInt
 
 @Composable
-internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
+internal fun MetronomeHeader(
+    songTitle: String?,
+    /** 없으면 곡 이름과 불러오기 버튼을 감춘다. */
+    onLoadSong: (() -> Unit)?
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        // 버튼이 사라져도 아래 내용이 움직이지 않게 높이를 지킨다.
+        modifier = Modifier.fillMaxWidth().heightIn(min = DodoSpacing.xLarge),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = DodoSpacing.small)) {
             Text(text = stringResource(R.string.tab_metronome), style = MaterialTheme.typography.headlineMedium)
-            if (songTitle != null) {
+            if (songTitle != null && onLoadSong != null) {
                 Text(
                     text = songTitle,
                     style = MaterialTheme.typography.titleSmall,
@@ -65,10 +70,12 @@ internal fun MetronomeHeader(songTitle: String?, onLoadSong: () -> Unit) {
                 )
             }
         }
-        DodoOutlinedButton(onClick = onLoadSong) {
-            Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
-            Spacer(Modifier.width(DodoSpacing.small))
-            Text(stringResource(R.string.metronome_load_song))
+        if (onLoadSong != null) {
+            DodoOutlinedButton(onClick = onLoadSong) {
+                Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(DodoSpacing.small))
+                Text(stringResource(R.string.metronome_load_song))
+            }
         }
     }
 }
@@ -174,7 +181,8 @@ internal fun TransportControls(
     /** 없으면 탭 버튼을 누를 수 없다. */
     onTapTempo: (() -> Unit)?,
     onTogglePlay: () -> Unit,
-    onSaveToSong: () -> Unit
+    /** 없으면 버튼 없이 재생 버튼만 가운데에 남긴다. */
+    onSaveToSong: (() -> Unit)?
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.large),
@@ -188,8 +196,12 @@ internal fun TransportControls(
             description = stringResource(if (isPlaying) R.string.metronome_stop else R.string.metronome_play),
             onClick = onTogglePlay
         )
-        CircleButton(size = 72.dp, onClick = onSaveToSong) {
-            Text(stringResource(R.string.metronome_save_to_song), textAlign = TextAlign.Center)
+        if (onSaveToSong != null) {
+            CircleButton(size = 72.dp, onClick = onSaveToSong) {
+                Text(stringResource(R.string.metronome_save_to_song), textAlign = TextAlign.Center)
+            }
+        } else {
+            Spacer(Modifier.size(72.dp))
         }
     }
 }

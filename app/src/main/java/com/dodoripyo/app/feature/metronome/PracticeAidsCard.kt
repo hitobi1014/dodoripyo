@@ -49,18 +49,7 @@ internal fun PracticeAidsCard(
     var isTrainerOpen by rememberSaveable { mutableStateOf(false) }
     val trainer = aids.trainer
     DodoCard(modifier = Modifier.fillMaxWidth()) {
-        DodoMenuRow(
-            label = stringResource(R.string.metronome_count_in),
-            selected = aids.countInBars,
-            options = (0..PracticeAids.MAX_COUNT_IN_BARS).map { bars ->
-                bars to if (bars == 0) {
-                    stringResource(R.string.metronome_off)
-                } else {
-                    stringResource(R.string.metronome_bars, bars)
-                }
-            },
-            onSelect = onCountInChange
-        )
+        CountInRow(aids.countInBars, onCountInChange)
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         DodoSettingRow(stringResource(R.string.metronome_trainer), Modifier.clickable { isTrainerOpen = true }) {
             DodoValueText(
@@ -75,6 +64,22 @@ internal fun PracticeAidsCard(
     if (isTrainerOpen) {
         TrainerSheet(trainer, onTrainerChange) { isTrainerOpen = false }
     }
+}
+
+@Composable
+internal fun CountInRow(bars: Int, onChange: (Int) -> Unit) {
+    DodoMenuRow(
+        label = stringResource(R.string.metronome_count_in),
+        selected = bars,
+        options = (0..PracticeAids.MAX_COUNT_IN_BARS).map { option ->
+            option to if (option == 0) {
+                stringResource(R.string.metronome_off)
+            } else {
+                stringResource(R.string.metronome_bars, option)
+            }
+        },
+        onSelect = onChange
+    )
 }
 
 @Composable
