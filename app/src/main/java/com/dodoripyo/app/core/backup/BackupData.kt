@@ -17,11 +17,11 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 4
+        const val FORMAT_VERSION = 5
     }
 }
 
-/** Room의 테이블 11개. 보관한 행도 모두 담는다. */
+/** Room의 테이블 13개. 보관한 행도 모두 담는다. */
 @Serializable
 data class BackupTables(
     val instruments: List<BackupInstrument>,
@@ -34,7 +34,9 @@ data class BackupTables(
     val sessionItems: List<BackupSessionItem>,
     val setLogs: List<BackupSetLog>,
     val achievements: List<BackupAchievement>,
-    val activeSessionStates: List<BackupActiveSession>
+    val activeSessionStates: List<BackupActiveSession>,
+    val books: List<BackupBook> = emptyList(),
+    val bookChapters: List<BackupBookChapter> = emptyList()
 )
 
 /** 사용자 설정과 메트로놈의 마지막 값. 권한을 물었는지 같은 기기 상태는 담지 않는다. */
@@ -97,6 +99,28 @@ data class BackupSong(
 )
 
 @Serializable
+data class BackupBook(
+    val id: String,
+    val title: String,
+    val author: String? = null,
+    val memo: String? = null,
+    val instrumentId: String? = null,
+    val archivedAt: Long? = null,
+    val updatedAt: Long = 0
+)
+
+@Serializable
+data class BackupBookChapter(
+    val id: String,
+    val bookId: String,
+    val number: Int,
+    val name: String? = null,
+    val doneAt: Long? = null,
+    val archivedAt: Long? = null,
+    val updatedAt: Long = 0
+)
+
+@Serializable
 data class BackupItemCategory(
     val id: String,
     val name: String,
@@ -125,7 +149,8 @@ data class BackupPracticeItem(
     val updatedAt: Long,
     val lastBeatUnit: Int? = null,
     val lastRhythm: String? = null,
-    val lastAccents: String? = null
+    val lastAccents: String? = null,
+    val bookId: String? = null
 )
 
 @Serializable
@@ -181,7 +206,8 @@ data class BackupSessionItem(
     val updatedAt: Long,
     val metroBeatUnit: Int? = null,
     val metroRhythm: String? = null,
-    val metroAccents: String? = null
+    val metroAccents: String? = null,
+    val chapterId: String? = null
 )
 
 @Serializable

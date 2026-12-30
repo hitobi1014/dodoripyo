@@ -19,11 +19,17 @@ import androidx.room.PrimaryKey
             entity = PracticeItemEntity::class,
             parentColumns = ["id"],
             childColumns = ["item_id"]
+        ),
+        ForeignKey(
+            entity = BookChapterEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["chapter_id"]
         )
     ],
     indices = [
         Index("item_id"),
-        Index("session_id")
+        Index("session_id"),
+        Index("chapter_id")
     ]
 )
 data class SessionItemEntity(
@@ -41,5 +47,7 @@ data class SessionItemEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "metro_beat_unit") val metroBeatUnit: Int? = null,
     @ColumnInfo(name = "metro_rhythm") val metroRhythm: String? = null,
-    @ColumnInfo(name = "metro_accents") val metroAccents: String? = null
+    @ColumnInfo(name = "metro_accents") val metroAccents: String? = null,
+    /** 교재 항목이면 담을 때의 현재 챕터. */
+    @ColumnInfo(name = "chapter_id") val chapterId: String? = null
 )

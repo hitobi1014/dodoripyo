@@ -6,7 +6,7 @@ enum class BpmBasis { BEAT, DOTTED }
 
 enum class ClickSound { CLICK, WOOD, ELECTRONIC, COWBELL }
 
-enum class CategoryKind { SONG, CUSTOM }
+enum class CategoryKind { SONG, BOOK, CUSTOM }
 
 enum class PracticeItemType { REPS, TIME }
 

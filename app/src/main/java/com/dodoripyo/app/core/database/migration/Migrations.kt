@@ -47,3 +47,32 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("ALTER TABLE set_log ADD COLUMN timer_remaining_ms INTEGER")
     }
 }
+
+/** 교재와 챕터, 연습 항목의 교재, 세션에서 연습한 챕터를 더한다. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `book` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `author` TEXT, " +
+                "`memo` TEXT, `instrument_id` TEXT, `archived_at` INTEGER, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`), FOREIGN KEY(`instrument_id`) REFERENCES `instrument`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_book_instrument_id` ON `book` (`instrument_id`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `book_chapter` (`id` TEXT NOT NULL, `book_id` TEXT NOT NULL, " +
+                "`number` INTEGER NOT NULL, `name` TEXT, `done_at` INTEGER, `archived_at` INTEGER, " +
+                "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`book_id`) " +
+                "REFERENCES `book`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_book_chapter_book_id_number` " +
+                "ON `book_chapter` (`book_id`, `number`)"
+        )
+        db.execSQL("ALTER TABLE practice_item ADD COLUMN book_id TEXT REFERENCES book(id)")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_practice_item_book_id` ON `practice_item` (`book_id`)"
+        )
+        db.execSQL("ALTER TABLE session_item ADD COLUMN chapter_id TEXT REFERENCES book_chapter(id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_session_item_chapter_id` ON `session_item` (`chapter_id`)")
+    }
+}

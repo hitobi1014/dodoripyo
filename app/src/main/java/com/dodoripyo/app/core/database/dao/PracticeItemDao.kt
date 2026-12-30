@@ -31,6 +31,9 @@ interface PracticeItemDao {
     @Query("SELECT * FROM practice_item WHERE song_id = :songId")
     fun observeBySongId(songId: String): Flow<PracticeItemEntity?>
 
+    @Query("SELECT * FROM practice_item WHERE book_id = :bookId")
+    fun observeByBookId(bookId: String): Flow<PracticeItemEntity?>
+
     @Query("UPDATE practice_item SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
     suspend fun unarchive(id: String, updatedAt: Long)
 
