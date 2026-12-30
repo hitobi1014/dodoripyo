@@ -28,6 +28,7 @@ import com.dodoripyo.app.core.designsystem.BeatBoxes
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.MeterAndRhythm
+import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
 
 @Composable
 fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hiltViewModel()) {
@@ -69,6 +70,7 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .keepScreenOnWhile(uiState.isPlaying)
             .verticalScroll(rememberScrollState())
             .padding(DodoSpacing.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
