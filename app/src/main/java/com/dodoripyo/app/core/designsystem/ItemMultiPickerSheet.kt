@@ -3,8 +3,6 @@ package com.dodoripyo.app.core.designsystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,17 +53,17 @@ fun ItemMultiPickerSheet(
     ) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
             item {
-                FilterChip(
-                    selected = categoryId == null,
-                    onClick = { categoryId = null },
-                    label = { Text(stringResource(R.string.picker_filter_all)) }
+                DodoChip(
+                    label = stringResource(R.string.picker_filter_all),
+                    isSelected = categoryId == null,
+                    onClick = { categoryId = null }
                 )
             }
             items(groups, key = { it.category.id }) { group ->
-                FilterChip(
-                    selected = categoryId == group.category.id,
-                    onClick = { categoryId = group.category.id },
-                    label = { Text(group.category.name) }
+                DodoChip(
+                    label = group.category.name,
+                    isSelected = categoryId == group.category.id,
+                    onClick = { categoryId = group.category.id }
                 )
             }
         }

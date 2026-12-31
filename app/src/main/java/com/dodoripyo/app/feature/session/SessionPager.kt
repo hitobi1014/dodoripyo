@@ -63,10 +63,9 @@ internal fun ItemPager(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
-            val running = if (isCurrent) (session.clock.itemElapsedMs(uiState.now) / 1000).toInt() else 0
             CurrentItemCard(
                 entry = entry,
-                seconds = entry.activeSeconds + running,
+                notes = uiState.notes[entry.itemId].orEmpty(),
                 previous = uiState.previous.takeIf { isCurrent },
                 onMemo = { viewModel.onOpen(SessionDialog.Memo(entry.id)) },
                 onReplace = { viewModel.onOpen(SessionDialog.Picker(entry.id)) },

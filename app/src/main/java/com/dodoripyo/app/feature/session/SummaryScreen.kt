@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.WarnBg
 import com.dodoripyo.app.core.designsystem.WarnText
@@ -85,13 +85,13 @@ fun SummaryScreen(onContinue: () -> Unit, onClose: () -> Unit, viewModel: Summar
             Text(text = stringResource(R.string.summary_items), style = MaterialTheme.typography.titleSmall)
             uiState.items.forEach { SummaryRow(it) }
             Text(text = stringResource(R.string.summary_memo), style = MaterialTheme.typography.titleSmall)
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.medium,
+            DodoTextField(
                 value = uiState.memo,
                 onValueChange = viewModel::onMemoChange,
-                placeholder = { Text(stringResource(R.string.summary_memo_hint)) },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                label = null,
+                placeholder = stringResource(R.string.summary_memo_hint),
+                singleLine = false,
+                minLines = 3
             )
         }
         Row(

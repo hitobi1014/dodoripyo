@@ -71,7 +71,7 @@ class SessionDetailViewModel @Inject constructor(
             routineName = routine,
             isManual = record.isManual,
             xp = XpCalculator.sessionXp(record.activeSeconds, record.routineCompleted),
-            items = record.items.filter { it.isPracticed || it.memo != null },
+            items = record.items.filter { it.isPracticed || it.notes.isNotEmpty() },
             memo = draft ?: saved,
             isMemoChanged = draft != null && draft.trim() != saved
         )

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import com.dodoripyo.app.core.designsystem.BeatBoxes
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoChip
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
@@ -131,10 +131,10 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
                     horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
                 ) {
                     uiState.folders.forEach { folder ->
-                        FilterChip(
-                            selected = folder.id in uiState.folderIds,
-                            onClick = { viewModel.onFolderToggle(folder.id) },
-                            label = { Text(folder.name) }
+                        DodoChip(
+                            label = folder.name,
+                            isSelected = folder.id in uiState.folderIds,
+                            onClick = { viewModel.onFolderToggle(folder.id) }
                         )
                     }
                 }

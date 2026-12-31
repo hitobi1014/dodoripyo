@@ -167,7 +167,8 @@ class BackupJsonTest {
             bookChapters = listOf(BackupBookChapter("id", "bookId", 7, "name", 7, 7, 7, "sectionId")),
             songFolders = listOf(BackupSongFolder("id", "name", "memo", 7, 7, 7)),
             songFolderItems = listOf(BackupSongFolderItem("id", "folderId", "songId", 7, 7)),
-            bookSections = listOf(BackupBookSection("id", "bookId", "name", 7, 7, 7))
+            bookSections = listOf(BackupBookSection("id", "bookId", "name", 7, 7, 7)),
+            itemNotes = listOf(BackupItemNote("id", "itemId", "sessionItemId", "body", 7, 7, 7))
         ),
         settings = BackupSettings(
             defaultInstrumentId = null,
@@ -198,14 +199,14 @@ class BackupJsonTest {
     }
 
     @Test
-    fun `파일에 버전과 설정과 테이블 16개가 모두 있다`() {
+    fun `파일에 버전과 설정과 테이블 17개가 모두 있다`() {
         val json = write()
 
         val keys = listOf("formatVersion", "appVersion", "exportedAt", "dbSchemaVersion", "tables", "settings") +
             listOf(
                 "instruments", "songs", "itemCategories", "practiceItems", "routines", "routineItems",
                 "practiceSessions", "sessionItems", "setLogs", "achievements", "activeSessionStates", "books",
-                "bookChapters", "songFolders", "songFolderItems", "bookSections"
+                "bookChapters", "songFolders", "songFolderItems", "bookSections", "itemNotes"
             )
         keys.forEach { assertTrue(it, json.contains("\"$it\":")) }
         assertTrue(json.startsWith("{\"formatVersion\":${BackupData.FORMAT_VERSION},"))

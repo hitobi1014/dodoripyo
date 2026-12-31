@@ -42,6 +42,7 @@ fun DodoSearchField(query: String, onQueryChange: (String) -> Unit, hint: String
             }
         },
         singleLine = true,
+        colors = dodoFieldColors(),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         modifier = modifier.fillMaxWidth()

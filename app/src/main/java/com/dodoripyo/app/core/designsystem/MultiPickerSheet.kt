@@ -16,12 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +46,6 @@ data class MultiPickerOption(
  * 여러 개를 체크해 고른 순서대로 한 번에 더하는 시트. 체크하면 순서가 붙는다.
  * [options]는 [filters]로 거른 줄이다. 걸러지거나 검색에 안 맞아 안 보이는 동안에도 체크와 순서는 남는다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MultiPickerSheet(
     title: String,
@@ -63,11 +59,7 @@ fun MultiPickerSheet(
     filters: @Composable () -> Unit = {}
 ) {
     // 반만 펼쳐진 채로 열리면 아래쪽 버튼이 화면 밖에 있어, 처음부터 끝까지 펼친다.
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    DodoSheet(onDismiss = onDismiss) {
         MultiPickerContent(title, hint, searchHint, options, emptyText, confirmText, onConfirm, filters)
     }
 }

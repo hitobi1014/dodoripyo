@@ -18,12 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +44,6 @@ import com.dodoripyo.app.domain.model.Instrument
  * 악기군별 목록에서 악기를 고르는 창. 내 악기를 누르면 [onSelect], 목록의 새 악기나 직접 등록은 [onAdd]로 알리고 닫는다.
  * [selectedId]는 지금 골라 둔 내 악기다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstrumentPickerSheet(
     title: String,
@@ -71,10 +67,7 @@ fun InstrumentPickerSheet(
         )
         return
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    DodoSheet(onDismiss = onDismiss) {
         InstrumentPickerContent(
             title = title,
             mine = mine,

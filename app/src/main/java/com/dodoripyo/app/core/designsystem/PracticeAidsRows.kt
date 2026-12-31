@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,7 +76,7 @@ private fun TrainerSheet(trainer: TempoTrainer, onChange: (TempoTrainer) -> Unit
             label = stringResource(R.string.metronome_trainer_use),
             modifier = Modifier.clickable { onChange(trainer.copy(isOn = !trainer.isOn)) }
         ) {
-            Switch(checked = trainer.isOn, onCheckedChange = { onChange(trainer.copy(isOn = it)) })
+            DodoSwitch(checked = trainer.isOn, onCheckedChange = { onChange(trainer.copy(isOn = it)) })
         }
         Stepper(R.string.metronome_trainer_start, trainer.startBpm, listOf(5, 1)) {
             onChange(trainer.copy(startBpm = it).coerced())

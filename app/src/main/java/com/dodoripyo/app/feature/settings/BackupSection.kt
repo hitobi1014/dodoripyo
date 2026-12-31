@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
+import com.dodoripyo.app.core.designsystem.DodoLoading
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import java.time.Instant
@@ -44,7 +44,7 @@ private fun BackupRow(label: Int, inProgress: Boolean, enabled: Boolean, onClick
         label = stringResource(label),
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick)
     ) {
-        if (inProgress) CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.card))
+        if (inProgress) DodoLoading()
     }
 }
 
@@ -90,7 +90,7 @@ internal fun BackupDialogs(backup: BackupUiState, onConfirm: () -> Unit, onCance
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.card)
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.xLarge))
+                DodoLoading(size = DodoSpacing.large)
                 Text(stringResource(R.string.backup_importing), style = MaterialTheme.typography.bodyMedium)
             }
         }

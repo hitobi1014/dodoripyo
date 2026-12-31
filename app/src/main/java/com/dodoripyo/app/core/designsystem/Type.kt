@@ -46,6 +46,9 @@ private fun number(size: Int, lineHeight: Int) = style(size, lineHeight, FontWei
 
 private fun bold(size: Int, lineHeight: Int) = style(size, lineHeight, FontWeight.Bold)
 
+/** 크게 치는 숫자(시각, 연습 시간). Material3 슬롯에 맞는 크기가 없어 따로 둔다. */
+val NumberInputStyle = number(48, 56)
+
 // docs/ui-guide.md 3. 글꼴을 Material3 슬롯에 대응시킨다.
 val Typography = Typography(
     displayLarge = number(96, 104), // 메트로놈 BPM, 얻은 XP

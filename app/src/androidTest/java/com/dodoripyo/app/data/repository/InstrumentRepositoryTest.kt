@@ -6,10 +6,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dodoripyo.app.core.database.DaoTest
 import com.dodoripyo.app.core.database.book
+import com.dodoripyo.app.core.database.category
+import com.dodoripyo.app.core.database.entity.ItemNoteEntity
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.instrument
+import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.session
+import com.dodoripyo.app.core.database.sessionItem
 import com.dodoripyo.app.core.database.song
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.InstrumentUsage
@@ -121,6 +125,14 @@ class InstrumentRepositoryTest : DaoTest() {
         val done = session("mine").copy(instrumentId = "piano", status = SessionStatus.DONE, activeSeconds = 600)
         db.practiceSessionDao().insert(done)
         db.practiceSessionDao().insert(done.copy(id = "other", instrumentId = "guitar"))
+        db.itemCategoryDao().insert(category())
+        db.practiceItemDao().insert(practiceItem())
+        listOf("mine", "other").forEach {
+            db.sessionItemDao().insert(sessionItem(it).copy(sessionId = it))
+            db.itemNoteDao().insert(
+                ItemNoteEntity(it, "item", sessionItemId = it, body = it, createdAt = 1, updatedAt = 1)
+            )
+        }
         assertEquals(InstrumentUsage(1, 10, false), repository.usage("piano"))
 
         assertTrue(repository.delete("piano"))
@@ -128,6 +140,8 @@ class InstrumentRepositoryTest : DaoTest() {
         assertEquals(listOf("guitar"), repository.observeInstruments().first().map { it.id })
         assertEquals("guitar", repository.defaultId())
         assertEquals(listOf("other"), db.practiceSessionDao().observeAll().first().map { it.id })
+        // 그 악기로 연습하며 쓴 메모도 함께 사라진다.
+        assertEquals(listOf("other"), db.itemNoteDao().observeWrittenInSessions().first().map { it.id })
         assertNull(db.songDao().observeActive().first().single().instrumentId)
         assertNull(db.routineDao().observeById("routine").first()?.instrumentId)
         assertNull(db.bookDao().observeById("book").first()?.instrumentId)

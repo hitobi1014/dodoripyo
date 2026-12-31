@@ -11,15 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +24,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.ArchiveHeading
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoFloatingButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.HeadingButton
 import com.dodoripyo.app.core.designsystem.ListHeading
@@ -71,12 +69,9 @@ fun BooksContent(onAddBook: () -> Unit, onOpenBook: (String) -> Unit, viewModel:
             items(uiState.books, key = { it.id }) { book -> BookCard(book) { onOpenBook(book.id) } }
         }
         if (!uiState.isShowingArchived) {
-            ExtendedFloatingActionButton(
+            DodoFloatingButton(
+                text = stringResource(R.string.books_add),
                 onClick = onAddBook,
-                icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.books_add)) },
-                text = { Text(stringResource(R.string.books_add)) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = DodoSpacing.screen)
             )
         }

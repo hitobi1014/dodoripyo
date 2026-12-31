@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
+import com.dodoripyo.app.core.designsystem.DodoFloatingButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.InstrumentDialog
@@ -129,13 +129,9 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
                 }
             }
         }
-        ExtendedFloatingActionButton(
+        DodoFloatingButton(
+            text = stringResource(R.string.instruments_add),
             onClick = { isAdding = true },
-            // 확장 버튼은 글자의 접근성 정보를 지우므로 아이콘에 이름을 준다.
-            icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.instruments_add)) },
-            text = { Text(stringResource(R.string.instruments_add)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
         )
     }

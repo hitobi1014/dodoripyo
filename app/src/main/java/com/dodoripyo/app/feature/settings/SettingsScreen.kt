@@ -11,9 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +28,9 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.ColorSwatches
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
+import com.dodoripyo.app.core.designsystem.DodoSnackbarHost
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoSwitch
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.core.designsystem.SoundPickerRow
@@ -70,7 +70,7 @@ fun SettingsScreen(
             AboutSection(onOpenFeedback, onOpenLicenses, viewModel::onGuideReset)
             EtcSection()
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        DodoSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -89,7 +89,7 @@ private fun PracticeSection(uiState: SettingsUiState, viewModel: SettingsViewMod
             label = stringResource(R.string.settings_mini_metronome_expanded),
             modifier = Modifier.clickable { viewModel.onMiniMetronomeExpandedChange(!isExpanded) }
         ) {
-            Switch(checked = isExpanded, onCheckedChange = viewModel::onMiniMetronomeExpandedChange)
+            DodoSwitch(checked = isExpanded, onCheckedChange = viewModel::onMiniMetronomeExpandedChange)
         }
     }
 }

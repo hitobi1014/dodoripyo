@@ -2,9 +2,12 @@ package com.dodoripyo.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +23,7 @@ import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.feature.session.ITEM_CARD_TAG
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
@@ -76,10 +80,10 @@ class PracticeFlowTest {
             assertTrue(
                 compose.onAllNodes(hasText(string(R.string.session_next, "스케일"))).fetchSemanticsNodes().isEmpty()
             )
-            val y = text("롱톤").fetchSemanticsNode().boundsInRoot.center.y
+            val y = itemCard("롱톤").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             text(string(R.string.session_progress, 2, 2))
-            text("스케일")
+            itemCard("스케일")
             clock.advanceSeconds(300)
             text("00:15:10")
             text(string(R.string.session_finish)).performClick()
@@ -153,6 +157,13 @@ class PracticeFlowTest {
         val matcher = hasText(value)
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         return compose.onNode(matcher)
+    }
+
+    /** 항목 이름은 위쪽 탭에도 있어 카드로 찾는다. */
+    private fun itemCard(name: String): SemanticsNodeInteraction {
+        val matcher = hasTestTag(ITEM_CARD_TAG) and hasAnyDescendant(hasText(name))
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onAllNodes(matcher).onFirst()
     }
 
     private fun described(value: String): SemanticsNodeInteraction {

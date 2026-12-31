@@ -1,7 +1,5 @@
 package com.dodoripyo.app.core.backup
 
-import androidx.compose.foundation.layout.size
-
 /** id가 겹치지 않고, 다른 행을 가리키는 값이 모두 파일 안에 있는지 확인한다. */
 internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
     val idLists = listOf(
@@ -19,6 +17,7 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
         practiceSessions.map { it.id },
         sessionItems.map { it.id },
         setLogs.map { it.id },
+        itemNotes.map { it.id },
         achievements.map { it.id },
         activeSessionStates.map { it.id }
     )
@@ -71,5 +70,6 @@ internal fun hasValidReferences(tables: BackupTables): Boolean = with(tables) {
         setLogs.all {
             it.sessionItemId in sessionItemIds && (it.chapterId == null || it.chapterId in chapterIds)
         } &&
+        itemNotes.all { it.itemId in itemIds && (it.sessionItemId == null || it.sessionItemId in sessionItemIds) } &&
         activeSessionStates.all { it.sessionId in sessionIds }
 }

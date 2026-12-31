@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,10 +35,9 @@ import com.dodoripyo.app.domain.model.PracticeItem
  * 카테고리 → 항목 2단으로 연습 항목 하나를 고르는 시트. 사후 입력과 연습 진행의 항목 바꾸기에서 쓴다.
  * [groups]는 보여 줄 순서대로 받는다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemPickerSheet(groups: List<ItemGroup>, onPick: (PracticeItem) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+    DodoSheet(onDismiss = onDismiss) {
         ItemPickerContent(groups, onPick)
     }
 }

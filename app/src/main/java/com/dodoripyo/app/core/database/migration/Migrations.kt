@@ -144,3 +144,26 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_set_log_chapter_id` ON `set_log` (`chapter_id`)")
     }
 }
+
+/** 항목 메모를 이력으로 쌓는다. 지금까지 연습마다 하나씩 쓴 메모는 그 연습 때 쓴 이력이 된다. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `item_note` (`id` TEXT NOT NULL, `item_id` TEXT NOT NULL, " +
+                "`session_item_id` TEXT, `body` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+                "`pinned_at` INTEGER, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`item_id`) REFERENCES `practice_item`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`session_item_id`) REFERENCES `session_item`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE SET NULL )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_item_note_item_id` ON `item_note` (`item_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_item_note_session_item_id` ON `item_note` (`session_item_id`)")
+        // 연습 칸 하나에 메모가 하나뿐이었으므로 칸의 id를 그대로 쓴다.
+        db.execSQL(
+            "INSERT INTO item_note (id, item_id, session_item_id, body, created_at, updated_at) " +
+                "SELECT id, item_id, id, memo, updated_at, updated_at FROM session_item " +
+                "WHERE memo IS NOT NULL AND TRIM(memo) != ''"
+        )
+        db.execSQL("UPDATE session_item SET memo = NULL WHERE memo IS NOT NULL")
+    }
+}

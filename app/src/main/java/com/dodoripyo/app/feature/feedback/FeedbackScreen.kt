@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +35,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoLoading
 import com.dodoripyo.app.core.designsystem.DodoSegments
+import com.dodoripyo.app.core.designsystem.DodoSnackbarHost
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
@@ -91,7 +91,7 @@ fun FeedbackScreen(onClose: () -> Unit, viewModel: FeedbackViewModel = hiltViewM
             uiState.error?.let { ErrorText(it) }
             SendButton(uiState, viewModel::onSend)
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        DodoSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -169,7 +169,7 @@ private fun SendButton(uiState: FeedbackUiState, onSend: () -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     ) {
         if (uiState.isSending) {
-            CircularProgressIndicator(modifier = Modifier.padding(end = DodoSpacing.small).size(DodoSpacing.card))
+            DodoLoading(Modifier.padding(end = DodoSpacing.small), color = LocalContentColor.current)
         }
         Text(stringResource(label))
     }

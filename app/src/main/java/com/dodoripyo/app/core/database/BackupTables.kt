@@ -8,6 +8,7 @@ import com.dodoripyo.app.core.backup.BackupBookChapter
 import com.dodoripyo.app.core.backup.BackupBookSection
 import com.dodoripyo.app.core.backup.BackupInstrument
 import com.dodoripyo.app.core.backup.BackupItemCategory
+import com.dodoripyo.app.core.backup.BackupItemNote
 import com.dodoripyo.app.core.backup.BackupPracticeItem
 import com.dodoripyo.app.core.backup.BackupRoutine
 import com.dodoripyo.app.core.backup.BackupRoutineItem
@@ -28,6 +29,7 @@ import com.dodoripyo.app.core.database.entity.CategoryKind
 import com.dodoripyo.app.core.database.entity.ClickSound
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
+import com.dodoripyo.app.core.database.entity.ItemNoteEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemType
 import com.dodoripyo.app.core.database.entity.PracticeSessionEntity
@@ -53,6 +55,7 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         // 참조하는 쪽부터 지우고, 참조되는 쪽부터 넣는다.
         dao.deleteActiveSessionStates()
         dao.deleteAchievements()
+        dao.deleteItemNotes()
         dao.deleteSetLogs()
         dao.deleteSessionItems()
         dao.deletePracticeSessions()
@@ -81,6 +84,7 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         dao.insertPracticeSessions(tables.practiceSessions.map { it.toEntity() })
         dao.insertSessionItems(tables.sessionItems.map { it.toEntity() })
         dao.insertSetLogs(tables.setLogs.map { it.toEntity() })
+        dao.insertItemNotes(tables.itemNotes.map { it.toEntity() })
         dao.insertAchievements(tables.achievements.map { it.toEntity() })
         dao.insertActiveSessionStates(tables.activeSessionStates.map { it.toEntity() })
         true
@@ -101,6 +105,7 @@ fun hasKnownValues(tables: BackupTables): Boolean = try {
     tables.practiceSessions.forEach { it.toEntity() }
     tables.sessionItems.forEach { it.toEntity() }
     tables.setLogs.forEach { it.toEntity() }
+    tables.itemNotes.forEach { it.toEntity() }
     tables.achievements.forEach { it.toEntity() }
     tables.activeSessionStates.forEach { it.toEntity() }
     true
@@ -127,7 +132,8 @@ suspend fun AppDatabase.readBackupTables(): BackupTables = withTransaction {
         bookChapters = dao.getBookChapters().map { it.toBackup() },
         songFolders = dao.getSongFolders().map { it.toBackup() },
         songFolderItems = dao.getSongFolderItems().map { it.toBackup() },
-        bookSections = dao.getBookSections().map { it.toBackup() }
+        bookSections = dao.getBookSections().map { it.toBackup() },
+        itemNotes = dao.getItemNotes().map { it.toBackup() }
     )
 }
 
@@ -520,5 +526,25 @@ private fun BackupActiveSession.toEntity() = ActiveSessionStateEntity(
     itemStartedAt = itemStartedAt,
     setTimerSetId = setTimerSetId,
     setTimerEndsAt = setTimerEndsAt,
+    updatedAt = updatedAt
+)
+
+private fun ItemNoteEntity.toBackup() = BackupItemNote(
+    id = id,
+    itemId = itemId,
+    sessionItemId = sessionItemId,
+    body = body,
+    createdAt = createdAt,
+    pinnedAt = pinnedAt,
+    updatedAt = updatedAt
+)
+
+private fun BackupItemNote.toEntity() = ItemNoteEntity(
+    id = id,
+    itemId = itemId,
+    sessionItemId = sessionItemId,
+    body = body,
+    createdAt = createdAt,
+    pinnedAt = pinnedAt,
     updatedAt = updatedAt
 )

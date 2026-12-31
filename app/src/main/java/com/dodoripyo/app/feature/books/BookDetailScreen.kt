@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoCheck
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
@@ -216,7 +216,7 @@ private fun ChapterRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 줄 전체가 눌리므로 체크 칸은 표시만 한다.
-                Checkbox(checked = chapter.isDone, onCheckedChange = null)
+                DodoCheck(chapter.isDone)
                 Column {
                     Text(
                         text = chapterText(ChapterRef(chapter.number, chapter.name)),

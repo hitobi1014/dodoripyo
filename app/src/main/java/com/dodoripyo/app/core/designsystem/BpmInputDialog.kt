@@ -55,6 +55,7 @@ internal fun BpmInputDialog(bpm: Int, onConfirm: (Int) -> Unit, onDismiss: () ->
                 if (new.text.length <= 3 && new.text.all { it.isDigit() }) input = new
             },
             singleLine = true,
+            colors = dodoFieldColors(),
             isError = value == null,
             supportingText = {
                 Text(

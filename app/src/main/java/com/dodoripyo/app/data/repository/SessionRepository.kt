@@ -114,7 +114,6 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     categoryName = category?.name.orEmpty(),
                     isSongCategory = category?.kind == CategoryKind.SONG,
                     itemMemo = item.memo,
-                    memo = row.memo,
                     bookChapters = item.bookId?.let { chaptersBySection[it to item.sectionId] }.orEmpty()
                         .map { BookChapter(it.id, it.number, it.name, it.doneAt) }
                 )
@@ -338,14 +337,6 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         clock
     }
 
-    suspend fun setMemo(sessionItemId: String, memo: String, now: Long = time.millis()) =
-        change(now) { sessionId, clock ->
-            database.sessionItemDao().getBySession(sessionId).firstOrNull { it.id == sessionItemId }?.let {
-                database.sessionItemDao().update(it.copy(memo = memo.trim().ifEmpty { null }, updatedAt = now))
-            }
-            clock
-        }
-
     /** 항목의 마지막 세트를 지운다. 끝낸 세트도 지운다. [chapterId]가 있으면 그 번호의 마지막 세트다. */
     suspend fun removeLastSet(sessionItemId: String, now: Long = time.millis(), chapterId: String? = null) =
         change(now) { sessionId, clock ->
@@ -541,7 +532,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         val sets = database.setLogDao().getDone(row.id)
         val numbers = sets.mapNotNull { it.chapterId ?: row.chapterId }.distinct()
             .mapNotNull { database.bookDao().getChapter(it)?.number }
-        return PreviousRecord(sets.map { it.actual }, sets.mapNotNull { it.bpm }.lastOrNull(), row.memo, numbers)
+        return PreviousRecord(sets.map { it.actual }, sets.mapNotNull { it.bpm }.lastOrNull(), numbers)
     }
 
     private fun saved(bpm: Int?, beats: Int?, subdivision: Int?, sound: EntityClickSound?): SavedMetronome? {

@@ -69,43 +69,52 @@ fun SessionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = DodoSpacing.screen)
             .keepScreenOnWhile(session.isRunning)
     ) {
         SessionHeader(
             session = session,
             now = uiState.now,
             instrumentName = uiState.instrumentName,
-            onCollapse = onCollapse,
-            onPauseToggle = viewModel::onPauseToggle,
-            onFinish = viewModel::onFinishRequest
-        )
-        ProgressRow(session) { viewModel.onOpen(SessionDialog.Items) }
-
-        val entry = uiState.currentEntry
-        if (entry == null) {
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
-            ) {
-                Text(text = stringResource(R.string.session_empty), style = MaterialTheme.typography.bodyMedium)
-                DodoButton(
-                    onClick = { viewModel.onOpen(SessionDialog.Picker()) },
-                    modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
-                ) {
-                    Text(stringResource(R.string.items_add))
-                }
-            }
-        } else {
-            PracticeArea(uiState, viewModel, Modifier.weight(1f))
-        }
-        if (entry != null) {
-            SessionBottomBar(
-                session = session,
-                onCompleteSet = { viewModel.onSetDone(it, true) },
+            actions = HeaderActions(
+                onCollapse = onCollapse,
+                onPauseToggle = viewModel::onPauseToggle,
                 onSelectEntry = viewModel::onSelectEntry,
+                onOpenItems = { viewModel.onOpen(SessionDialog.Items) },
                 onFinish = viewModel::onFinishRequest
             )
+        )
+        Column(
+            modifier = Modifier.weight(1f).padding(
+                start = DodoSpacing.screen,
+                top = DodoSpacing.medium,
+                end = DodoSpacing.screen
+            )
+        ) {
+            val entry = uiState.currentEntry
+            if (entry == null) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+                ) {
+                    Text(text = stringResource(R.string.session_empty), style = MaterialTheme.typography.bodyMedium)
+                    DodoButton(
+                        onClick = { viewModel.onOpen(SessionDialog.Picker()) },
+                        modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
+                    ) {
+                        Text(stringResource(R.string.items_add))
+                    }
+                }
+            } else {
+                PracticeArea(uiState, viewModel, Modifier.weight(1f))
+            }
+            if (entry != null) {
+                SessionBottomBar(
+                    session = session,
+                    onCompleteSet = { viewModel.onSetDone(it, true) },
+                    onSelectEntry = viewModel::onSelectEntry,
+                    onFinish = viewModel::onFinishRequest
+                )
+            }
         }
     }
 }

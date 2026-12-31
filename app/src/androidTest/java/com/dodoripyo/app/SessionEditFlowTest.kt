@@ -4,10 +4,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -100,10 +104,9 @@ class SessionEditFlowTest {
             compose.waitUntil(TIMEOUT_MS) { sets().all { it.doneAt != null } }
 
             // 항목을 지우면 확인을 거쳐 다음 항목으로 넘어간다.
-            described(string(R.string.session_item_menu)).performClick()
-            text(string(R.string.session_remove_item)).performClick()
+            described(string(R.string.session_remove_item)).performClick()
             text(string(R.string.session_remove_item_confirm)).performClick()
-            text("스케일")
+            itemCard("스케일")
             runBlocking {
                 val session = database.practiceSessionDao().observeAll().first().single()
                 assertEquals(1, database.sessionItemDao().getBySession(session.id).size)
@@ -196,6 +199,8 @@ class SessionEditFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             text(complete).performClick()
             compose.waitUntil(TIMEOUT_MS) { sets().map { it.doneAt != null } == listOf(true, false) }
+            // 화면이 새 상태를 받기 전에 누르면 같은 세트를 또 완료한다.
+            text(string(R.string.session_sets_done, 1, 2))
             assertTrue(compose.onAllNodes(hasText(next)).fetchSemanticsNodes().isEmpty())
 
             text(complete).performClick()
@@ -249,7 +254,7 @@ class SessionEditFlowTest {
             text(string(R.string.session_memo_add)).performClick()
             text(string(R.string.session_memo_title))
             compose.onNode(hasSetTextAction()).performTextReplacement("손목 힘 빼기")
-            text(string(R.string.save)).performClick()
+            text(string(R.string.note_save)).performClick()
             compose.waitUntil(TIMEOUT_MS) {
                 compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()
             }
@@ -427,15 +432,33 @@ class SessionEditFlowTest {
             assertEquals(0, currentIndex())
 
             // 세트 행이 아닌 항목 카드 쪽에서 왼쪽으로 밀면 다음 항목이다.
-            val y = compose.onNode(hasText("롱톤")).fetchSemanticsNode().boundsInRoot.center.y
+            val y = itemCard("롱톤").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
             text(string(R.string.session_progress, 2, 2))
 
             // 오른쪽으로 밀면 이전 항목으로 돌아온다.
-            val y2 = compose.onNode(hasText("스케일")).fetchSemanticsNode().boundsInRoot.center.y
+            val y2 = itemCard("스케일").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.1f, y2), Offset(width * 0.9f, y2)) }
             compose.waitUntil(TIMEOUT_MS) { currentIndex() == 0 }
+        }
+    }
+
+    // 위쪽 탭에서 이름을 누르면 그 항목으로 간다.
+    @Test
+    fun tappingATabMovesToThatItem() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument", "routine")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            itemCard("롱톤")
+            compose.onNode(hasText("스케일") and isSelectable()).performClick()
+            compose.waitUntil(TIMEOUT_MS) { currentIndex() == 1 }
+            text(string(R.string.session_progress, 2, 2))
+            itemCard("스케일")
         }
     }
 
@@ -452,7 +475,7 @@ class SessionEditFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             text(string(R.string.session_progress, 1, 2))
 
-            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            val y = itemCard("롱톤").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             text(string(R.string.session_progress, 2, 2))
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.1f, y), Offset(width * 0.9f, y)) }
@@ -475,15 +498,15 @@ class SessionEditFlowTest {
             runBlocking { sessions.addItem("item") }
             text(string(R.string.session_progress, 1, 2))
 
-            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            val y = itemCard("롱톤").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             text(string(R.string.session_progress, 2, 2))
         }
     }
 
-    // 내용이 짧아도 항목 카드는 진행 표시 바로 아래에 붙는다. (페이지 내용이 가운데 정렬되면 크게 벌어진다.)
+    // 내용이 짧아도 항목 카드는 위쪽 줄 바로 아래에 붙는다. (페이지 내용이 가운데 정렬되면 크게 벌어진다.)
     @Test
-    fun itemCardSitsRightBelowTheProgressRow() {
+    fun itemCardSitsRightBelowTheHeader() {
         hilt.inject()
         runBlocking {
             prepare()
@@ -492,10 +515,10 @@ class SessionEditFlowTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            val progress = described(string(R.string.session_items_title)).fetchSemanticsNode().boundsInRoot
+            val finish = text(string(R.string.session_finish)).fetchSemanticsNode().boundsInRoot
             val card = compose.onNodeWithTag(ITEM_CARD_TAG).fetchSemanticsNode().boundsInRoot
-            val gapDp = (card.top - progress.bottom) / context.resources.displayMetrics.density
-            assertTrue("진행 표시와 카드 사이가 ${gapDp}dp", gapDp in 8f..40f)
+            val gapDp = (card.top - finish.bottom) / context.resources.displayMetrics.density
+            assertTrue("종료 버튼과 카드 사이가 ${gapDp}dp", gapDp in 8f..40f)
         }
     }
 
@@ -512,7 +535,7 @@ class SessionEditFlowTest {
             text(string(R.string.session_progress, 1, 2))
             // 시간이 흐른 뒤에 넘긴다.
             clock.advanceSeconds(75)
-            val y = compose.onAllNodes(hasText("롱톤"))[0].fetchSemanticsNode().boundsInRoot.center.y
+            val y = itemCard("롱톤").fetchSemanticsNode().boundsInRoot.center.y
             compose.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y)) }
             text(string(R.string.session_progress, 2, 2))
         }
@@ -533,6 +556,13 @@ class SessionEditFlowTest {
         val matcher = hasText(value)
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         return compose.onNode(matcher)
+    }
+
+    /** 항목 이름은 위쪽 탭에도 있어 카드로 찾는다. */
+    private fun itemCard(name: String): SemanticsNodeInteraction {
+        val matcher = hasTestTag(ITEM_CARD_TAG) and hasAnyDescendant(hasText(name))
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onAllNodes(matcher).onFirst()
     }
 
     private fun described(value: String): SemanticsNodeInteraction {

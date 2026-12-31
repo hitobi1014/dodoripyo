@@ -1,14 +1,17 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -16,10 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -30,21 +29,21 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.DodoActionSheet
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.Sand
 import com.dodoripyo.app.core.designsystem.SandSoft
-import com.dodoripyo.app.core.designsystem.SheetAction
 import com.dodoripyo.app.core.designsystem.durationText
 import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.domain.model.ItemNote
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.SessionClock
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
+import com.dodoripyo.app.domain.model.shownNote
 
 /** 글자가 줄 높이의 한가운데 오게 한다. 글꼴마다 위아래 여백이 달라 같은 줄의 글자가 어긋나 보이는 것을 막는다. */
 private fun TextStyle.centered() = copy(
@@ -54,11 +53,11 @@ private fun TextStyle.centered() = copy(
 /** UI 테스트가 항목 카드를 찾는 표시. */
 const val ITEM_CARD_TAG = "session_item_card"
 
-/** 지금 항목. 제목, 요약, 메모를 한 줄씩 두고, 대체·삭제는 더보기 메뉴에 둔다. */
+/** 지금 항목. 제목, 요약, 메모를 한 줄씩 두고, 대체·삭제는 제목 옆 작은 버튼이다. */
 @Composable
 internal fun CurrentItemCard(
     entry: SessionEntry,
-    seconds: Int,
+    notes: List<ItemNote>,
     previous: PreviousRecord?,
     onMemo: () -> Unit,
     onReplace: () -> Unit,
@@ -86,12 +85,10 @@ internal fun CurrentItemCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = formatTime(seconds),
-                    style = MaterialTheme.typography.bodySmall.centered(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                ItemMenu(entry.name, onReplace, onRemove)
+                Row(modifier = Modifier.padding(end = DodoSpacing.small)) {
+                    MiniButton(R.drawable.ic_replace, R.string.session_replace_item, onReplace)
+                    MiniButton(R.drawable.ic_delete, R.string.session_remove_item, onRemove)
+                }
             }
             val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo)
                 .joinToString(" · ")
@@ -105,16 +102,16 @@ internal fun CurrentItemCard(
                     modifier = Modifier.padding(end = DodoSpacing.card)
                 )
             }
-            MemoRow(entry.memo, onMemo)
+            MemoRow(notes, onMemo)
         }
     }
 }
 
-/** 이번 연습의 항목 메모. 누르면 고치는 창이 열리고, 비어 있으면 쓰라고 안내한다. */
+/** 고정한 메모, 없으면 가장 최근 메모. 누르면 메모 이력이 열리고, 하나도 없으면 쓰라고 안내한다. */
 @Composable
-private fun MemoRow(memo: String?, onClick: () -> Unit) {
+private fun MemoRow(notes: List<ItemNote>, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val hasMemo = !memo.isNullOrBlank()
+    val note = notes.shownNote()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -125,46 +122,58 @@ private fun MemoRow(memo: String?, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painterResource(R.drawable.ic_edit),
-            contentDescription = null,
+            painterResource(if (note?.isPinned == true) R.drawable.ic_pin_filled else R.drawable.ic_edit),
+            contentDescription = if (note?.isPinned == true) stringResource(R.string.note_pinned) else null,
             tint = colors.primary,
             modifier = Modifier.size(18.dp)
         )
         Text(
-            text = if (hasMemo) memo.orEmpty() else stringResource(R.string.session_memo_add),
+            text = note?.body ?: stringResource(R.string.session_memo_add),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (hasMemo) colors.onSurface else colors.onSurfaceVariant,
+            color = if (note != null) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        if (notes.isNotEmpty()) {
+            Text(
+                text = numberText(notes.size.toString()),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
+/** 항목 이름 옆의 작은 그림 버튼. 보이는 칸은 작아도 누르는 자리는 48dp다. */
 @Composable
-private fun ItemMenu(itemName: String, onReplace: () -> Unit, onRemove: () -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
-    IconButton(onClick = { isOpen = true }) {
-        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.session_item_menu))
-    }
-    if (isOpen) {
-        DodoActionSheet(
-            title = itemName,
-            actions = listOf(
-                SheetAction(stringResource(R.string.session_replace_item), R.drawable.ic_swap, onClick = onReplace),
-                SheetAction(
-                    label = stringResource(R.string.session_remove_item),
-                    icon = R.drawable.ic_delete,
-                    isDanger = true,
-                    onClick = onRemove
-                )
-            ),
-            onDismiss = { isOpen = false }
-        )
+private fun MiniButton(icon: Int, label: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    IconButton(onClick = onClick, modifier = Modifier.width(44.dp)) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(colors.surfaceContainerHigh, RoundedCornerShape(DodoRadius.button))
+                .border(1.dp, colors.outline, RoundedCornerShape(DodoRadius.button)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(icon),
+                contentDescription = stringResource(label),
+                tint = colors.onSurface,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 
-/** 예: "지난번: 5·3·2회 · 84 BPM · 메모". */
+/** 예: "지난번: 5·3·2회 · 84 BPM". */
 @Composable
 private fun previousText(record: PreviousRecord, type: ItemType): String? {
     val values = when {
@@ -177,7 +186,7 @@ private fun previousText(record: PreviousRecord, type: ItemType): String? {
 
         else -> record.values.map { durationText(it) }.joinToString("·")
     }
-    val parts = listOfNotNull(values, record.bpm?.let { stringResource(R.string.session_bpm, it) }, record.memo)
+    val parts = listOfNotNull(values, record.bpm?.let { stringResource(R.string.session_bpm, it) })
     return if (parts.isEmpty()) null else stringResource(R.string.session_last_time, parts.joinToString(" · "))
 }
 

@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,11 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,9 +52,12 @@ import com.dodoripyo.app.core.common.parseDurationInput
 import com.dodoripyo.app.core.common.toDurationText
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
+import com.dodoripyo.app.core.designsystem.DodoSheet
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.amountText
 import com.dodoripyo.app.core.designsystem.dayText
+import com.dodoripyo.app.core.designsystem.dodoFieldColors
+import com.dodoripyo.app.core.designsystem.rememberSelectAllField
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
@@ -75,7 +75,6 @@ private const val FIVE_MINUTES = 300
 private const val REPS_DIGITS = 3
 
 /** 세트를 누르면 아래에서 올라오는 시트. 값을 고치고, 최근 기록을 보고, 세트를 지운다. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SetSheet(
     number: Int,
@@ -86,7 +85,7 @@ internal fun SetSheet(
     previous: PreviousRecord?,
     viewModel: SessionViewModel
 ) {
-    ModalBottomSheet(onDismissRequest = viewModel::onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+    DodoSheet(onDismiss = viewModel::onDismiss) {
         Column(
             modifier = Modifier
                 .imePadding()
@@ -182,9 +181,11 @@ private fun SetEditor(
             shape = MaterialTheme.shapes.medium,
             value = bpmField.value,
             onValueChange = bpmField.onValueChange,
+            interactionSource = bpmField.interactionSource,
             label = { Text(stringResource(R.string.session_bpm_label)) },
             isError = !bpmValid,
             singleLine = true,
+            colors = dodoFieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().onFocusChanged { bpmField.onFocusChange(it.isFocused) }
         )
@@ -299,6 +300,7 @@ private fun ValueField(
     BasicTextField(
         value = field.value,
         onValueChange = field.onValueChange,
+        interactionSource = field.interactionSource,
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineMedium.copy(
             color = if (isError) colors.error else colors.onSurface,

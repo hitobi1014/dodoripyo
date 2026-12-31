@@ -1,6 +1,12 @@
 package com.dodoripyo.app.feature.log
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,26 +14,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.CoachTarget
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoSheet
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.HeadingButton
 import com.dodoripyo.app.core.designsystem.LevelBadge
@@ -87,15 +96,11 @@ fun HomeScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
     var isChoosingRoutine by rememberSaveable { mutableStateOf(false) }
     if (isChoosingRoutine) {
-        ModalBottomSheet(
-            onDismissRequest = { isChoosingRoutine = false },
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
+        DodoSheet(onDismiss = { isChoosingRoutine = false }) {
             RoutineChoices(uiState) { routine ->
                 isChoosingRoutine = false
                 actions.onStartRoutine(routine)
@@ -103,23 +108,44 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DodoSpacing.screen),
-        verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
-    ) {
-        Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        if (uiState.isLoading) return@Column
-        if (uiState.hasRecords) {
-            uiState.character?.let { CharacterCard(it, uiState.today, uiState.hasActiveSession) }
-            StreakCard(uiState.streak)
-            GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
-        } else {
-            EmptyCard()
+    val scrollState = rememberScrollState()
+    val threshold = with(LocalDensity.current) { DodoSpacing.medium.roundToPx() }
+    val startBar = remember(threshold) { ScrollReveal(threshold) }
+    LaunchedEffect(scrollState, startBar) { snapshotFlow { scrollState.value }.collect(startBar::onScroll) }
+    val canStart = !uiState.isLoading && !uiState.hasActiveSession && uiState.instruments.isNotEmpty()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(DodoSpacing.screen)
+                // 맨 아래 기록이 떠 있는 시작 버튼에 가리지 않게 한다.
+                .padding(bottom = if (canStart) DodoSpacing.xLarge + DodoSpacing.card else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.card)
+        ) {
+            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            if (uiState.isLoading) return@Column
+            InstrumentCard(uiState, actions)
+            if (uiState.hasRecords) {
+                uiState.character?.let { CharacterCard(it, uiState.today, uiState.hasActiveSession) }
+                StreakCard(uiState.streak)
+                GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
+            } else {
+                EmptyCard()
+            }
+            RecentHeading(uiState, actions)
+            uiState.recent.forEach { record ->
+                RecentRecordCard(record, uiState.today) { actions.onOpenRecord(record.id) }
+            }
         }
-        StartSection(uiState, actions) { isChoosingRoutine = true }
-        RecentHeading(uiState, actions)
-        uiState.recent.forEach { record ->
-            RecentRecordCard(record, uiState.today) { actions.onOpenRecord(record.id) }
+        AnimatedVisibility(
+            visible = canStart && startBar.isShown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut()
+        ) {
+            StartBar(onChooseRoutine = { isChoosingRoutine = true }, onStartFree = actions.onStartFree)
         }
     }
 }

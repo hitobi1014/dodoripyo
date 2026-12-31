@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.session
 
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemGroup
+import com.dodoripyo.app.domain.model.ItemNote
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
@@ -23,6 +24,8 @@ sealed interface SessionDialog {
 
     /** 교재 항목에서 이번에 연습할 번호를 고른다. */
     data class Chapters(val entryId: String) : SessionDialog
+
+    /** 항목의 메모 이력. */
     data class Memo(val entryId: String) : SessionDialog
     data class RemoveItem(val entryId: String) : SessionDialog
 
@@ -43,6 +46,8 @@ data class SessionUiState(
     val isMetronomeExpandedByDefault: Boolean = true,
     /** 현재 항목의 지난번 기록. */
     val previous: PreviousRecord? = null,
+    /** 항목마다의 메모. 키는 연습 항목 id이고 최근 것부터다. */
+    val notes: Map<String, List<ItemNote>> = emptyMap(),
     /** 세트 시트에서 최근 기록을 펼쳤을 때 보여 줄 기록. */
     val recentRecords: List<RecentRecord> = emptyList()
 ) {
