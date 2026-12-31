@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -153,9 +154,15 @@ private fun MemoRow(notes: List<ItemNote>, onClick: () -> Unit) {
 
 /** 항목 이름 옆의 작은 그림 버튼. 보이는 칸은 작아도 누르는 자리는 48dp다. */
 @Composable
-private fun MiniButton(icon: Int, label: Int, onClick: () -> Unit) {
+internal fun MiniButton(
+    icon: Int,
+    label: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface
+) {
     val colors = MaterialTheme.colorScheme
-    IconButton(onClick = onClick, modifier = Modifier.width(44.dp)) {
+    IconButton(onClick = onClick, modifier = modifier.width(44.dp)) {
         Box(
             modifier = Modifier
                 .size(36.dp)
@@ -166,7 +173,7 @@ private fun MiniButton(icon: Int, label: Int, onClick: () -> Unit) {
             Icon(
                 painterResource(icon),
                 contentDescription = stringResource(label),
-                tint = colors.onSurface,
+                tint = tint,
                 modifier = Modifier.size(20.dp)
             )
         }

@@ -86,7 +86,14 @@ internal class SetActions(
 internal fun SetList(entry: SessionEntry, clock: SessionClock, now: Long, actions: SetActions) {
     Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
         if (entry.bookChapters.isNotEmpty()) PickChaptersButton(entry, actions.onPickChapters)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            // 번호 바꾸기 버튼에 붙어 보이지 않게 아래 세트 쪽으로 띄운다.
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = if (entry.bookChapters.isEmpty()) 0.dp else DodoSpacing.medium),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(text = stringResource(R.string.session_sets), style = MaterialTheme.typography.titleSmall)
             Text(
                 text = stringResource(R.string.session_sets_done, entry.sets.count { it.isDone }, entry.sets.size),
@@ -95,8 +102,11 @@ internal fun SetList(entry: SessionEntry, clock: SessionClock, now: Long, action
             )
         }
         val currentId = entry.sets.firstOrNull { !it.isDone }?.id
-        entry.setsByChapter.forEach { sets ->
-            sets.first().chapter?.let { ChapterHeader(it, sets, actions) }
+        entry.setsByChapter.forEachIndexed { group, sets ->
+            sets.first().chapter?.let {
+                // 버튼 높이만큼 이미 떨어져 있어 첫 번호 위에는 여백을 더하지 않는다.
+                ChapterHeader(it, sets, actions, Modifier.padding(top = if (group == 0) 0.dp else DodoSpacing.small))
+            }
             sets.forEachIndexed { index, set ->
                 val isRunning = clock.setTimerSetId == set.id
                 SwipeRevealRow(

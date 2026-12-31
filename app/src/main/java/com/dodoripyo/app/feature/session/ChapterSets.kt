@@ -46,12 +46,17 @@ import com.dodoripyo.app.domain.model.SessionSet
 
 /** 교재 항목의 번호 하나. 번호와 이름, 끝낸 세트 수를 보여 주고 세트를 늘리거나 줄인다. */
 @Composable
-internal fun ChapterHeader(chapter: ChapterRef, sets: List<SessionSet>, actions: SetActions) {
+internal fun ChapterHeader(
+    chapter: ChapterRef,
+    sets: List<SessionSet>,
+    actions: SetActions,
+    modifier: Modifier = Modifier
+) {
     val colors = MaterialTheme.colorScheme
     val chapterId = sets.first().chapterId
     val isDone = sets.all { it.isDone }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.small),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(

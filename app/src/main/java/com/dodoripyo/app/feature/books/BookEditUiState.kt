@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.books
 
 import androidx.compose.foundation.layout.size
 import com.dodoripyo.app.domain.model.Book
+import com.dodoripyo.app.domain.model.BookUsage
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.SectionDraft
 
@@ -55,13 +56,17 @@ data class BookEditUiState(
     val isNew: Boolean = true,
     val isArchived: Boolean = false,
     val form: BookForm = BookForm(),
+    /** 저장돼 있는 제목. 고치다 만 제목 대신 삭제 확인 창에 보여 준다. */
+    val savedTitle: String = "",
     /** 저장돼 있는 챕터 수. 이보다 줄이면 안내한다. */
     val savedChapterCount: Int = 0,
     /** 저장돼 있는 섹션. 없으면 나누지 않은 교재다. */
     val savedSectionIds: Set<String> = emptySet(),
     val instruments: List<Instrument> = emptyList(),
     /** 저장을 눌러 본 뒤에만 오류를 보여 준다. */
-    val showErrors: Boolean = false
+    val showErrors: Boolean = false,
+    /** 삭제할지 묻는 중이면 이 교재로 쌓은 연습. */
+    val deleting: BookUsage? = null
 ) {
     /** 나누지 않던 교재를 이번에 나눈다. 지금까지의 번호는 첫 섹션이 이어받는다. */
     val isFirstSplit: Boolean get() = !isNew && form.isSplit && savedSectionIds.isEmpty()

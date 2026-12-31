@@ -40,3 +40,6 @@ data class BookChapter(val id: String, val number: Int, val name: String? = null
 
 /** 연습 기록에 남은 챕터. [name]이 없으면 번호로 보여 준다. */
 data class ChapterRef(val number: Int, val name: String?)
+
+/** 교재로 쌓은 연습. [isPracticing]이면 지금 이 교재로 연습하는 중이다. */
+data class BookUsage(val recordCount: Int, val isPracticing: Boolean)

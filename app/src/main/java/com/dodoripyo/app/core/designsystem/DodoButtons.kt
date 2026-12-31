@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 // Material3 버튼의 기본 모양은 테마로 바뀌지 않아 여기서 정한다.
@@ -40,12 +41,13 @@ fun DodoButton(
     )
 }
 
-/** 바탕 없이 accent 테두리와 글자를 쓰는 보조 버튼. */
+/** 바탕 없이 accent 테두리와 글자를 쓰는 보조 버튼. 삭제처럼 기록이 사라지는 일은 [color]로 붉게 한다. */
 @Composable
 fun DodoOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.primary,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
@@ -55,8 +57,8 @@ fun DodoOutlinedButton(
         modifier = modifier.heightIn(min = DodoSpacing.xLarge),
         enabled = enabled,
         shape = ButtonShape,
-        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outline),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        border = BorderStroke(1.dp, if (enabled) color else colors.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
         contentPadding = contentPadding,
         content = content
     )
