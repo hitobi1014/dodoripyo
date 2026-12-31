@@ -5,6 +5,7 @@ import com.dodoripyo.app.core.backup.BackupAchievement
 import com.dodoripyo.app.core.backup.BackupActiveSession
 import com.dodoripyo.app.core.backup.BackupBook
 import com.dodoripyo.app.core.backup.BackupBookChapter
+import com.dodoripyo.app.core.backup.BackupBookSection
 import com.dodoripyo.app.core.backup.BackupInstrument
 import com.dodoripyo.app.core.backup.BackupItemCategory
 import com.dodoripyo.app.core.backup.BackupPracticeItem
@@ -21,6 +22,7 @@ import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
 import com.dodoripyo.app.core.database.entity.BookChapterEntity
 import com.dodoripyo.app.core.database.entity.BookEntity
+import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import com.dodoripyo.app.core.database.entity.BpmBasis
 import com.dodoripyo.app.core.database.entity.CategoryKind
 import com.dodoripyo.app.core.database.entity.ClickSound
@@ -59,6 +61,7 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         dao.deletePracticeItems()
         dao.deleteItemCategories()
         dao.deleteBookChapters()
+        dao.deleteBookSections()
         dao.deleteBooks()
         dao.deleteSongFolderItems()
         dao.deleteSongFolders()
@@ -69,6 +72,7 @@ suspend fun AppDatabase.replaceBackupTables(tables: BackupTables): Boolean = wit
         dao.insertSongFolders(tables.songFolders.map { it.toEntity() })
         dao.insertSongFolderItems(tables.songFolderItems.map { it.toEntity() })
         dao.insertBooks(tables.books.map { it.toEntity() })
+        dao.insertBookSections(tables.bookSections.map { it.toEntity() })
         dao.insertBookChapters(tables.bookChapters.map { it.toEntity() })
         dao.insertItemCategories(tables.itemCategories.map { it.toEntity() })
         dao.insertPracticeItems(tables.practiceItems.map { it.toEntity() })
@@ -88,6 +92,7 @@ fun hasKnownValues(tables: BackupTables): Boolean = try {
     tables.instruments.forEach { it.toEntity() }
     tables.songs.forEach { it.toEntity() }
     tables.books.forEach { it.toEntity() }
+    tables.bookSections.forEach { it.toEntity() }
     tables.bookChapters.forEach { it.toEntity() }
     tables.itemCategories.forEach { it.toEntity() }
     tables.practiceItems.forEach { it.toEntity() }
@@ -121,7 +126,8 @@ suspend fun AppDatabase.readBackupTables(): BackupTables = withTransaction {
         books = dao.getBooks().map { it.toBackup() },
         bookChapters = dao.getBookChapters().map { it.toBackup() },
         songFolders = dao.getSongFolders().map { it.toBackup() },
-        songFolderItems = dao.getSongFolderItems().map { it.toBackup() }
+        songFolderItems = dao.getSongFolderItems().map { it.toBackup() },
+        bookSections = dao.getBookSections().map { it.toBackup() }
     )
 }
 
@@ -182,6 +188,15 @@ internal fun BookEntity.toBackup() = BackupBook(
     updatedAt = updatedAt
 )
 
+internal fun BookSectionEntity.toBackup() = BackupBookSection(
+    id = id,
+    bookId = bookId,
+    name = name,
+    sortOrder = sortOrder,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
 internal fun BookChapterEntity.toBackup() = BackupBookChapter(
     id = id,
     bookId = bookId,
@@ -189,7 +204,8 @@ internal fun BookChapterEntity.toBackup() = BackupBookChapter(
     name = name,
     doneAt = doneAt,
     archivedAt = archivedAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    sectionId = sectionId
 )
 
 internal fun ItemCategoryEntity.toBackup() = BackupItemCategory(
@@ -211,6 +227,7 @@ internal fun PracticeItemEntity.toBackup() = BackupPracticeItem(
     memo = memo,
     songId = songId,
     bookId = bookId,
+    sectionId = sectionId,
     xpPerRep = xpPerRep,
     lastBpm = lastBpm,
     lastBeats = lastBeats,
@@ -285,7 +302,8 @@ internal fun SetLogEntity.toBackup() = BackupSetLog(
     bpm = bpm,
     doneAt = doneAt,
     updatedAt = updatedAt,
-    timerRemainingMs = timerRemainingMs
+    timerRemainingMs = timerRemainingMs,
+    chapterId = chapterId
 )
 
 internal fun AchievementEntity.toBackup() = BackupAchievement(
@@ -366,6 +384,15 @@ private fun BackupBook.toEntity() = BookEntity(
     updatedAt = updatedAt
 )
 
+private fun BackupBookSection.toEntity() = BookSectionEntity(
+    id = id,
+    bookId = bookId,
+    name = name,
+    sortOrder = sortOrder,
+    archivedAt = archivedAt,
+    updatedAt = updatedAt
+)
+
 private fun BackupBookChapter.toEntity() = BookChapterEntity(
     id = id,
     bookId = bookId,
@@ -373,7 +400,8 @@ private fun BackupBookChapter.toEntity() = BookChapterEntity(
     name = name,
     doneAt = doneAt,
     archivedAt = archivedAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    sectionId = sectionId
 )
 
 private fun BackupItemCategory.toEntity() = ItemCategoryEntity(
@@ -395,6 +423,7 @@ private fun BackupPracticeItem.toEntity() = PracticeItemEntity(
     memo = memo,
     songId = songId,
     bookId = bookId,
+    sectionId = sectionId,
     xpPerRep = xpPerRep,
     lastBpm = lastBpm,
     lastBeats = lastBeats,
@@ -469,7 +498,8 @@ private fun BackupSetLog.toEntity() = SetLogEntity(
     bpm = bpm,
     doneAt = doneAt,
     updatedAt = updatedAt,
-    timerRemainingMs = timerRemainingMs
+    timerRemainingMs = timerRemainingMs,
+    chapterId = chapterId
 )
 
 private fun BackupAchievement.toEntity() = AchievementEntity(

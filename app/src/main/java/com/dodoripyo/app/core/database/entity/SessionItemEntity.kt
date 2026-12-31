@@ -48,6 +48,6 @@ data class SessionItemEntity(
     @ColumnInfo(name = "metro_beat_unit") val metroBeatUnit: Int? = null,
     @ColumnInfo(name = "metro_rhythm") val metroRhythm: String? = null,
     @ColumnInfo(name = "metro_accents") val metroAccents: String? = null,
-    /** 교재 항목이면 담을 때의 현재 챕터. */
+    /** 교재 항목이면 담을 때의 첫 챕터. 세트마다의 챕터는 set_log에 있다. */
     @ColumnInfo(name = "chapter_id") val chapterId: String? = null
 )

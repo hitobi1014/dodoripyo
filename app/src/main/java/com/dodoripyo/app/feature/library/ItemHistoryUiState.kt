@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.library
 
+import androidx.compose.foundation.lazy.items
 import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
@@ -52,7 +53,7 @@ fun itemHistory(
             maxBpm = sets.mapNotNull { it.bpm }.maxOrNull(),
             bpmChange = null,
             total = sets.sumOf { it.actual },
-            chapters = rows.mapNotNull { it.chapter }.distinct()
+            chapters = rows.flatMap { it.chapters }.distinct()
         )
     }
     return entries.mapIndexed { index, entry ->

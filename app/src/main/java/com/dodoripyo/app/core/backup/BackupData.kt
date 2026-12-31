@@ -17,11 +17,11 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 11
+        const val FORMAT_VERSION = 12
     }
 }
 
-/** Room의 테이블 15개. 보관한 행도 모두 담는다. */
+/** Room의 테이블 16개. 보관한 행도 모두 담는다. */
 @Serializable
 data class BackupTables(
     val instruments: List<BackupInstrument>,
@@ -38,7 +38,8 @@ data class BackupTables(
     val books: List<BackupBook> = emptyList(),
     val bookChapters: List<BackupBookChapter> = emptyList(),
     val songFolders: List<BackupSongFolder> = emptyList(),
-    val songFolderItems: List<BackupSongFolderItem> = emptyList()
+    val songFolderItems: List<BackupSongFolderItem> = emptyList(),
+    val bookSections: List<BackupBookSection> = emptyList()
 )
 
 /** 사용자 설정과 메트로놈의 마지막 값. 권한을 물었는지 같은 기기 상태는 담지 않는다. */
@@ -169,6 +170,17 @@ data class BackupBookChapter(
     val name: String? = null,
     val doneAt: Long? = null,
     val archivedAt: Long? = null,
+    val updatedAt: Long = 0,
+    val sectionId: String? = null
+)
+
+@Serializable
+data class BackupBookSection(
+    val id: String,
+    val bookId: String,
+    val name: String,
+    val sortOrder: Int = 0,
+    val archivedAt: Long? = null,
     val updatedAt: Long = 0
 )
 
@@ -202,7 +214,8 @@ data class BackupPracticeItem(
     val lastBeatUnit: Int? = null,
     val lastRhythm: String? = null,
     val lastAccents: String? = null,
-    val bookId: String? = null
+    val bookId: String? = null,
+    val sectionId: String? = null
 )
 
 @Serializable
@@ -272,7 +285,8 @@ data class BackupSetLog(
     val bpm: Int?,
     val doneAt: Long?,
     val updatedAt: Long,
-    val timerRemainingMs: Long? = null
+    val timerRemainingMs: Long? = null,
+    val chapterId: String? = null
 )
 
 @Serializable

@@ -16,7 +16,9 @@ data class PracticeItem(
     /** 횟수 1회의 무게. 악기 레벨 계산에 쓴다(Q26). */
     val xpPerRep: Int = 1,
     /** 교재에서 자동으로 생긴 항목이면 그 교재의 id. 이름 변경·보관은 교재에서 한다. */
-    val bookId: String? = null
+    val bookId: String? = null,
+    /** 섹션으로 나눈 교재의 항목이면 그 섹션의 id. */
+    val sectionId: String? = null
 )
 
 data class ItemGroup(val category: ItemCategory, val items: List<PracticeItem>)

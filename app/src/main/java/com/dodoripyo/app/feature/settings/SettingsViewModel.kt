@@ -57,6 +57,14 @@ class SettingsViewModel @Inject constructor(
         ::SettingsUiState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SettingsUiState())
 
+    /** 첫 사용 안내를 다시 볼 수 있게 한다. */
+    fun onGuideReset() {
+        viewModelScope.launch {
+            settingsRepository.resetGuides()
+            effectChannel.send(SettingsEffect.Message(R.string.guide_reset_done))
+        }
+    }
+
     fun onAccentChange(accent: AccentColor) = save { settingsRepository.setAccent(accent) }
 
     fun onA4Step(delta: Int) = save {

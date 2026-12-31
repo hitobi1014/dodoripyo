@@ -16,14 +16,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.ChapterTitle
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.SetLines
 import com.dodoripyo.app.core.designsystem.amountText
-import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.dayText
-import com.dodoripyo.app.core.designsystem.setText
 import com.dodoripyo.app.domain.model.ItemType
+import com.dodoripyo.app.domain.progress.date
 import java.time.LocalDate
 
 /** 항목 하나의 지난 기록. */
@@ -60,12 +61,6 @@ private fun EntryCard(entry: ItemHistoryEntry, type: ItemType, today: LocalDate)
                 text = stringResource(R.string.item_history_head, dayText(entry.date, today), entry.instrumentName),
                 style = MaterialTheme.typography.titleSmall
             )
-            if (entry.chapters.isNotEmpty()) {
-                Text(
-                    text = entry.chapters.map { chapterText(it) }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
             entry.maxBpm?.let { bpm ->
                 val change = entry.bpmChange
                 Text(
@@ -78,12 +73,8 @@ private fun EntryCard(entry: ItemHistoryEntry, type: ItemType, today: LocalDate)
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            entry.sets.forEachIndexed { index, set ->
-                Text(
-                    text = stringResource(R.string.record_set_line, index + 1, setText(type, set)),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            if (entry.sets.isEmpty()) entry.chapters.forEach { ChapterTitle(it) }
+            SetLines(type, entry.sets)
             Text(
                 text = stringResource(
                     R.string.item_history_total,

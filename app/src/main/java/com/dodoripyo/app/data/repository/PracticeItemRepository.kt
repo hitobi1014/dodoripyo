@@ -1,5 +1,6 @@
 package com.dodoripyo.app.data.repository
 
+import androidx.compose.foundation.lazy.items
 import androidx.room.withTransaction
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
@@ -100,7 +101,8 @@ class PracticeItemRepository @Inject constructor(
         restSeconds = restSeconds,
         memo = memo,
         xpPerRep = xpPerRep,
-        bookId = bookId
+        bookId = bookId,
+        sectionId = sectionId
     )
 
     private val PracticeItemEntity.isLinked: Boolean get() = songId != null || bookId != null

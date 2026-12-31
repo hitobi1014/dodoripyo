@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.ClickPreviewPlayer
@@ -80,9 +81,9 @@ class SessionViewModel @Inject constructor(
     private val previous = currentEntry.mapLatest { entry -> entry?.let { repository.previousRecord(it.itemId) } }
 
     private val recentRecords = dialog
-        .map { (it as? SessionDialog.EditSet)?.recentOf }
+        .map { open -> (open as? SessionDialog.EditSet)?.takeIf { it.recentOf != null } }
         .distinctUntilChanged()
-        .mapLatest { itemId -> itemId?.let { repository.recentRecords(it) }.orEmpty() }
+        .mapLatest { open -> open?.recentOf?.let { repository.recentRecords(it, open.chapterId) }.orEmpty() }
 
     private val miniMetronome = combine(
         metronome.state,
@@ -197,10 +198,18 @@ class SessionViewModel @Inject constructor(
 
     fun onCancelSetTimer() = edit { repository.cancelSetTimer() }
 
-    fun onAddSet(entryId: String) = edit { repository.addSet(entryId) }
+    fun onAddSet(entryId: String, chapterId: String?) = edit { repository.addSet(entryId, chapterId = chapterId) }
 
     /** 마지막 세트를 지운다. 끝낸 세트도 지운다. */
-    fun onRemoveLastSet(entryId: String) = edit { repository.removeLastSet(entryId) }
+    fun onRemoveLastSet(entryId: String, chapterId: String?) = edit {
+        repository.removeLastSet(entryId, chapterId = chapterId)
+    }
+
+    /** 교재 항목에서 이번에 연습할 번호를 바꾼다. */
+    fun onChaptersPicked(entryId: String, chapterIds: Set<String>) {
+        dialog.value = null
+        edit { repository.setChapters(entryId, chapterIds) }
+    }
 
     /** 세트 시트에서 고른 값(횟수 또는 초)을 저장하고 시트를 닫는다. BPM은 끝낸 세트에만 남는다. */
     fun onSetSaved(setId: String, value: Int, bpm: Int?, isDone: Boolean) {
@@ -211,14 +220,15 @@ class SessionViewModel @Inject constructor(
         }
     }
 
-    fun onCompleteAll(entryId: String) = edit {
+    fun onCompleteAll(entryId: String, chapterId: String?) = edit {
         val bpm = metronome.playingBpm
         if (bpm != null) metronome.remember(entryId)
-        repository.completeAll(entryId, bpm = bpm)
+        repository.completeAll(entryId, bpm = bpm, chapterId = chapterId)
     }
 
-    fun onShowRecent(setId: String, itemId: String) {
-        dialog.value = SessionDialog.EditSet(setId, recentOf = itemId)
+    /** 교재 항목이면 [chapterId] 번호의 기록만 보여 준다. */
+    fun onShowRecent(setId: String, itemId: String, chapterId: String?) {
+        dialog.value = SessionDialog.EditSet(setId, recentOf = itemId, chapterId = chapterId)
     }
 
     fun onHideRecent(setId: String) {

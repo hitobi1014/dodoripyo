@@ -13,11 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
+import com.dodoripyo.app.core.designsystem.CoachTarget
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.GrassCell
 import com.dodoripyo.app.core.designsystem.GrassGrid
 import com.dodoripyo.app.core.designsystem.GrassLegend
+import com.dodoripyo.app.core.designsystem.coachTarget
 import com.dodoripyo.app.core.designsystem.dayText
 import com.dodoripyo.app.core.designsystem.numberText
 import java.time.LocalDate
@@ -46,7 +48,7 @@ internal fun GrassCard(uiState: HomeUiState, onFilter: (String?) -> Unit, onOpen
     val cells = uiState.grass.map {
         GrassCell(it.level, stringResource(R.string.home_grass_day, dayText(it.date, uiState.today), it.minutes))
     }
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(modifier = Modifier.fillMaxWidth().coachTarget(CoachTarget.LOG_GRASS)) {
         Column(
             modifier = Modifier.padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)

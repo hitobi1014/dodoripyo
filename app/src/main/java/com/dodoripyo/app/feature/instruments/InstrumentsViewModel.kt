@@ -3,8 +3,10 @@ package com.dodoripyo.app.feature.instruments
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
+import com.dodoripyo.app.domain.model.Instrument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -13,20 +15,26 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class InstrumentsViewModel @Inject constructor(private val repository: InstrumentRepository) : ViewModel() {
+    private val deleting = MutableStateFlow<InstrumentDeletion?>(null)
+
     val uiState: StateFlow<InstrumentsUiState> = combine(
         repository.observeInstruments(),
         repository.observeArchivedInstruments(),
-        repository.observeDefaultInstrumentId()
-    ) { instruments, archived, defaultId ->
-        InstrumentsUiState(false, instruments, archived, defaultId)
+        repository.observeDefaultInstrumentId(),
+        deleting
+    ) { instruments, archived, defaultId, deleting ->
+        InstrumentsUiState(false, instruments, archived, defaultId, deleting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), InstrumentsUiState())
 
-    /** [id]가 null이면 새 악기를 만든다. */
-    fun onSave(id: String?, name: String, color: Int) {
+    /** 이미 있는 이름이면 새로 만들지 않는다. */
+    fun onAdd(name: String, color: Int) {
         if (name.isBlank()) return
-        viewModelScope.launch {
-            if (id == null) repository.add(name, color) else repository.update(id, name, color)
-        }
+        viewModelScope.launch { repository.addOrRestore(name, color) }
+    }
+
+    fun onSave(id: String, name: String, color: Int) {
+        if (name.isBlank()) return
+        viewModelScope.launch { repository.update(id, name, color) }
     }
 
     fun onArchive(id: String) {
@@ -35,6 +43,21 @@ class InstrumentsViewModel @Inject constructor(private val repository: Instrumen
 
     fun onUnarchive(id: String) {
         viewModelScope.launch { repository.unarchive(id) }
+    }
+
+    /** 함께 사라질 기록을 세어 확인 창을 연다. */
+    fun onDeleteRequest(instrument: Instrument) {
+        viewModelScope.launch { deleting.value = InstrumentDeletion(instrument, repository.usage(instrument.id)) }
+    }
+
+    fun onDeleteCancel() {
+        deleting.value = null
+    }
+
+    fun onDeleteConfirm() {
+        val target = deleting.value ?: return
+        deleting.value = null
+        viewModelScope.launch { repository.delete(target.instrument.id) }
     }
 
     fun onSetDefault(id: String) {

@@ -31,7 +31,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 9 → 10: 홈에 세워 둔 악기가 생겼다. 기본값(지금 레벨의 악기)이 예전 동작과 같아 손댈 것이 없다.
     9 to { root -> root },
     // 10 → 11: 연습 알림 설정이 생겼다. 기본값(꺼짐)이 있어 손댈 것이 없다.
-    10 to { root -> root }
+    10 to { root -> root },
+    // 11 → 12: 교재 섹션과 세트마다의 챕터가 생겼다. 예전 교재는 섹션이 없고, 세트의 챕터는 항목의 값을 따른다.
+    11 to { root -> root }
 )
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */

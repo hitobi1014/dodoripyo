@@ -1,5 +1,7 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.foundation.layout.size
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
@@ -35,6 +37,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ManualEntryViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     instrumentRepository: InstrumentRepository,
     itemRepository: PracticeItemRepository,
     private val saveSession: SaveSessionUseCase,
@@ -52,6 +55,8 @@ class ManualEntryViewModel @Inject constructor(
     init {
         // 한 시간 전에 시작한 것으로 채워 둔다.
         val start = LocalDateTime.now(clock).minusHours(1).truncatedTo(ChronoUnit.MINUTES)
+        // 달력에서 고른 날이 있으면 날짜만 그날로 바꾼다. 라우트 인자 이름과 같다.
+        val pickedDate = savedStateHandle.get<String>("date")?.let { LocalDate.parse(it) }
         viewModelScope.launch {
             val instruments = instrumentRepository.observeInstruments().first()
             val defaultId = instrumentRepository.observeDefaultInstrumentId().first()
@@ -59,7 +64,7 @@ class ManualEntryViewModel @Inject constructor(
                 it.copy(
                     isLoading = false,
                     today = LocalDate.now(clock),
-                    date = start.toLocalDate(),
+                    date = pickedDate ?: start.toLocalDate(),
                     time = start.toLocalTime(),
                     instruments = instruments,
                     instrumentId = defaultId ?: instruments.firstOrNull()?.id

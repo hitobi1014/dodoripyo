@@ -10,12 +10,13 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.dodoripyo.app.domain.model.A4_HZ_RANGE
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
-import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.Guide
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
@@ -31,6 +32,7 @@ import com.dodoripyo.app.domain.model.reminderDays
 import com.dodoripyo.app.domain.model.reminderTime
 import com.dodoripyo.app.domain.progress.LevelIcon
 import com.dodoripyo.app.domain.progress.ReminderUsage
+import com.dodoripyo.app.domain.progress.homeIcon
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -163,6 +165,19 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun isReminderOffered(): Boolean = preferences.first()[REMINDER_OFFERED] == true
 
     suspend fun markReminderOffered() = set(REMINDER_OFFERED, true)
+
+    /** 이미 본 첫 사용 안내. 이 기기의 상태라 백업하지 않는다. */
+    val seenGuides: Flow<Set<Guide>> = preferences
+        .map { stored -> Guide.entries.filter { it.name in stored[SEEN_GUIDES].orEmpty() }.toSet() }
+        .distinctUntilChanged()
+
+    suspend fun markGuideSeen(guide: Guide) {
+        dataStore.edit { it[SEEN_GUIDES] = it[SEEN_GUIDES].orEmpty() + guide.name }
+    }
+
+    suspend fun resetGuides() {
+        dataStore.edit { it.remove(SEEN_GUIDES) }
+    }
 
     suspend fun setLastTab(tab: AppTab) = set(LAST_TAB, tab.name)
 
@@ -314,6 +329,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val REMINDER_TIME = intPreferencesKey("reminder_time")
         val REMINDER_DAYS = stringPreferencesKey("reminder_days")
         val REMINDER_SENT_AT = longPreferencesKey("reminder_sent_at")
+        val SEEN_GUIDES = stringSetPreferencesKey("seen_guides")
         val REMINDER_OFFERED = booleanPreferencesKey("reminder_offered")
         val LAST_OPENED_AT = longPreferencesKey("last_opened_at")
         val METRONOME_BPM = intPreferencesKey("metronome_bpm")

@@ -60,10 +60,11 @@ data class RoutineEditRoute(val routineId: String? = null)
 @Serializable
 data object SessionRoute
 
+/** [date](yyyy-MM-dd)가 있으면 그날로 채워 연다. */
 @Serializable
-data object ManualEntryRoute
+data class ManualEntryRoute(val date: String? = null)
 
-/** 기록 목록. [instrumentId]로 거르고 [date](yyyy-MM-dd)부터 보여 준다. */
+/** 기록 목록. [instrumentId]로 거르고 [date](yyyy-MM-dd)를 고른 채 연다. */
 @Serializable
 data class RecordListRoute(val instrumentId: String? = null, val date: String? = null)
 

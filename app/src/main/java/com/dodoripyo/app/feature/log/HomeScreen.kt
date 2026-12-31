@@ -2,7 +2,6 @@ package com.dodoripyo.app.feature.log
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,10 +25,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.Caption
+import com.dodoripyo.app.core.designsystem.CoachTarget
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.HeadingButton
 import com.dodoripyo.app.core.designsystem.LevelBadge
 import com.dodoripyo.app.core.designsystem.LevelMood
+import com.dodoripyo.app.core.designsystem.ListHeading
+import com.dodoripyo.app.core.designsystem.coachTarget
 import com.dodoripyo.app.domain.model.Routine
 import com.dodoripyo.app.domain.progress.ProgressRules
 import java.time.LocalDate
@@ -114,25 +117,28 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
             EmptyCard()
         }
         StartSection(uiState, actions) { isChoosingRoutine = true }
-        if (uiState.instruments.isNotEmpty()) {
-            TextButton(onClick = actions.onAddPast, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.manual_entry))
-            }
-        }
-        if (!uiState.hasRecords) return@Column
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = stringResource(R.string.log_recent), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = { actions.onOpenList(null, null) }) { Text(stringResource(R.string.home_see_all)) }
-        }
+        RecentHeading(uiState, actions)
         uiState.recent.forEach { record ->
             RecentRecordCard(record, uiState.today) { actions.onOpenRecord(record.id) }
         }
     }
+}
+
+/** 최근 기록의 제목 줄. 악기가 없으면 지난 연습도 넣을 수 없어 숨긴다. */
+@Composable
+private fun RecentHeading(uiState: HomeUiState, actions: HomeActions) {
+    if (uiState.instruments.isEmpty() && !uiState.hasRecords) return
+    ListHeading(stringResource(R.string.log_recent), null, Modifier.coachTarget(CoachTarget.LOG_RECENT)) {
+        if (uiState.instruments.isNotEmpty()) AddPastButton(actions.onAddPast)
+        if (uiState.hasRecords) {
+            HeadingButton(
+                stringResource(R.string.home_see_all),
+                { actions.onOpenList(null, null) },
+                R.drawable.ic_calendar
+            )
+        }
+    }
+    if (!uiState.hasRecords) Caption(stringResource(R.string.log_recent_empty))
 }
 
 @Composable

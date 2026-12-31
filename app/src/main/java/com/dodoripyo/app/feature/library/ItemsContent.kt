@@ -1,5 +1,7 @@
 package com.dodoripyo.app.feature.library
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,30 +14,38 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.HeadingButton
+import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.ScrollToTopOnSearch
 import com.dodoripyo.app.core.designsystem.itemSummary
+import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.PracticeItem
 
@@ -58,14 +68,16 @@ fun ItemsContent(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.small),
             contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
         ) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    TextButton(onClick = onManageCategories) {
-                        Text(stringResource(R.string.songs_manage_categories))
+            item(key = "heading") {
+                ListHeading(stringResource(R.string.items_categories), uiState.groups.size) {
+                    if (uiState.query.isBlank() && uiState.groups.isNotEmpty()) {
+                        val label =
+                            if (uiState.isAllCollapsed) R.string.items_expand_all else R.string.items_collapse_all
+                        HeadingButton(stringResource(label), viewModel::onToggleAll)
                     }
+                    HeadingButton(stringResource(R.string.items_manage), onManageCategories, R.drawable.ic_tune)
                 }
             }
             if (!uiState.isLoading && uiState.groups.isEmpty()) {
@@ -78,14 +90,18 @@ fun ItemsContent(
                 }
                 if (isCollapsed) return@forEach
                 if (group.items.isEmpty()) {
-                    item(key = "e-${group.category.id}") { Muted(stringResource(R.string.picker_empty)) }
+                    item(key = "e-${group.category.id}") {
+                        GroupRow(isLast = true) {
+                            Box(Modifier.padding(DodoSpacing.card)) { Muted(stringResource(R.string.picker_empty)) }
+                        }
+                    }
                 }
-                group.items.forEach { item ->
-                    item(key = item.id) {
-                        // 곡과 교재 항목은 여기서 고치지 않고 곡이나 교재를 연다.
-                        val songId = item.songId
-                        val bookId = item.bookId
-                        ItemCard(item) {
+                itemsIndexed(group.items, key = { _, item -> item.id }) { index, item ->
+                    // 곡과 교재 항목은 여기서 고치지 않고 곡이나 교재를 연다.
+                    val songId = item.songId
+                    val bookId = item.bookId
+                    GroupRow(isLast = index == group.items.lastIndex) {
+                        ItemRow(item) {
                             when {
                                 songId != null -> onOpenSong(songId)
                                 bookId != null -> onOpenBook(bookId)
@@ -107,46 +123,99 @@ fun ItemsContent(
     }
 }
 
+/** 카테고리 카드의 머리. 접으면 카드가 한 줄로 닫히고, 안에 무엇이 있는지 이름만 미리 보여 준다. */
 @Composable
 private fun CategoryHeader(group: ItemGroup, isCollapsed: Boolean, onToggle: () -> Unit) {
     val state = stringResource(if (isCollapsed) R.string.items_collapsed else R.string.items_expanded)
+    val colors = MaterialTheme.colorScheme
+    val turn by animateFloatAsState(if (isCollapsed) 0f else 180f, label = "category")
     Row(
         modifier = Modifier
+            .padding(top = DodoSpacing.medium)
             .fillMaxWidth()
+            .clip(cardSegment(isFirst = true, isLast = isCollapsed))
+            .background(colors.surfaceContainerHigh)
             .clickable(onClick = onToggle)
             .semantics { stateDescription = state }
-            .heightIn(min = 48.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.small),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = group.category.name, style = MaterialTheme.typography.titleSmall)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = group.category.name, style = MaterialTheme.typography.titleSmall)
+            if (isCollapsed && group.items.isNotEmpty()) {
+                Text(
+                    text = group.items.take(PREVIEW_ITEMS).joinToString(" · ") { it.name },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Text(
-            text = group.items.size.toString(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            text = numberText(group.items.size.toString()),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.primary
         )
         Icon(
             painterResource(R.drawable.ic_expand),
             contentDescription = null,
-            modifier = Modifier.size(24.dp).rotate(if (isCollapsed) 0f else 180f)
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(24.dp).rotate(turn)
         )
     }
 }
 
+/** 카테고리 카드의 한 칸. 이어 붙여 카드 하나로 보인다. */
 @Composable
-private fun ItemCard(item: PracticeItem, onClick: () -> Unit) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
-        ) {
-            Text(text = item.name, style = MaterialTheme.typography.titleSmall)
+private fun GroupRow(isLast: Boolean, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardSegment(isFirst = false, isLast = isLast))
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        content()
+        if (!isLast) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = DodoSpacing.card),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+        }
+    }
+}
+
+private fun cardSegment(isFirst: Boolean, isLast: Boolean): Shape {
+    val top = if (isFirst) DodoRadius.card else 0.dp
+    val bottom = if (isLast) DodoRadius.card else 0.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+@Composable
+private fun ItemRow(item: PracticeItem, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Muted(itemSummary(item))
         }
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -158,3 +227,5 @@ private fun Muted(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
+
+private const val PREVIEW_ITEMS = 5

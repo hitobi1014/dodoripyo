@@ -30,5 +30,11 @@ class ItemsViewModel @Inject constructor(repository: PracticeItemRepository) : V
         query.value = value
     }
 
+    /** 하나라도 펼쳐져 있으면 모두 접고, 모두 접혀 있으면 모두 편다. */
+    fun onToggleAll() {
+        val state = uiState.value
+        collapsedIds.value = if (state.isAllCollapsed) emptySet() else state.groups.map { it.category.id }.toSet()
+    }
+
     fun onToggleCategory(id: String) = collapsedIds.update { if (id in it) it - id else it + id }
 }

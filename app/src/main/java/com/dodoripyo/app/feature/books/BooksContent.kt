@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,9 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.ArchiveHeading
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.HeadingButton
+import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.domain.model.Book
@@ -43,11 +46,17 @@ fun BooksContent(onAddBook: () -> Unit, onOpenBook: (String) -> Unit, viewModel:
             contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
         ) {
             item {
-                FilterChip(
-                    selected = uiState.isShowingArchived,
-                    onClick = viewModel::onShowArchivedToggle,
-                    label = { Text(stringResource(R.string.songs_archived)) }
-                )
+                if (uiState.isShowingArchived) {
+                    ArchiveHeading(stringResource(R.string.books_archive_title), viewModel::onShowArchivedToggle)
+                } else {
+                    ListHeading(stringResource(R.string.books_all), uiState.books.size) {
+                        HeadingButton(
+                            stringResource(R.string.songs_archived),
+                            viewModel::onShowArchivedToggle,
+                            R.drawable.ic_archive
+                        )
+                    }
+                }
             }
             if (!uiState.isLoading && uiState.books.isEmpty()) {
                 item {
@@ -84,6 +93,7 @@ private fun BookCard(book: Book, onClick: () -> Unit) {
             Text(text = book.title, style = MaterialTheme.typography.titleSmall)
             book.author?.let { Caption(it) }
             BookProgress(book)
+            if (book.sections.isNotEmpty()) Caption(book.sections.joinToString(" · ") { it.name })
         }
     }
 }
@@ -99,10 +109,13 @@ internal fun BookProgress(book: Book) {
     XpBar(fraction = book.doneCount.toFloat() / book.chapters.size)
     val progress = stringResource(R.string.book_progress, book.doneCount, book.chapters.size, percent)
     val current = book.currentChapter
-    val next = if (current == null) {
-        stringResource(R.string.book_all_done)
-    } else {
-        stringResource(R.string.book_current, chapterText(ChapterRef(current.number, current.name)))
+    val next = when {
+        current == null -> stringResource(R.string.book_all_done)
+
+        // 섹션마다 지금 번호가 따로 있어 하나만 보여 주면 헷갈린다.
+        book.sections.isNotEmpty() -> stringResource(R.string.book_section_total, book.sections.size)
+
+        else -> stringResource(R.string.book_current, chapterText(ChapterRef(current.number, current.name)))
     }
     Caption("$progress · $next")
 }

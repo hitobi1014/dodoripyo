@@ -15,10 +15,16 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["session_item_id"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = BookChapterEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["chapter_id"]
         )
     ],
     indices = [
-        Index("session_item_id")
+        Index("session_item_id"),
+        Index("chapter_id")
     ]
 )
 data class SetLogEntity(
@@ -31,5 +37,7 @@ data class SetLogEntity(
     @ColumnInfo(name = "done_at") val doneAt: Long?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     /** 타이머를 켠 채 다른 항목으로 가서 멈춘 세트의 남은 시간. 멈춘 적이 없으면 null. */
-    @ColumnInfo(name = "timer_remaining_ms") val timerRemainingMs: Long? = null
+    @ColumnInfo(name = "timer_remaining_ms") val timerRemainingMs: Long? = null,
+    /** 교재 항목에서 이 세트로 연습한 번호. 예전 기록은 비어 있고 session_item의 값을 따른다. */
+    @ColumnInfo(name = "chapter_id") val chapterId: String? = null
 )

@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -83,9 +84,10 @@ internal fun ItemPager(
                         onCancelTimer = viewModel::onCancelSetTimer,
                         onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
                         onRemoveSet = viewModel::onRemoveSet,
-                        onAddSet = { viewModel.onAddSet(entry.id) },
-                        onRemoveLastSet = { viewModel.onRemoveLastSet(entry.id) },
-                        onCompleteAll = { viewModel.onCompleteAll(entry.id) }
+                        onAddSet = { viewModel.onAddSet(entry.id, it) },
+                        onRemoveLastSet = { viewModel.onRemoveLastSet(entry.id, it) },
+                        onCompleteAll = { viewModel.onCompleteAll(entry.id, it) },
+                        onPickChapters = { viewModel.onOpen(SessionDialog.Chapters(entry.id)) }
                     )
                 )
             }

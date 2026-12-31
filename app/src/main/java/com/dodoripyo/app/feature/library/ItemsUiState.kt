@@ -7,4 +7,6 @@ data class ItemsUiState(
     val query: String = "",
     val groups: List<ItemGroup> = emptyList(),
     val collapsedIds: Set<String> = emptySet()
-)
+) {
+    val isAllCollapsed: Boolean get() = groups.isNotEmpty() && groups.all { it.category.id in collapsedIds }
+}

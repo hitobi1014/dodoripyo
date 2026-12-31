@@ -23,6 +23,14 @@ fun dayText(date: LocalDate, today: LocalDate): String = when (date) {
     }
 }
 
+/** "1시간 20분", "2시간", "45분". */
+@Composable
+fun hoursText(minutes: Int): String = when {
+    minutes < 60 -> stringResource(R.string.duration_minutes, minutes)
+    minutes % 60 == 0 -> stringResource(R.string.duration_hours, minutes / 60)
+    else -> stringResource(R.string.profile_hours_minutes, minutes / 60, minutes % 60)
+}
+
 /** 횟수형은 "5회", 시간형은 "1:30". */
 @Composable
 fun amountText(type: ItemType, amount: Int): String = if (type == ItemType.REPS) {

@@ -18,7 +18,11 @@ sealed interface SessionDialog {
     data object Items : SessionDialog
 
     /** [recentOf]가 있으면 시트가 그 항목의 최근 기록을 보여 준다. */
-    data class EditSet(val setId: String, val recentOf: String? = null) : SessionDialog
+    data class EditSet(val setId: String, val recentOf: String? = null, val chapterId: String? = null) :
+        SessionDialog
+
+    /** 교재 항목에서 이번에 연습할 번호를 고른다. */
+    data class Chapters(val entryId: String) : SessionDialog
     data class Memo(val entryId: String) : SessionDialog
     data class RemoveItem(val entryId: String) : SessionDialog
 

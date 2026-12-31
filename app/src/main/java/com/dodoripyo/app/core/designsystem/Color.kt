@@ -31,6 +31,17 @@ val LevelInk = Color(0xFF2A3B36)
 val LevelCheek = Color(0xBFF49A8C)
 val LevelMouth = Color(0xFFB5483C)
 
+// 업적 네온사인. 배지마다 색이 다르고, 강조 색을 바꿔도 그대로다.
+internal val BadgeMint = NeonMint
+internal val BadgeYellow = Color(0xFFFFE66D)
+internal val BadgeOrange = Color(0xFFFF7A3D)
+internal val BadgeViolet = Color(0xFFA07BFF)
+internal val BadgePink = Color(0xFFFF6BC1)
+internal val BadgeCyan = Color(0xFF36D6FF)
+internal val BadgeGold = Color(0xFFFFC23D)
+internal val BadgeLime = Color(0xFFC6FF3D)
+internal val BadgeCoral = Color(0xFFFF5C7A)
+
 /** 설정에서 고른 강조 색의 값. */
 val AccentColor.color: Color
     get() = when (this) {

@@ -1,5 +1,7 @@
 package com.dodoripyo.app.feature.log
 
+import androidx.compose.foundation.layout.size
+import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.model.Routine
@@ -27,7 +29,9 @@ data class RecordSummary(
     val instrumentName: String,
     val minutes: Int,
     val itemNames: List<String>,
-    val isManual: Boolean = false
+    val isManual: Boolean = false,
+    val instrumentId: String = "",
+    val instrumentColor: Int = 0
 )
 
 data class HomeUiState(
@@ -96,15 +100,18 @@ fun homeUiState(data: HomeData, pickedId: String?, grassInstrumentId: String?, c
 }
 
 fun summaries(records: List<PracticeRecord>, instruments: List<Instrument>, clock: Clock): List<RecordSummary> {
-    val names = instruments.associate { it.id to it.name }
+    val byId = instruments.associateBy { it.id }
     return records.map { record ->
+        val instrument = byId[record.instrumentId]
         RecordSummary(
             id = record.id,
             date = record.date(clock),
-            instrumentName = names[record.instrumentId].orEmpty(),
+            instrumentName = instrument?.name.orEmpty(),
             minutes = record.activeSeconds / 60,
             itemNames = record.items.filter { it.isPracticed }.map { it.name },
-            isManual = record.isManual
+            isManual = record.isManual,
+            instrumentId = record.instrumentId,
+            instrumentColor = instrument?.color ?: 0
         )
     }
 }

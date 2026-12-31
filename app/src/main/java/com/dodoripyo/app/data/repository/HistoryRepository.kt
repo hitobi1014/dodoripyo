@@ -39,15 +39,16 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
                 items = rowsBySession[session.id].orEmpty().mapNotNull { row ->
                     val item = itemsById[row.itemId] ?: return@mapNotNull null
                     val done = setsByRow[row.id].orEmpty()
+                    val chapterOf = { id: String? -> chaptersById[id]?.let { ChapterRef(it.number, it.name) } }
                     PracticedItem(
                         itemId = item.id,
                         name = item.name,
                         type = ItemType.valueOf(item.type.name),
                         xpPerRep = item.xpPerRep,
                         activeSeconds = row.activeSeconds,
-                        sets = done.map { DoneSet(it.actual, it.bpm) },
+                        sets = done.map { DoneSet(it.actual, it.bpm, chapterOf(it.chapterId ?: row.chapterId)) },
                         memo = row.memo,
-                        chapter = chaptersById[row.chapterId]?.let { ChapterRef(it.number, it.name) }
+                        chapter = chapterOf(row.chapterId)
                     )
                 }
             )

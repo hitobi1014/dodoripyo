@@ -21,6 +21,7 @@ import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
 import com.dodoripyo.app.core.database.entity.BookChapterEntity
 import com.dodoripyo.app.core.database.entity.BookEntity
+import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
@@ -40,6 +41,7 @@ import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
         SongFolderEntity::class,
         SongFolderItemEntity::class,
         BookEntity::class,
+        BookSectionEntity::class,
         BookChapterEntity::class,
         ItemCategoryEntity::class,
         PracticeItemEntity::class,
@@ -85,6 +87,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun activeSessionStateDao(): ActiveSessionStateDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
     }
 }

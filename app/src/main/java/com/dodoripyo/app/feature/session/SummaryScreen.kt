@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +40,7 @@ import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.WarnBg
 import com.dodoripyo.app.core.designsystem.WarnText
+import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.durationText
 import com.dodoripyo.app.core.designsystem.numberText
 
@@ -118,7 +120,8 @@ private fun IncompleteWarning(uiState: SummaryUiState) {
     val only = uiState.onlyIncomplete
     Text(
         text = if (only != null) {
-            stringResource(R.string.summary_incomplete_one, only.itemName, only.number)
+            val name = listOfNotNull(only.itemName, only.chapter?.let { chapterText(it) }).joinToString(" ")
+            stringResource(R.string.summary_incomplete_one, name, only.number)
         } else {
             stringResource(R.string.summary_incomplete, uiState.incompleteCount)
         },
@@ -184,6 +187,9 @@ private fun SummaryRow(item: SummaryItem) {
     // 1분이 넘으면 분까지만 보여 준다.
     val time = durationText(if (item.seconds < 60) item.seconds else item.seconds / 60 * 60)
     val detail = listOfNotNull(
+        item.numbers.takeIf { it.isNotEmpty() }?.let {
+            stringResource(R.string.session_previous_numbers, it.joinToString("·"))
+        },
         item.setCount.takeIf { it > 0 }?.let { stringResource(R.string.summary_item_sets, it) },
         item.reps?.takeIf { it > 0 }?.let { stringResource(R.string.session_previous_reps, it.toString()) },
         time,

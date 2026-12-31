@@ -115,6 +115,27 @@ class BackupParserTest {
     }
 
     @Test
+    fun `섹션마다 같은 번호와 항목을 둘 수 있고 다른 교재의 섹션은 거부한다`() {
+        val chapter = BackupBookChapter("c1", "book", 1, sectionId = "s1")
+        val good = tables.copy(
+            books = listOf(BackupBook("book", "아르방"), BackupBook("other", "하농")),
+            bookSections = listOf(BackupBookSection("s1", "book", "롱톤"), BackupBookSection("s2", "book", "립슬러")),
+            bookChapters = listOf(chapter, chapter.copy("c2", sectionId = "s2")),
+            practiceItems = listOf(
+                item.copy(bookId = "book", sectionId = "s1"),
+                item.copy("i2", bookId = "book", sectionId = "s2")
+            ),
+            setLogs = listOf(setLog.copy(chapterId = "c2"))
+        )
+
+        assertEquals(ParseResult.Valid(data.copy(tables = good)), parse(json(data.copy(tables = good))))
+        assertBroken(good.copy(setLogs = listOf(setLog.copy(chapterId = "none"))))
+        assertBroken(good.copy(bookChapters = good.bookChapters + chapter.copy("c3")))
+        assertBroken(good.copy(bookSections = good.bookSections.map { it.copy(bookId = "other") }))
+        assertBroken(good.copy(practiceItems = good.practiceItems.map { it.copy(sectionId = "s1") }))
+    }
+
+    @Test
     fun `곡 폴더 참조가 맞으면 통과하고 깨지면 거부한다`() {
         val song =
             BackupSong("song", "캐논", null, null, 70, null, 4, 4, "BEAT", 1, true, "CLICK", null, null, 1)

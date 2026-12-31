@@ -9,9 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoActionSheet
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
@@ -38,6 +38,7 @@ import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.core.designsystem.InstrumentChips
+import com.dodoripyo.app.core.designsystem.SheetAction
 import com.dodoripyo.app.domain.model.Routine
 import com.dodoripyo.app.domain.model.estimatedSeconds
 
@@ -151,6 +152,16 @@ private fun RoutineCard(
     onStart: () -> Unit
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
+    if (isMenuOpen) {
+        DodoActionSheet(
+            title = routine.name,
+            actions = listOf(
+                SheetAction(stringResource(R.string.routine_duplicate), R.drawable.ic_add, onClick = onDuplicate),
+                SheetAction(stringResource(R.string.item_archive), R.drawable.ic_archive, onClick = onArchive)
+            ),
+            onDismiss = { isMenuOpen = false }
+        )
+    }
     val count = routine.entries.count { !it.isArchivedItem }
     val estimate = estimatedSeconds(routine.entries)
     val summary = listOfNotNull(
@@ -172,26 +183,8 @@ private fun RoutineCard(
                     modifier = Modifier.weight(1f)
                 )
                 FavoriteButton(isFavorite = routine.favorite, onClick = onToggleFavorite)
-                Box {
-                    IconButton(onClick = { isMenuOpen = true }) {
-                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.routine_more))
-                    }
-                    DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.routine_duplicate)) },
-                            onClick = {
-                                isMenuOpen = false
-                                onDuplicate()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.item_archive)) },
-                            onClick = {
-                                isMenuOpen = false
-                                onArchive()
-                            }
-                        )
-                    }
+                IconButton(onClick = { isMenuOpen = true }) {
+                    Icon(painterResource(R.drawable.ic_more), stringResource(R.string.routine_more))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

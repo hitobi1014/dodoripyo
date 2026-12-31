@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +24,10 @@ data class DodoBottomBarItem(
 /** 하단 탭. 선택 탭은 채운 아이콘 + accent + Bold, 나머지는 선 아이콘 + inkMuted. */
 @Composable
 fun DodoBottomBar(items: List<DodoBottomBarItem>) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    NavigationBar(
+        modifier = Modifier.coachTarget(CoachTarget.BOTTOM_BAR),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
         items.forEach { item ->
             NavigationBarItem(
                 selected = item.selected,

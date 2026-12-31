@@ -1,5 +1,7 @@
 package com.dodoripyo.app.domain.model
 
+import androidx.compose.foundation.layout.size
+
 /** 루틴으로 시작한 세션을 끝낼 때 보는 것. */
 data class RoutineReview(
     val isCompleted: Boolean,
@@ -36,7 +38,7 @@ fun updatedRoutineEntries(
             itemId = entry.itemId,
             name = entry.name,
             type = entry.type,
-            targets = entry.sets.map { it.target },
+            targets = entry.routineTargets,
             restSeconds = old?.restSeconds ?: entry.restSeconds
         )
     }

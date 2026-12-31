@@ -1,5 +1,6 @@
 package com.dodoripyo.app.domain.model
 
+import androidx.compose.foundation.layout.size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,5 +52,16 @@ class SessionReviewTest {
         assertEquals(listOf("r-b", "r-old", "new"), updated.map { it.id })
         assertEquals(listOf(30, 30, 45), updated.map { it.restSeconds })
         assertEquals(listOf(2, 2), updated[0].targets)
+    }
+
+    @Test
+    fun `번호를 여러 개 연습해도 루틴에는 첫 번호의 세트만 남긴다`() {
+        val sets = listOf("c1" to 5, "c1" to 4, "c2" to 5, "c2" to 5).mapIndexed { index, (chapter, target) ->
+            SessionSet("s$index", target, target, isDone = true, chapterId = chapter)
+        }
+        val entry = SessionEntry("e", "book", "롱톤", ItemType.REPS, 60, 0, sets)
+
+        assertEquals(listOf(5, 4), entry.routineTargets)
+        assertEquals(listOf(1, 2, 1, 2), sets.map { entry.setNumber(it.id) })
     }
 }

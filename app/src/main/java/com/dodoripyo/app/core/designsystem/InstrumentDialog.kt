@@ -1,7 +1,8 @@
-package com.dodoripyo.app.feature.instruments
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -10,33 +11,30 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.ColorSwatches
-import com.dodoripyo.app.core.designsystem.DodoDialog
-import com.dodoripyo.app.core.designsystem.DodoDialogAction
-import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.DodoTextField
-import com.dodoripyo.app.core.designsystem.InstrumentColors
-import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
 
-/** 악기 추가([instrument]가 null)·수정 창. */
+/** 악기 직접 등록([instrument]가 null)·수정 창. 새 악기는 [initialName]과 [initialColor]로 시작한다. */
 @Composable
-internal fun InstrumentDialog(
+fun InstrumentDialog(
     instrument: Instrument?,
-    isDefault: Boolean,
     onSave: (String, Int) -> Unit,
-    onSetDefault: () -> Unit,
-    onArchive: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isDefault: Boolean = false,
+    onSetDefault: () -> Unit = {},
+    onArchive: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    initialName: String = "",
+    initialColor: Color = InstrumentColors.first()
 ) {
-    var name by rememberSaveable(instrument?.id) { mutableStateOf(instrument?.name.orEmpty()) }
+    var name by rememberSaveable(instrument?.id) { mutableStateOf(instrument?.name ?: initialName) }
     var color by rememberSaveable(instrument?.id) {
-        mutableIntStateOf(instrument?.let { instrumentColor(it.color).toArgb() } ?: InstrumentColors.first().toArgb())
+        mutableIntStateOf((instrument?.let { instrumentColor(it.color) } ?: initialColor).toArgb())
     }
-    val title = if (instrument == null) R.string.instruments_add else R.string.instruments_edit
+    val title = if (instrument == null) R.string.instruments_custom else R.string.instruments_edit
 
     DodoDialog(
         onDismiss = onDismiss,
@@ -67,6 +65,9 @@ internal fun InstrumentDialog(
                     Text(stringResource(R.string.instruments_set_default))
                 }
                 TextButton(onClick = onArchive) { Text(stringResource(R.string.instruments_archive)) }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.instruments_delete), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
