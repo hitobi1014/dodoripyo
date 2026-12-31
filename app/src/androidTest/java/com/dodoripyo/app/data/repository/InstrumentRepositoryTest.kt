@@ -5,14 +5,23 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dodoripyo.app.core.database.DaoTest
+import com.dodoripyo.app.core.database.book
+import com.dodoripyo.app.core.database.entity.SessionStatus
+import com.dodoripyo.app.core.database.instrument
+import com.dodoripyo.app.core.database.routine
+import com.dodoripyo.app.core.database.session
+import com.dodoripyo.app.core.database.song
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.InstrumentUsage
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,7 +33,7 @@ class InstrumentRepositoryTest : DaoTest() {
         val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
             File(context.cacheDir, "${UUID.randomUUID()}.preferences_pb")
         }
-        return InstrumentRepository(db.instrumentDao(), SettingsRepository(dataStore))
+        return InstrumentRepository(db, SettingsRepository(dataStore))
     }
 
     private suspend fun InstrumentRepository.defaultId() = observeDefaultInstrumentId().first()
@@ -98,5 +107,52 @@ class InstrumentRepositoryTest : DaoTest() {
         repository.setDefault(guitar)
 
         assertEquals(guitar, repository.defaultId())
+    }
+
+    @Test
+    fun deletingRemovesItsRecordsAndKeepsSongsBooksAndRoutines() = runTest {
+        val repository = repository()
+        db.instrumentDao().insert(instrument("piano"))
+        db.instrumentDao().insert(instrument("guitar"))
+        repository.setDefault("piano")
+        db.songDao().insert(song("song").copy(instrumentId = "piano"))
+        db.routineDao().insert(routine("routine").copy(instrumentId = "piano"))
+        db.bookDao().insert(book("book").copy(instrumentId = "piano"))
+        val done = session("mine").copy(instrumentId = "piano", status = SessionStatus.DONE, activeSeconds = 600)
+        db.practiceSessionDao().insert(done)
+        db.practiceSessionDao().insert(done.copy(id = "other", instrumentId = "guitar"))
+        assertEquals(InstrumentUsage(1, 10, false), repository.usage("piano"))
+
+        assertTrue(repository.delete("piano"))
+
+        assertEquals(listOf("guitar"), repository.observeInstruments().first().map { it.id })
+        assertEquals("guitar", repository.defaultId())
+        assertEquals(listOf("other"), db.practiceSessionDao().observeAll().first().map { it.id })
+        assertNull(db.songDao().observeActive().first().single().instrumentId)
+        assertNull(db.routineDao().observeById("routine").first()?.instrumentId)
+        assertNull(db.bookDao().observeById("book").first()?.instrumentId)
+    }
+
+    @Test
+    fun archivedInstrumentCanBeDeleted() = runTest {
+        val repository = repository()
+        val piano = repository.add("피아노", 1)
+        repository.archive(piano)
+
+        assertTrue(repository.delete(piano))
+
+        assertEquals(emptyList<Instrument>(), repository.observeArchivedInstruments().first())
+    }
+
+    @Test
+    fun instrumentInPracticeIsNotDeleted() = runTest {
+        val repository = repository()
+        val piano = repository.add("피아노", 1)
+        db.practiceSessionDao().insert(session().copy(instrumentId = piano))
+
+        assertTrue(repository.usage(piano).isPracticing)
+        assertFalse(repository.delete(piano))
+
+        assertEquals(listOf("피아노"), repository.names())
     }
 }

@@ -71,7 +71,7 @@ com.dodoripyo.app
 ## 데이터 규칙
 
 - 모든 id는 UUID 문자열. 모든 테이블에 `updated_at`. 시각은 epoch 밀리초(Long).
-- 사용자 데이터는 삭제하지 않고 `archived_at`으로 보관한다 (악기, 항목, 곡, 루틴).
+- 사용자 데이터는 삭제하지 않고 `archived_at`으로 보관한다 (악기, 항목, 곡, 루틴). 악기만 사용자가 원하면 아예 삭제할 수 있고, 그 악기의 연습 기록도 함께 지운다.
 - XP, 레벨, 잔디, 연속 연습일은 저장하지 않고 기록에서 계산한다. 업적만 저장한다.
 - 스키마 변경은 버전을 올리고 Migration을 작성한다. `fallbackToDestructiveMigration`은 쓰지 않는다. `exportSchema = true`로 스키마 JSON을 커밋한다.
 - 백업 파일(`core/backup`): DB 구조나 백업 형식을 바꿀 때마다 `BackupData.FORMAT_VERSION`을 올리고, 같은 작업에서 (1) `BackupMigrations.kt`에 `이전 버전 → 새 버전` 변환 함수를 더하고 (2) 이전 버전 앱이 내보낸 샘플 JSON을 `app/src/test/resources/backup/format-N.json`에 두고 가져오기 테스트(`BackupCompatibilityTest`)를 추가한다. 새 필드는 모두 기본값을 둔다.

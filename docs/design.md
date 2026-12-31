@@ -108,7 +108,7 @@ Room 테이블 16개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 | 테이블 | 주요 컬럼 | 관계·비고 |
 | --- | --- | --- |
-| instrument | name, color, archived\_at | 삭제 대신 보관 (Q11) |
+| instrument | name, color, archived\_at | 보관(Q11)이 기본. 삭제하면 끝낸 practice\_session을 함께 지우고 song, book, routine의 instrument\_id를 비운다 (#210) |
 | song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, rhythm, accents, sound, instrument\_id, favorite, sections, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4). favorite은 v8, sections는 v10에서 추가 |
 | song\_folder | name, memo, sort\_order, archived\_at | sort\_order는 만든 순서. v9에서 추가 |
 | song\_folder\_item | folder\_id, song\_id, sort\_order | (folder\_id, song\_id)는 고유. sort\_order는 연주 순서. folder 삭제 시 함께 삭제. 보관한 곡의 행은 남겨 자리를 지킨다. v9에서 추가 |

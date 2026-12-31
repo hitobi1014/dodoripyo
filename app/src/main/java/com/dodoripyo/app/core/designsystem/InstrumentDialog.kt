@@ -2,6 +2,7 @@ package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ fun InstrumentDialog(
     isDefault: Boolean = false,
     onSetDefault: () -> Unit = {},
     onArchive: () -> Unit = {},
+    onDelete: () -> Unit = {},
     initialName: String = "",
     initialColor: Color = InstrumentColors.first()
 ) {
@@ -63,6 +65,9 @@ fun InstrumentDialog(
                     Text(stringResource(R.string.instruments_set_default))
                 }
                 TextButton(onClick = onArchive) { Text(stringResource(R.string.instruments_archive)) }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.instruments_delete), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

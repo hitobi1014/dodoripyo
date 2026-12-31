@@ -327,6 +327,13 @@
     <string name="instruments_default">기본</string>
     <string name="instruments_set_default">기본 악기로</string>
     <string name="instruments_archive">보관</string>
+    <string name="instruments_delete">삭제</string>
+    <string name="instruments_delete_named">%1$s 삭제</string>
+    <string name="instruments_delete_title">%1$s 악기를 삭제할까요?</string>
+    <string name="instruments_delete_message">이 악기로 연습한 기록 %1$d개(%2$s)도 함께 지워져 레벨이 내려갈 수 있어요. 되돌릴 수 없으니 기록을 남기려면 보관하세요.</string>
+    <string name="instruments_delete_unused">되돌릴 수 없어요. 이 악기로 연습한 기록은 없어요.</string>
+    <string name="instruments_delete_practicing_title">연습 중인 악기예요</string>
+    <string name="instruments_delete_practicing">진행 중인 연습을 끝낸 뒤에 삭제할 수 있어요.</string>
     <string name="instruments_unarchive">보관 취소</string>
     <string name="instruments_archived">보관한 악기</string>
     <string name="instruments_color">색 %1$d</string>
