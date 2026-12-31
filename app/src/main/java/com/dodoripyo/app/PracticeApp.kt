@@ -3,6 +3,7 @@ package com.dodoripyo.app
 import android.app.Application
 import com.dodoripyo.app.data.repository.DefaultDataInitializer
 import com.dodoripyo.app.service.AppVisibility
+import com.dodoripyo.app.service.ReminderScheduler
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -22,12 +23,16 @@ class PracticeApp : Application() {
     @Inject
     lateinit var sessionNotifier: SessionNotifier
 
+    @Inject
+    lateinit var reminderScheduler: ReminderScheduler
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         registerActivityLifecycleCallbacks(appVisibility)
         sessionNotifier.start()
+        reminderScheduler.start()
         applicationScope.launch { defaultDataInitializer.initialize() }
     }
 }

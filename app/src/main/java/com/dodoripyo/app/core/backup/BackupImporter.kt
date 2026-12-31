@@ -15,10 +15,13 @@ import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.decodeAccents
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.model.reminderDays
+import com.dodoripyo.app.domain.model.reminderTime
 import com.dodoripyo.app.domain.progress.LevelIcon
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -70,7 +73,8 @@ class BackupImporter @Inject constructor(
             streakMinMinutes = backup.streakMinMinutes,
             lastTab = enumOr(backup.lastTab, defaults.lastTab),
             isMiniMetronomeExpanded = backup.miniMetronomeExpanded,
-            homeIcon = LevelIcon.entries.firstOrNull { it.name == backup.homeIcon }
+            homeIcon = LevelIcon.entries.firstOrNull { it.name == backup.homeIcon },
+            reminder = with(backup.reminder) { PracticeReminder(on, reminderTime(minuteOfDay), reminderDays(days)) }
         )
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,

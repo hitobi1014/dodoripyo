@@ -110,6 +110,16 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `10 형식 파일을 읽으면 홈 악기는 그대로고 연습 알림은 꺼져 있다`() {
+        val result = parse(sample("format-10.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val settings = (result as ParseResult.Valid).data.settings
+        assertEquals("VIOLIN", settings.homeIcon)
+        assertEquals(BackupReminder(on = false, minuteOfDay = null), settings.reminder)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

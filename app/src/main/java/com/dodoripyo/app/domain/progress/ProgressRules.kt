@@ -31,6 +31,21 @@ object ProgressRules {
     const val KEEP_STREAK_DAYS = 3
     const val EVENING_HOUR = 18
 
+    /** 앱을 이만큼 열지 않으면 연습 알림을 일주일에 한 번으로 줄이고, 더 지나면 멈춘다. */
+    const val REMINDER_WEEKLY_DAYS = 7
+    const val REMINDER_STOP_DAYS = 30
+
+    /** 정한 시각에서 이만큼 지나면 그날 알림은 보내지 않는다. */
+    const val REMINDER_LATE_HOURS = 3L
+
+    /** 이만큼 이어서 연습한 날의 저장 화면에서 연습 알림을 권한다. */
+    const val REMINDER_OFFER_STREAK_DAYS = 3
+
+    /** 알림 시각을 추천할 때 보는 최근 날수, 필요한 연습 횟수, 추천할 수 있는 시. */
+    const val REMINDER_RECENT_DAYS = 30L
+    const val REMINDER_MIN_SESSIONS = 5
+    val REMINDER_HOURS = 7..22
+
     /** 잔디 1~4단계가 시작하는 분. 첫 값보다 적으면 0단계다. */
     val GRASS_LEVEL_MINUTES = listOf(1, 15, 30, 60)
 

@@ -28,14 +28,14 @@ import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
+import com.dodoripyo.app.core.designsystem.DodoTimeDialog
 import com.dodoripyo.app.core.designsystem.DodoTopBar
 import com.dodoripyo.app.core.designsystem.InstrumentChips
 import com.dodoripyo.app.core.designsystem.ItemPickerSheet
 import com.dodoripyo.app.core.designsystem.dayText
+import com.dodoripyo.app.core.designsystem.timeText
 import com.dodoripyo.app.domain.progress.ManualEntryError
 import com.dodoripyo.app.domain.progress.ProgressRules
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 
 /** 지난 연습을 직접 적는 화면. */
@@ -53,7 +53,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
     val result = uiState.result
     if (result != null) {
         BackHandler(onBack = viewModel::onDone)
-        SavedContent(result, viewModel::onStandHome, viewModel::onDone)
+        SavedContent(result, viewModel::onStandHome, viewModel::onReminderOn, viewModel::onDone)
         return
     }
     if (uiState.isLoading) return
@@ -63,7 +63,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
         PastDateDialog(uiState.date, uiState.today, viewModel::onDate) { isPickingDate = false }
     }
     if (isPickingTime) {
-        StartTimeDialog(uiState.time, viewModel::onTime) { isPickingTime = false }
+        DodoTimeDialog(uiState.time, viewModel::onTime) { isPickingTime = false }
     }
     if (uiState.isPickerOpen) {
         ItemPickerSheet(uiState.pickerGroups, viewModel::onPick) { viewModel.onPickerOpenChange(false) }
@@ -85,10 +85,8 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
         DodoOutlinedButton(onClick = { isPickingDate = true }, modifier = button) {
             Text(stringResource(R.string.manual_date, dayText(uiState.date, uiState.today)))
         }
-        val time = DateTimeFormatter.ofPattern(stringResource(R.string.detail_time_pattern), Locale.KOREA)
-            .format(uiState.time)
         DodoOutlinedButton(onClick = { isPickingTime = true }, modifier = button) {
-            Text(stringResource(R.string.manual_time, time))
+            Text(stringResource(R.string.manual_time, timeText(uiState.time)))
         }
         DodoTextField(
             value = uiState.minutes,

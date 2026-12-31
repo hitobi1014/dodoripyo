@@ -35,8 +35,8 @@ import com.dodoripyo.app.domain.progress.LevelIcon
 /** 캐릭터의 표정. */
 enum class LevelMood { CALM, SLEEPY, HAPPY }
 
-private const val VIEW_WIDTH = 120f
-private const val VIEW_HEIGHT = 140f
+internal const val LEVEL_VIEW_WIDTH = 120f
+internal const val LEVEL_VIEW_HEIGHT = 140f
 private const val EYE_RADIUS = 4f
 private const val EYE_STROKE = 2.8f
 private const val MOUTH_STROKE = 2.4f
@@ -54,7 +54,7 @@ fun LevelBadge(
         modifier = modifier
             .background(LevelTile, RoundedCornerShape(DodoRadius.card))
             .padding(DodoSpacing.tiny)
-            .aspectRatio(VIEW_WIDTH / VIEW_HEIGHT)
+            .aspectRatio(LEVEL_VIEW_WIDTH / LEVEL_VIEW_HEIGHT)
     ) {
         Character(art, mood)
         Layer(noteRes(LevelCalculator.noteCount(level)))
@@ -88,7 +88,7 @@ fun LevelPortrait(icon: LevelIcon, isMet: Boolean, modifier: Modifier = Modifier
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(Alignment.Bottom, unbounded = true)
-                .aspectRatio(VIEW_WIDTH / VIEW_HEIGHT)
+                .aspectRatio(LEVEL_VIEW_WIDTH / LEVEL_VIEW_HEIGHT)
         ) {
             if (isMet) Character(art, LevelMood.CALM) else Layer(art.body, ColorFilter.tint(colors.outline))
         }
@@ -133,8 +133,8 @@ private fun noteRes(count: Int): Int = when (count) {
 }
 
 // 얼굴 가운데를 원점으로 두고 뷰포트 단위로 그린다.
-private fun DrawScope.drawFace(face: LevelFace, mood: LevelMood) {
-    val unit = size.width / VIEW_WIDTH
+internal fun DrawScope.drawFace(face: LevelFace, mood: LevelMood) {
+    val unit = size.width / LEVEL_VIEW_WIDTH
     withTransform({
         scale(unit, unit, Offset.Zero)
         translate(face.x, face.y)

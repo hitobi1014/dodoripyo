@@ -18,7 +18,8 @@ data class AppSettings(
     /** 연습 화면을 열 때 미니 메트로놈을 펼쳐 둘지. */
     val isMiniMetronomeExpanded: Boolean = true,
     /** 홈에 세워 둔 악기. null이면 지금 레벨의 악기를 따라간다. */
-    val homeIcon: LevelIcon? = null
+    val homeIcon: LevelIcon? = null,
+    val reminder: PracticeReminder = PracticeReminder()
 )
 
 // DataStore에는 이름 문자열로 저장된다.

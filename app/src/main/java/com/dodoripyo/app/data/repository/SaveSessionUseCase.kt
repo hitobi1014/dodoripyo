@@ -3,17 +3,21 @@ package com.dodoripyo.app.data.repository
 import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.ManualEntry
 import com.dodoripyo.app.domain.model.PracticeRecord
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.AchievementStats
 import com.dodoripyo.app.domain.progress.LevelCalculator
 import com.dodoripyo.app.domain.progress.ManualEntryError
+import com.dodoripyo.app.domain.progress.ReminderCalculator
 import com.dodoripyo.app.domain.progress.StreakCalculator
 import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.domain.progress.canOfferHome
+import com.dodoripyo.app.domain.progress.canOfferReminder
 import com.dodoripyo.app.domain.progress.checkManualEntry
 import com.dodoripyo.app.domain.progress.toSessionRecord
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -61,11 +65,12 @@ class SaveSessionUseCase @Inject constructor(
         val after = historyRepository.observeRecords().first()
         val sessions = after.map { it.toSessionRecord() }
         val settings = settingsRepository.settings.first()
+        val streak = StreakCalculator(clock).streak(sessions, settings.streakMinMinutes)
         val achievements = achievementRepository.award(
             AchievementStats(
                 sessionCount = sessions.size,
                 totalSeconds = sessions.sumOf { it.activeSeconds.toLong() },
-                streakDays = StreakCalculator(clock).streak(sessions, settings.streakMinMinutes)
+                streakDays = streak
             ),
             now
         )
@@ -75,8 +80,20 @@ class SaveSessionUseCase @Inject constructor(
             levelUp = levelUp,
             newAchievements = achievements,
             canOfferHome = levelUp != null &&
-                canOfferHome(settings.homeIcon, levelUp.fromLevel, levelUp.progress.level)
+                canOfferHome(settings.homeIcon, levelUp.fromLevel, levelUp.progress.level),
+            reminderOffer = reminderOffer(settings.reminder, streak, after)
         )
+    }
+
+    /** 연습 알림은 한 번만 권한다. */
+    private suspend fun reminderOffer(
+        reminder: PracticeReminder,
+        streak: Int,
+        records: List<PracticeRecord>
+    ): LocalTime? {
+        if (!canOfferReminder(reminder, streak) || settingsRepository.isReminderOffered()) return null
+        settingsRepository.markReminderOffered()
+        return ReminderCalculator(clock).suggestedTime(records.filterNot { it.isManual }.map { it.toSessionRecord() })
     }
 
     private fun totalXp(records: List<PracticeRecord>) = XpCalculator.totalXp(records.map { it.toSessionRecord() })

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
@@ -42,10 +43,13 @@ import com.dodoripyo.app.core.designsystem.LevelMood
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.achievementName
 import com.dodoripyo.app.core.designsystem.levelIconName
+import com.dodoripyo.app.core.designsystem.rememberNotificationAccess
+import com.dodoripyo.app.core.designsystem.timeText
 import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.LevelCalculator
 import com.dodoripyo.app.domain.progress.LevelIcon
+import java.time.LocalTime
 
 private const val XP_ANIMATION_MS = 900
 private const val POP_START_SCALE = 0.6f
@@ -55,7 +59,12 @@ private val NoteBadgeWidth = 64.dp
 
 /** 저장한 뒤에 얻은 XP, 레벨 업, 새 업적을 보여 준다. */
 @Composable
-internal fun SavedContent(result: SessionSavedResult, onStandHome: (LevelIcon) -> Unit, onDone: () -> Unit) {
+internal fun SavedContent(
+    result: SessionSavedResult,
+    onStandHome: (LevelIcon) -> Unit,
+    onReminderOn: (LocalTime) -> Unit,
+    onDone: () -> Unit
+) {
     Column(modifier = Modifier.fillMaxSize().padding(DodoSpacing.screen)) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -72,6 +81,7 @@ internal fun SavedContent(result: SessionSavedResult, onStandHome: (LevelIcon) -
             result.newAchievements.forEach {
                 BadgeEarnedCard(achievementName(it.type))
             }
+            result.reminderOffer?.let { ReminderOfferCard(it, onReminderOn) }
         }
         DodoButton(onClick = onDone, modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)) {
             Text(stringResource(R.string.saved_done))
@@ -214,6 +224,39 @@ private fun BadgeEarnedCard(name: String) {
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(text = stringResource(R.string.saved_badge, name), style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+/** 연습을 며칠 이어 간 날 한 번만 연습 알림을 권한다. */
+@Composable
+private fun ReminderOfferCard(time: LocalTime, onReminderOn: (LocalTime) -> Unit) {
+    var isOn by rememberSaveable { mutableStateOf(false) }
+    val access = rememberNotificationAccess()
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(DodoSpacing.card),
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+        ) {
+            Text(stringResource(R.string.saved_reminder_title), style = MaterialTheme.typography.titleSmall)
+            Caption(
+                when {
+                    !isOn -> stringResource(R.string.saved_reminder_offer, timeText(time))
+                    access.isEnabled -> stringResource(R.string.saved_reminder_done, timeText(time))
+                    else -> stringResource(R.string.saved_reminder_blocked)
+                }
+            )
+            DodoOutlinedButton(
+                onClick = {
+                    isOn = true
+                    onReminderOn(time)
+                    access.request()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isOn
+            ) {
+                Text(stringResource(if (isOn) R.string.saved_reminder_turned_on else R.string.saved_reminder_turn_on))
+            }
         }
     }
 }

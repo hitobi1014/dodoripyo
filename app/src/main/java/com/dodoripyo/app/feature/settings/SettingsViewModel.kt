@@ -13,11 +13,17 @@ import com.dodoripyo.app.core.backup.BackupImporter
 import com.dodoripyo.app.core.backup.ExportResult
 import com.dodoripyo.app.core.backup.ImportResult
 import com.dodoripyo.app.core.backup.ParseResult
+import com.dodoripyo.app.data.repository.HistoryRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.NoteNaming
+import com.dodoripyo.app.domain.progress.ReminderCalculator
+import com.dodoripyo.app.domain.progress.toSessionRecord
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +42,9 @@ class SettingsViewModel @Inject constructor(
     private val metronome: MetronomeEngine,
     private val previewPlayer: ClickPreviewPlayer,
     private val exporter: BackupExporter,
-    private val importer: BackupImporter
+    private val importer: BackupImporter,
+    private val historyRepository: HistoryRepository,
+    private val clock: Clock
 ) : ViewModel() {
     private val backup = MutableStateFlow(BackupUiState())
     private var pendingImport: BackupData? = null
@@ -62,6 +70,19 @@ class SettingsViewModel @Inject constructor(
     fun onMiniMetronomeExpandedChange(isExpanded: Boolean) = save {
         settingsRepository.setMiniMetronomeExpanded(isExpanded)
     }
+
+    /** 처음 켤 때는 자주 연습한 시간대로 채운다. */
+    fun onReminderToggle(isOn: Boolean) = save {
+        val sessions = historyRepository.observeRecords().first().filterNot { it.isManual }.map { it.toSessionRecord() }
+        val suggested = ReminderCalculator(clock).suggestedTime(sessions)
+        settingsRepository.updateReminder {
+            it.copy(isOn = isOn, time = it.time ?: suggested.takeIf { isOn })
+        }
+    }
+
+    fun onReminderTimeChange(time: LocalTime) = save { settingsRepository.updateReminder { it.copy(time = time) } }
+
+    fun onReminderDayToggle(day: DayOfWeek) = save { settingsRepository.updateReminder { it.toggled(day) } }
 
     // 메트로놈 엔진은 자기 값을 다시 저장하므로, 저장소만 바꾸면 옛 값으로 덮어쓴다.
     fun onSoundChange(sound: ClickSound) {

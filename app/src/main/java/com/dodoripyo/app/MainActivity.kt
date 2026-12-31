@@ -25,11 +25,14 @@ class MainActivity : ComponentActivity() {
     // 앱이 떠 있을 때 알림을 눌러 온 요청. 새로 켤 때는 LaunchViewModel이 진행 화면을 연다.
     private val openSessionRequests = Channel<Unit>(Channel.CONFLATED)
 
+    private val openHomeRequests = Channel<Unit>(Channel.CONFLATED)
+
     private val themeViewModel: ThemeViewModel by viewModels()
     private val launchViewModel: LaunchViewModel by viewModels()
 
     // 색을 바꿔도 같은 Flow를 넘겨야 알림 요청 수집이 다시 시작되지 않는다.
     private val openSessions = openSessionRequests.receiveAsFlow()
+    private val openHomes = openHomeRequests.receiveAsFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -44,7 +47,11 @@ class MainActivity : ComponentActivity() {
             // 저장한 색을 읽기 전에 그리면 기본 색이 잠깐 보인다. 그동안은 창 바탕만 둔다.
             accent?.let {
                 DODORIPYOTheme(accent = it.color) {
-                    DodoripyoApp(openSessionRequests = openSessions, launchViewModel = launchViewModel)
+                    DodoripyoApp(
+                        openSessionRequests = openSessions,
+                        openHomeRequests = openHomes,
+                        launchViewModel = launchViewModel
+                    )
                 }
             }
         }
@@ -53,9 +60,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SESSION, false)) openSessionRequests.trySend(Unit)
+        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequests.trySend(Unit)
     }
 
     companion object {
         const val EXTRA_OPEN_SESSION = "com.dodoripyo.app.extra.OPEN_SESSION"
+        const val EXTRA_OPEN_HOME = "com.dodoripyo.app.extra.OPEN_HOME"
     }
 }

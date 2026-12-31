@@ -204,6 +204,27 @@
     <!-- 업데이트 내역을 적는 공개 페이지 주소. 비어 있으면 "준비 중"으로 보인다. -->
     <string name="release_notes_url" translatable="false"></string>
     <string name="settings_mini_metronome_expanded">미니 메트로놈 펼쳐 두기</string>
+    <string name="settings_reminder">연습 알림</string>
+    <string name="settings_reminder_on">캐릭터가 연습을 떠올려 주기</string>
+    <string name="settings_reminder_time">시각</string>
+    <string name="settings_reminder_blocked">휴대폰에서 알림이 꺼져 있어요</string>
+    <string name="settings_reminder_open_settings">켜러 가기</string>
+    <string-array name="reminder_daily">
+        <item>오늘은 어떤 곡을 연습할까요?</item>
+        <item>좋아하는 곡 하나만 들려줄래요?</item>
+        <item>잠깐 소리 내 볼까요? 여기서 기다릴게요.</item>
+        <item>오늘의 첫 음, 같이 내 봐요.</item>
+    </string-array>
+    <string-array name="reminder_streak">
+        <item>오늘 %1$d분이면 %2$d일째예요.</item>
+        <item>%2$d일째 도장, %1$d분이면 찍을 수 있어요.</item>
+        <item>%1$d분만 가볍게 해요. 오늘로 %2$d일째가 돼요.</item>
+    </string-array>
+    <string-array name="reminder_rest">
+        <item>5분만 맞춰 볼까요? 기다리고 있을게요.</item>
+        <item>쉬운 것 하나부터 천천히 시작해요.</item>
+        <item>푹 쉬었나요? 좋아하는 곡 하나면 충분해요.</item>
+    </string-array>
     <string name="settings_streak">연속 연습일 기준</string>
     <string name="settings_minutes">하루 %1$d분</string>
     <string name="settings_default_sound">기본 소리</string>
@@ -590,6 +611,12 @@
     <string name="saved_new_icon">%1$s 등장!</string>
     <string name="saved_notes">머리 위 음표가 %1$d개가 됐어요</string>
     <string name="saved_home_done">홈에 세웠어요</string>
+    <string name="saved_reminder_title">연습이 이어지고 있어요</string>
+    <string name="saved_reminder_offer">아직 연습하지 않은 날 %1$s에 살짝 떠올려 드릴까요? 시각과 요일은 설정에서 바꿀 수 있어요.</string>
+    <string name="saved_reminder_done">%1$s에 알려 드릴게요. 설정에서 언제든 바꿀 수 있어요.</string>
+    <string name="saved_reminder_blocked">휴대폰 설정에서 이 앱의 알림을 허용하면 알려 드릴 수 있어요.</string>
+    <string name="saved_reminder_turn_on">연습 알림 켜기</string>
+    <string name="saved_reminder_turned_on">연습 알림을 켰어요</string>
     <string name="saved_badge">새 업적 · %1$s</string>
     <string name="saved_done">확인</string>
     <string name="record_reps">%1$d회</string>

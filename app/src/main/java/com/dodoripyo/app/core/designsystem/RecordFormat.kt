@@ -6,6 +6,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.model.DoneSet
 import com.dodoripyo.app.domain.model.ItemType
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -36,3 +37,8 @@ fun setText(type: ItemType, set: DoneSet): String {
     val amount = amountText(type, set.actual)
     return if (set.bpm == null) amount else stringResource(R.string.record_set_bpm, amount, set.bpm)
 }
+
+/** 오후 7:30처럼 쓴 시각. */
+@Composable
+fun timeText(time: LocalTime): String =
+    DateTimeFormatter.ofPattern(stringResource(R.string.detail_time_pattern), Locale.KOREA).format(time)
