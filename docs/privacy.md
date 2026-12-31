@@ -4,7 +4,7 @@
 
 ## 1. 앱의 권한과 데이터 흐름
 
-release 빌드의 merged manifest와 배포 의존성을 2026-12-14에 확인했다. 권한이나 라이브러리를 바꾸면 다시 확인한다.
+release 빌드의 merged manifest와 배포 의존성을 2026-12-31에 확인했다. 권한이나 라이브러리를 바꾸면 다시 확인한다.
 
 ```bash
 ./gradlew processReleaseMainManifest
@@ -19,6 +19,7 @@ release 빌드의 merged manifest와 배포 의존성을 2026-12-14에 확인했
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 앱 | 위와 같음 | 설치 시 |
 | `VIBRATE` | 앱 | 휴식 끝 알림 | 설치 시 |
 | `RECEIVE_BOOT_COMPLETED` | 앱 | 재부팅 뒤 연습 알림을 다시 예약 | 설치 시 |
+| `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Glance의 WorkManager | 홈 화면 위젯을 다시 그리는 작업. 네트워크 상태 조건은 쓰지 않는다 | 설치 시 |
 | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | 앱 내부 보호용 (서명 권한) | 해당 없음 |
 
 - **네트워크:** `INTERNET` 권한이 없다. 앱은 데이터를 직접 보낼 수 없다.

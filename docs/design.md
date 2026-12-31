@@ -24,6 +24,7 @@ UI는 Jetpack Compose, 화면 구조는 MVVM으로 확정했다. D1\~D9도 모�
 | 화면 구조 | MVVM (ViewModel + StateFlow) | 확정 | 공식 가이드 기본형 |
 | 비동기 | Kotlin Coroutines + Flow | 추천 | Room·Compose와 바로 연결됨 |
 | 화면 이동 | Navigation Compose (타입 안전 라우트) | 추천 | 공식 라이브러리 |
+| 홈 화면 위젯 | Jetpack Glance | 확정 (2026-12-31) | Compose와 비슷하게 쓰고 크기 변화에 맞추기 쉬움 |
 | 로컬 DB | Room (KSP) | 추천 | 관계·집계 쿼리, 마이그레이션 |
 | 설정 저장 | DataStore (Preferences) | 추천 | 기본 악기, 기준음 같은 키-값 |
 | 의존성 주입 | Hilt | 확정 (D1) |  |
@@ -214,6 +215,14 @@ class SessionViewModel(...) : ViewModel() {
 - **판단**: 울리면 `ReminderCalculator`가 보낼지와 말의 종류를 정하고, 그다음 알람을 예약한다. 숫자는 `ProgressRules`에 둔다.
 - **다시 예약**: 앱을 열거나 설정을 바꿀 때, 재부팅·앱 업데이트·시각과 시간대 변경 방송을 `ReminderReceiver`가 받을 때.
 - **권한**: 알림을 켤 때 요청한다(Android 13 이상). 거절해도 설정은 켜진 채로 두고, 설정 화면에서 휴대폰의 알림 설정으로 안내한다.
+
+### 홈 화면 위젯 (feature/widget, #173)
+
+- **만드는 방법**: Jetpack Glance(`glance-appwidget`). Glance가 WorkManager를 함께 가져와 `WAKE_LOCK`, `ACCESS_NETWORK_STATE` 권한이 더해진다. 앱 코드에서는 WorkManager를 직접 쓰지 않는다.
+- **상태**: `widgetUiState()`가 홈과 같은 `CharacterCalculator`, `StreakCalculator`, `GrassCalculator`로 계산한다. 위젯에 따로 저장하는 값은 없다.
+- **갱신**: `WidgetUpdater`가 기록·설정·진행 중 세션을 지켜보다 바뀌면 그린다. 자정에는 폰을 깨우지 않는 알람(`RTC`)으로, 시각과 시간대가 바뀌면 방송으로 그린다. 위젯을 놓지 않았으면 지켜보지 않는다.
+- **그림**: 얼굴은 Compose로 그리므로 `levelBadgeBitmap`으로 비트맵을 만들어 넣는다. 위젯에는 앱 글꼴을 쓸 수 없어 시스템 글꼴로 나온다.
+- **연습 시작**: `MainActivity`에 `EXTRA_START_PRACTICE`를 보내고 `LaunchViewModel`이 세션을 시작한다.
 
 ## 성장 계산 규칙
 

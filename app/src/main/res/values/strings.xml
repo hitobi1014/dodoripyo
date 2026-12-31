@@ -729,6 +729,14 @@
     <string name="book_field_chapter_name">챕터 이름 (선택)</string>
     <string name="home_character_level">Lv.%1$d · %2$s</string>
     <string name="home_character_remaining">Lv.%1$d까지 %2$d분</string>
+    <string name="widget_small_name">캐릭터</string>
+    <string name="widget_small_description">캐릭터와 연속 연습일을 보여 줘요</string>
+    <string name="widget_wide_name">캐릭터와 연습 시작</string>
+    <string name="widget_wide_description">오늘의 말과 최근 7일을 보고 바로 연습을 시작해요</string>
+    <string name="widget_streak">연속 %1$d일</string>
+    <string name="widget_no_streak">오늘부터 1일</string>
+    <string name="widget_week">최근 7일 중 %1$d일 연습</string>
+    <string name="widget_start">연습 시작</string>
     <string name="home_character_more">다른 말 듣기</string>
     <!-- 홈 캐릭터의 말. 상황에 맞는 말이 먼저 나오고, 누르면 악기별 말과 평소 말이 이어진다. -->
     <string-array name="comment_new_icon">

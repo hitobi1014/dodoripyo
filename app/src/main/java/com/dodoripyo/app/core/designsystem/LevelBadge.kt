@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.progress.LevelCalculator
@@ -58,11 +57,7 @@ fun LevelBadge(
     ) {
         Character(art, mood)
         Layer(noteRes(LevelCalculator.noteCount(level)))
-        when (mood) {
-            LevelMood.CALM -> Unit
-            LevelMood.SLEEPY -> Layer(R.drawable.ic_level_sleep)
-            LevelMood.HAPPY -> Layer(R.drawable.ic_level_sparkle)
-        }
+        moodRes(mood)?.let { Layer(it) }
     }
 }
 
@@ -106,10 +101,6 @@ fun levelIconName(icon: LevelIcon): String = stringResource(levelArt(icon).name)
 @Composable
 fun levelIconIntro(icon: LevelIcon): String = stringResource(levelArt(icon).intro)
 
-/** 그 악기만의 말. */
-@Composable
-fun levelIconLines(icon: LevelIcon): List<String> = stringArrayResource(levelArt(icon).lines).toList()
-
 @Composable
 private fun Character(art: LevelArt, mood: LevelMood) {
     Layer(art.body)
@@ -126,10 +117,16 @@ private fun Layer(id: Int, colorFilter: ColorFilter? = null) {
     )
 }
 
-private fun noteRes(count: Int): Int = when (count) {
+internal fun noteRes(count: Int): Int = when (count) {
     1 -> R.drawable.ic_level_notes_1
     2 -> R.drawable.ic_level_notes_2
     else -> R.drawable.ic_level_notes_3
+}
+
+internal fun moodRes(mood: LevelMood): Int? = when (mood) {
+    LevelMood.CALM -> null
+    LevelMood.SLEEPY -> R.drawable.ic_level_sleep
+    LevelMood.HAPPY -> R.drawable.ic_level_sparkle
 }
 
 // 얼굴 가운데를 원점으로 두고 뷰포트 단위로 그린다.

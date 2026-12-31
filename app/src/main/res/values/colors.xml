@@ -2,4 +2,6 @@
 <resources>
     <!-- 앱이 뜨기 전 윈도 배경. 값은 core/designsystem의 Background와 같다. -->
     <color name="window_background">#0E1012</color>
+    <!-- 위젯 바탕. 값은 core/designsystem의 Surface와 같다. -->
+    <color name="widget_background">#171A1E</color>
 </resources>
