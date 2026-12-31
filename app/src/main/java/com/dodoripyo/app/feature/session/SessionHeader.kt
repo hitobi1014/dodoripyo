@@ -1,32 +1,49 @@
 package com.dodoripyo.app.feature.session
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,39 +57,186 @@ import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.SessionEntry
 
-private val ProgressWidth = 88.dp
-private val FinishPadding = PaddingValues(horizontal = 14.dp)
+private val TabHeight = 48.dp
+private val TabMaxWidth = 200.dp
+private val FadeWidth = 24.dp
+private val PeekWidth = 40.dp
+private val FinishPadding = PaddingValues(horizontal = 18.dp)
 
-/** 화면 맨 위 한 줄. 접기, 시간(누르면 멈춤), 항목 진행(누르면 목록), 종료. */
+/** 누르면 할 일. */
+internal class HeaderActions(
+    val onCollapse: () -> Unit,
+    val onPauseToggle: () -> Unit,
+    val onSelectEntry: (Int) -> Unit,
+    val onOpenItems: () -> Unit,
+    val onFinish: () -> Unit
+)
+
+/** 화면 위쪽. 첫 줄은 접기, 항목 탭, 몇 번째 항목인지(누르면 목록). 둘째 줄은 시간, 끝낸 세트, 종료. */
 @Composable
-internal fun SessionHeader(
-    session: ActiveSession,
-    now: Long,
-    instrumentName: String,
-    onCollapse: () -> Unit,
-    onPauseToggle: () -> Unit,
-    onOpenItems: () -> Unit,
-    onFinish: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.tiny, bottom = DodoSpacing.small),
-        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 아이콘 둘레의 빈 곳만큼 왼쪽으로 당겨 아래 카드와 줄을 맞춘다.
-        IconButton(onClick = onCollapse, modifier = Modifier.width(36.dp).offset(x = (-6).dp)) {
-            Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.session_collapse))
+internal fun SessionHeader(session: ActiveSession, now: Long, instrumentName: String, actions: HeaderActions) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+        Row(modifier = Modifier.fillMaxWidth().height(TabHeight), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = actions.onCollapse, modifier = Modifier.padding(start = DodoSpacing.tiny)) {
+                Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.session_collapse))
+            }
+            EntryTabs(session, actions.onSelectEntry, Modifier.weight(1f))
+            if (session.entries.isNotEmpty()) ItemCount(session, actions.onOpenItems)
         }
-        SessionTime(session, now, instrumentName, onPauseToggle, Modifier.weight(1f))
-        ProgressButton(session, onOpenItems)
-        DodoOutlinedButton(onClick = onFinish, contentPadding = FinishPadding) {
-            Text(stringResource(R.string.session_finish))
+        HorizontalDivider(color = colors.outlineVariant)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DodoSpacing.screen, vertical = DodoSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SessionTime(session, now, instrumentName, actions.onPauseToggle, Modifier.weight(3f))
+            DoneSets(session, Modifier.weight(2f))
+            DodoOutlinedButton(onClick = actions.onFinish, contentPadding = FinishPadding) {
+                Text(stringResource(R.string.session_finish))
+            }
         }
     }
 }
 
-/** 흐른 시간. 줄 전체가 일시정지 버튼이다. 항목을 고르기 전에는 멈출 시간이 없어 누를 수 없다. */
+/** 항목 이름 탭. 지금 항목이 늘 보이게 따라 굴러가고, 더 있는 쪽의 끝을 흐린다. */
+@Composable
+private fun EntryTabs(session: ActiveSession, onSelect: (Int) -> Unit, modifier: Modifier) {
+    val scroll = rememberScrollState()
+    val currentIndex = session.clock.currentIndex
+    val currentId = session.entries.getOrNull(currentIndex)?.id
+    // 탭마다의 왼쪽 끝.
+    val starts = remember { mutableStateMapOf<String, Int>() }
+    val target = currentId?.let { starts[it] }
+    // 앞 항목의 끝을 조금 남겨, 되돌아갈 항목이 있음을 보인다.
+    val peek = with(LocalDensity.current) { PeekWidth.roundToPx() }
+    LaunchedEffect(target) { if (target != null) scroll.animateScrollTo((target - peek).coerceAtLeast(0)) }
+    Row(modifier = modifier.fillMaxHeight().fadingEdges(scroll).horizontalScroll(scroll)) {
+        session.entries.forEachIndexed { index, entry ->
+            EntryTab(
+                entry = entry,
+                isCurrent = index == currentIndex,
+                onClick = { onSelect(index) },
+                modifier = Modifier.onGloballyPositioned { starts[entry.id] = it.positionInParent().x.toInt() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryTab(entry: SessionEntry, isCurrent: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val color = if (isCurrent) colors.onSurface else colors.onSurfaceVariant
+    val accent = colors.primary
+    val doneText = stringResource(R.string.session_tab_done, entry.name)
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .selectable(selected = isCurrent, role = Role.Tab, onClick = onClick)
+            .semantics { if (entry.isAllDone) contentDescription = doneText }
+            .drawBehind {
+                if (!isCurrent) return@drawBehind
+                val line = 3.dp.toPx()
+                drawRect(accent, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
+            }
+    ) {
+        Row(
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = DodoSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (entry.isAllDone) {
+                Icon(
+                    painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(
+                text = entry.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = TabMaxWidth)
+            )
+        }
+    }
+}
+
+private fun Modifier.fadingEdges(scroll: ScrollState): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            val end = Brush.horizontalGradient(
+                listOf(Color.Black, Color.Transparent),
+                startX = size.width - FadeWidth.toPx(),
+                endX = size.width
+            )
+            drawRect(end, blendMode = BlendMode.DstIn)
+        }
+        if (scroll.canScrollBackward) {
+            val start = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = FadeWidth.toPx())
+            drawRect(start, blendMode = BlendMode.DstIn)
+        }
+    }
+
+/** 몇 번째 항목인지. 누르면 항목 목록이 열린다. */
+@Composable
+private fun ItemCount(session: ActiveSession, onClick: () -> Unit) {
+    val description = stringResource(R.string.session_items_title)
+    Row(
+        modifier = Modifier
+            .fillMaxHeight()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(start = DodoSpacing.medium, end = DodoSpacing.card),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = numberText(
+                stringResource(R.string.session_progress, session.clock.currentIndex + 1, session.entries.size)
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1
+        )
+        Icon(painterResource(R.drawable.ic_expand), contentDescription = null, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** 이번 연습에서 끝낸 세트. 모든 항목을 합친 수다. */
+@Composable
+private fun DoneSets(session: ActiveSession, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val sets = session.entries.flatMap { it.sets }
+    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Text(
+            text = stringResource(R.string.session_sets),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant
+        )
+        Row {
+            Text(
+                text = numberText(sets.count { it.isDone }.toString()),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.alignByBaseline()
+            )
+            Text(
+                text = numberText("/${sets.size}"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline()
+            )
+        }
+    }
+}
+
+/** 흐른 시간. 칸 전체가 일시정지 버튼이다. 항목을 고르기 전에는 멈출 시간이 없어 누를 수 없다. */
 @Composable
 private fun SessionTime(
     session: ActiveSession,
@@ -119,67 +283,3 @@ private fun SessionTime(
         }
     }
 }
-
-private const val MAX_DOTS = 10
-
-/** 점을 [max]개까지만 그릴 때 보여 줄 첫 항목 번호. 지금 항목이 창의 가운데쯤 오게 한다. */
-internal fun dotWindowStart(current: Int, total: Int, max: Int = MAX_DOTS): Int =
-    (current - max / 2).coerceIn(0, (total - max).coerceAtLeast(0))
-
-/** 몇 번째 항목인지 보여 주고, 누르면 항목 목록을 여는 버튼. 위에는 `2 / 4`, 아래에는 항목마다 한 칸씩. */
-@Composable
-private fun ProgressButton(session: ActiveSession, onClick: () -> Unit) {
-    val total = session.entries.size
-    val position = if (total == 0) 0 else session.clock.currentIndex + 1
-    val colors = MaterialTheme.colorScheme
-    val description = stringResource(R.string.session_items_title)
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.width(ProgressWidth).semantics { contentDescription = description },
-        shape = RoundedCornerShape(DodoRadius.button),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
-    ) {
-        Column(
-            modifier = Modifier.height(DodoSpacing.xLarge).padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(R.drawable.ic_setlist),
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = numberText(stringResource(R.string.session_progress, position, total)),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f).padding(start = DodoSpacing.tiny)
-                )
-            }
-            ProgressCells(session)
-        }
-    }
-}
-
-/** 끝낸 항목은 채우고, 지금 항목은 길게, 남은 항목은 빈 칸으로 그린다. */
-@Composable
-private fun ProgressCells(session: ActiveSession) {
-    val current = session.clock.currentIndex
-    val start = dotWindowStart(current, session.entries.size)
-    val colors = MaterialTheme.colorScheme
-    Row(modifier = Modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        session.entries.drop(start).take(MAX_DOTS).forEachIndexed { offset, entry ->
-            val isCurrent = start + offset == current
-            val cell = Modifier.weight(if (isCurrent) 2.5f else 1f).height(5.dp)
-            if (isCurrent || entry.isAllDone) {
-                Box(cell.background(colors.primary.copy(alpha = if (isCurrent) 1f else DONE_ALPHA), CircleShape))
-            } else {
-                Box(cell.border(1.dp, colors.outline, CircleShape))
-            }
-        }
-    }
-}
-
-private const val DONE_ALPHA = 0.55f

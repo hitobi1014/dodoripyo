@@ -1,133 +1,102 @@
 package com.dodoripyo.app.core.designsystem
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.common.formatClockInput
+import com.dodoripyo.app.core.common.parseClockInput
+import com.dodoripyo.app.core.common.toClockInput
 import java.time.LocalTime
-import kotlinx.coroutines.launch
 
-private const val HALF_DAY = 12
-private const val MINUTES = 60
+private const val NOON = 12
 
-/** 위아래로 보이는 이웃 값의 수. */
-private const val NEIGHBORS = 2
-private val RowHeight = 44.dp
-
-/** 시각을 고르는 창. 오전·오후, 시, 분을 위아래로 굴리거나 눌러서 맞춘다. */
+/** 시각을 키보드로 입력하는 창. 지금 값을 모두 선택해 두어 바로 새 값을 쓸 수 있다. */
 @Composable
 fun DodoTimeDialog(time: LocalTime, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
-    var half by rememberSaveable { mutableIntStateOf(time.hour / HALF_DAY) }
-    var hour by rememberSaveable { mutableIntStateOf(time.hour % HALF_DAY) }
-    var minute by rememberSaveable { mutableIntStateOf(time.minute) }
+    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        val text = time.toClockInput()
+        mutableStateOf(TextFieldValue(text, TextRange(0, text.length)))
+    }
+    var isPmPicked by rememberSaveable { mutableStateOf(time.hour >= NOON) }
+    val value = parseClockInput(input.text, isPmPicked)
+    // 19:30처럼 적으면 오후가 저절로 켜진다.
+    val isPm = value?.let { it.hour >= NOON } ?: isPmPicked
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val confirm = {
+        if (value != null) {
+            onPick(value)
+            onDismiss()
+        }
+    }
+    val pickHalf = { pm: Boolean ->
+        isPmPicked = pm
+        // 24시간제로 적은 뒤 반대쪽을 누르면 12시간제로 바꿔 적어 누른 대로 되게 한다.
+        value?.toClockInput()?.let { input = TextFieldValue(it, TextRange(it.length)) }
+    }
+
     DodoDialog(
         onDismiss = onDismiss,
-        title = null,
-        confirm = DodoDialogAction(
-            text = stringResource(R.string.saved_done),
-            onClick = {
-                onPick(LocalTime.of(half * HALF_DAY + hour, minute))
-                onDismiss()
-            }
-        ),
+        title = stringResource(R.string.time_input_title),
+        confirm = DodoDialogAction(stringResource(R.string.saved_done), confirm, enabled = value != null),
         cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
     ) {
-        val colors = MaterialTheme.colorScheme
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            // 가운데 줄이 고른 값이다.
-            Surface(
-                modifier = Modifier.fillMaxWidth().height(RowHeight),
-                shape = RoundedCornerShape(DodoRadius.button),
-                color = colors.primaryContainer,
-                border = BorderStroke(1.dp, colors.primary)
-            ) {}
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
-                val halves = listOf(stringResource(R.string.time_am), stringResource(R.string.time_pm))
-                // 0시와 12시는 12로 적는다.
-                val hours = List(HALF_DAY) { if (it == 0) HALF_DAY.toString() else it.toString() }
-                val minutes = List(MINUTES) { it.toString().padStart(2, '0') }
-                val wheel = Modifier.weight(1f)
-                Wheel(stringResource(R.string.time_half), halves, half, { half = it }, wheel)
-                Wheel(stringResource(R.string.time_hour), hours, hour, { hour = it }, wheel)
-                Wheel(stringResource(R.string.time_minute), minutes, minute, { minute = it }, wheel)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Wheel(name: String, values: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = selected)
-    val scope = rememberCoroutineScope()
-    val rowPx = with(LocalDensity.current) { RowHeight.toPx() }
-    val center by remember {
-        derivedStateOf {
-            val next = if (state.firstVisibleItemScrollOffset > rowPx / 2) 1 else 0
-            (state.firstVisibleItemIndex + next).coerceIn(values.indices)
-        }
-    }
-    val currentOnSelect by rememberUpdatedState(onSelect)
-    LaunchedEffect(state) { snapshotFlow { center }.collect { currentOnSelect(it) } }
-    LazyColumn(
-        state = state,
-        modifier = modifier.height(RowHeight * (NEIGHBORS * 2 + 1)).semantics { contentDescription = name },
-        contentPadding = PaddingValues(vertical = RowHeight * NEIGHBORS),
-        flingBehavior = rememberSnapFlingBehavior(state),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        items(values.size) { index ->
-            val isCenter = index == center
-            Box(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DodoChip(stringResource(R.string.time_am), isSelected = !isPm, onClick = { pickHalf(false) })
+            DodoChip(stringResource(R.string.time_pm), isSelected = isPm, onClick = { pickHalf(true) })
+            val description = stringResource(R.string.time_input_title)
+            OutlinedTextField(
+                value = input,
+                onValueChange = { new ->
+                    val text = formatClockInput(new.text)
+                    // 콜론이 붙으면 커서를 끝에 둔다.
+                    input = if (text == new.text) new else TextFieldValue(text, TextRange(text.length))
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                colors = dodoFieldColors(),
+                textStyle = MaterialTheme.typography.titleLarge,
+                isError = value == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(RowHeight)
-                    .clickable(interactionSource = null, indication = null) {
-                        scope.launch { state.animateScrollToItem(index) }
-                    }
-                    .semantics { this.selected = isCenter },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = numberText(values[index]),
-                    style = if (isCenter) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
-                    color = if (isCenter) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .semantics { contentDescription = description }
+            )
         }
+        Text(
+            text = stringResource(if (value == null) R.string.time_input_error else R.string.time_input_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (value == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

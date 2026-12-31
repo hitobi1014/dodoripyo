@@ -535,10 +535,11 @@
     <string name="session_finish_practice">연습 끝내기</string>
     <string name="session_collapse">접기</string>
     <string name="session_empty">연습할 항목을 골라 주세요.</string>
-    <string name="session_progress">%1$d / %2$d</string>
+    <string name="session_progress">%1$d/%2$d</string>
     <string name="session_skip_rest">건너뛰기</string>
     <string name="session_metronome">미니 메트로놈</string>
     <string name="session_sets">세트</string>
+    <string name="session_tab_done">%1$s, 완료</string>
     <string name="session_sets_done">%1$d / %2$d 완료</string>
     <string name="session_set_number">세트 %1$d</string>
     <string name="session_reps">%1$d회 반복</string>
@@ -815,9 +816,9 @@
     <string name="detail_date_time">%1$s %2$s</string>
     <string name="time_am">오전</string>
     <string name="time_pm">오후</string>
-    <string name="time_half">오전 오후</string>
-    <string name="time_hour">시</string>
-    <string name="time_minute">분</string>
+    <string name="time_input_title">시각 입력</string>
+    <string name="time_input_hint">숫자만 입력해도 돼요 · 730 → 7:30, 1930 → 오후 7:30</string>
+    <string name="time_input_error">없는 시각이에요. 730이나 1930처럼 입력해 주세요</string>
     <string name="detail_time_pattern">a h:mm</string>
     <string name="detail_instrument_minutes">%1$s · %2$d분</string>
     <string name="detail_routine">루틴 · %1$s</string>
