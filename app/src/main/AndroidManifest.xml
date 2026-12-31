@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 설정의 '의견 보내기'에서만 쓴다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- 마이크가 없는 기기에서도 튜너 말고는 쓸 수 있다. -->
     <uses-feature

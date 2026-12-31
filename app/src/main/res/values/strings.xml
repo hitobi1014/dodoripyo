@@ -235,6 +235,30 @@
     <string name="settings_privacy">개인정보처리방침</string>
     <!-- 개인정보처리방침 공개 주소. 비어 있으면 설정에 "준비 중"으로 보인다. -->
     <string name="privacy_policy_url" translatable="false"></string>
+    <string name="feedback_title">의견 보내기</string>
+    <string name="feedback_type_bug">잘 안 돼요</string>
+    <string name="feedback_type_improvement">이러면 좋겠어요</string>
+    <string name="feedback_content_bug">무엇이 잘 안 되나요?</string>
+    <string name="feedback_content_improvement">어떻게 바뀌면 좋을까요?</string>
+    <string name="feedback_content_count">%1$d / %2$d자</string>
+    <string name="feedback_photo_add">화면 사진 붙이기 (선택)</string>
+    <string name="feedback_photo_attached">함께 보내는 사진</string>
+    <string name="feedback_photo_view">사진 크게 보기</string>
+    <string name="feedback_photo_change">바꾸기</string>
+    <string name="feedback_photo_remove">빼기</string>
+    <string name="feedback_photo_unreadable">사진을 읽지 못했어요. 다른 사진을 골라 주세요.</string>
+    <string name="feedback_email">답장 받을 이메일 (선택)</string>
+    <string name="feedback_email_invalid">이메일 주소를 다시 확인해 주세요.</string>
+    <string name="feedback_notice">함께 보내는 정보: 앱 %1$s, %2$s, %3$s\n연습 기록은 보내지 않아요. 보낸 의견은 1년 뒤에 지워요.</string>
+    <string name="feedback_send">보내기</string>
+    <string name="feedback_sending">보내는 중</string>
+    <string name="feedback_resend">다시 보내기</string>
+    <string name="feedback_sent">고마워요. 의견을 잘 받았어요.</string>
+    <string name="feedback_sent_without_photo">고마워요. 의견은 잘 받았지만 사진은 저장하지 못했어요.</string>
+    <string name="feedback_error_unreachable">보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요. 쓴 내용은 그대로 있어요.</string>
+    <string name="feedback_error_not_accepted">지금은 의견을 받지 않고 있어요.</string>
+    <string name="feedback_error_too_many">의견을 너무 많이 받고 있어요. 한 시간쯤 뒤에 다시 보내 주세요.</string>
+    <string name="feedback_error_rejected">보내지 못했어요. 내용과 이메일 주소를 확인해 주세요.</string>
     <string name="settings_pending">준비 중</string>
     <!-- 오픈소스 이름과 저작권자. 번역하지 않는다. -->
     <string name="library_androidx" translatable="false">AndroidX, Jetpack Compose, Material 3, Room, DataStore</string>
