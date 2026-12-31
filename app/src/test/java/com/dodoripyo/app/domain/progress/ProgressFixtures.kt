@@ -1,6 +1,5 @@
 package com.dodoripyo.app.domain.progress
 
-import com.dodoripyo.app.domain.model.ItemType
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -17,9 +16,5 @@ fun session(
     minutes: Int = 0,
     seconds: Int = minutes * 60,
     instrumentId: String = "flute",
-    routineCompleted: Boolean = false,
-    items: List<ItemRecord> = emptyList()
-) = SessionRecord(instrumentId, at(start).toEpochMilli(), seconds, routineCompleted, items)
-
-fun item(type: ItemType = ItemType.REPS, seconds: Int = 0, completed: Int = 0, xpPerRep: Int = 1) =
-    ItemRecord(type, seconds, completed, xpPerRep)
+    routineCompleted: Boolean = false
+) = SessionRecord(instrumentId, at(start).toEpochMilli(), seconds, routineCompleted)

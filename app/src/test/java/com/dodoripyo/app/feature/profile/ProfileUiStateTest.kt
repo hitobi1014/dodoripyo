@@ -25,7 +25,7 @@ class ProfileUiStateTest {
     )
 
     @Test
-    fun `전체 레벨, 누적 연습, 악기별 레벨, 업적을 만든다`() {
+    fun `레벨, 누적 연습, 악기별 연습 시간, 업적을 만든다`() {
         val state = profileUiState(
             records = listOf(record("flute", 30 * 60 + 40), record("piano", 20 * 60 + 40)),
             instruments = instruments,
@@ -36,7 +36,7 @@ class ProfileUiStateTest {
         assertEquals(50, state.level.xp)
         assertEquals(51, state.totalMinutes)
         assertEquals(2, state.sessionCount)
-        assertEquals(listOf(30 + 10, 20 + 10), state.instruments.map { it.progress.xp })
+        assertEquals(listOf(30, 20), state.instruments.map { it.minutes })
         assertEquals("piano", state.defaultInstrumentId)
         assertEquals(AchievementType.entries.size, state.badges.size)
         assertEquals(1, state.badges.first().count)
@@ -55,6 +55,8 @@ class ProfileUiStateTest {
 
         assertFalse(state.isLoading)
         assertEquals(1, state.level.level)
+        assertEquals(1, state.metCount)
+        assertEquals(26, state.seatCount)
         assertEquals(0, state.totalMinutes)
         assertEquals(0, state.badges.sumOf { it.count })
     }

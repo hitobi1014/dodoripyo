@@ -6,13 +6,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -24,6 +30,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.progress.LevelCalculator
+import com.dodoripyo.app.domain.progress.LevelIcon
 
 /** 캐릭터의 표정. */
 enum class LevelMood { CALM, SLEEPY, HAPPY }
@@ -44,8 +51,7 @@ fun LevelBadge(level: Int, modifier: Modifier = Modifier, mood: LevelMood = Leve
             .padding(DodoSpacing.tiny)
             .aspectRatio(VIEW_WIDTH / VIEW_HEIGHT)
     ) {
-        Layer(art.body)
-        art.face?.let { face -> Canvas(Modifier.fillMaxSize()) { drawFace(face, mood) } }
+        Character(art, mood)
         Layer(noteRes(LevelCalculator.noteCount(level)))
         when (mood) {
             LevelMood.CALM -> Unit
@@ -55,17 +61,64 @@ fun LevelBadge(level: Int, modifier: Modifier = Modifier, mood: LevelMood = Leve
     }
 }
 
+/**
+ * 음표 없이 악기만 담은 정사각형 칸. 아직 만나지 못한 악기([isMet]이 false)는 색과 얼굴 없이 그림자만 보인다.
+ * 이름은 옆의 글자가 알리므로 낭독기에는 숨긴다.
+ */
+@Composable
+fun LevelPortrait(icon: LevelIcon, isMet: Boolean, modifier: Modifier = Modifier) {
+    val art = levelArt(icon)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(DodoRadius.card)
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(if (isMet) LevelTile else colors.surface, shape)
+            .padding(DodoSpacing.tiny),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        // 그림 위쪽은 음표 자리라 비어 있다. 아래를 맞추고 넘치는 위쪽을 자른다.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(Alignment.Bottom, unbounded = true)
+                .aspectRatio(VIEW_WIDTH / VIEW_HEIGHT)
+        ) {
+            if (isMet) Character(art, LevelMood.CALM) else Layer(art.body, ColorFilter.tint(colors.outline))
+        }
+    }
+}
+
 /** 칭호로 쓰는 악기 이름. */
 @Composable
-fun levelIconName(level: Int): String = stringResource(levelArt(LevelCalculator.icon(level)).name)
+fun levelIconName(level: Int): String = levelIconName(LevelCalculator.icon(level))
+
+@Composable
+fun levelIconName(icon: LevelIcon): String = stringResource(levelArt(icon).name)
+
+/** 악기의 한 줄 소개. */
+@Composable
+fun levelIconIntro(icon: LevelIcon): String = stringResource(levelArt(icon).intro)
 
 /** 그 악기만의 말. */
 @Composable
 fun levelIconLines(level: Int): List<String> = stringArrayResource(levelArt(LevelCalculator.icon(level)).lines).toList()
 
 @Composable
-private fun Layer(id: Int) {
-    Image(painter = painterResource(id), contentDescription = null, modifier = Modifier.fillMaxSize())
+private fun Character(art: LevelArt, mood: LevelMood) {
+    Layer(art.body)
+    art.face?.let { face -> Canvas(Modifier.fillMaxSize()) { drawFace(face, mood) } }
+}
+
+@Composable
+private fun Layer(id: Int, colorFilter: ColorFilter? = null) {
+    Image(
+        painter = painterResource(id),
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize(),
+        colorFilter = colorFilter
+    )
 }
 
 private fun noteRes(count: Int): Int = when (count) {

@@ -40,11 +40,16 @@ class ItemFormTest {
     }
 
     @Test
-    fun `휴식은 0초를 허용하고 횟수 무게는 횟수형에서만 검사한다`() {
+    fun `휴식은 0초를 허용하고 빈 칸은 막는다`() {
         assertTrue(valid.copy(restSeconds = "0").isValid)
         assertFalse(valid.copy(restSeconds = "").isValid)
-        assertFalse(valid.copy(xpPerRep = "0").isValid)
-        assertTrue(valid.copy(xpPerRep = "0", type = ItemType.TIME).isValid)
+    }
+
+    @Test
+    fun `예전에 정한 횟수 무게는 고쳐 저장해도 남는다`() {
+        val item = valid.toItem(empty).copy(xpPerRep = 5)
+
+        assertEquals(5, ItemForm.from(item).copy(name = "New").toItem(item).xpPerRep)
     }
 
     @Test

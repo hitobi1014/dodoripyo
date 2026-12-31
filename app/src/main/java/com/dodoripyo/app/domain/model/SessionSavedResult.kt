@@ -3,8 +3,7 @@ package com.dodoripyo.app.domain.model
 import com.dodoripyo.app.domain.progress.Achievement
 import com.dodoripyo.app.domain.progress.LevelProgress
 
-/** 레벨 업. [instrumentName]이 null이면 전체 레벨이다. */
-data class LevelUp(val instrumentName: String?, val fromLevel: Int, val progress: LevelProgress)
+data class LevelUp(val fromLevel: Int, val progress: LevelProgress)
 
-/** 세션을 저장하고 얻은 것. */
-data class SessionSavedResult(val gainedXp: Int, val levelUps: List<LevelUp>, val newAchievements: List<Achievement>)
+/** 세션을 저장하고 얻은 것. 레벨이 그대로면 [levelUp]은 null이다. */
+data class SessionSavedResult(val gainedXp: Int, val levelUp: LevelUp?, val newAchievements: List<Achievement>)

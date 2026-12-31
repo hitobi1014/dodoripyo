@@ -37,10 +37,11 @@ import com.dodoripyo.app.core.designsystem.DodoValueText
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
+    onOpenOrchestra: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileContent(uiState, onOpenSettings, onOpenInstruments, viewModel::onDefaultInstrumentChange)
+    ProfileContent(uiState, onOpenSettings, onOpenInstruments, onOpenOrchestra, viewModel::onDefaultInstrumentChange)
 }
 
 @Composable
@@ -48,6 +49,7 @@ internal fun ProfileContent(
     uiState: ProfileUiState,
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
+    onOpenOrchestra: () -> Unit,
     onDefaultChange: (String) -> Unit
 ) {
     Column(
@@ -65,13 +67,13 @@ internal fun ProfileContent(
             }
         }
         if (uiState.isLoading) return@Column
-        LevelCard(uiState)
+        LevelCard(uiState, onOpenOrchestra)
         InstrumentSection(uiState, onOpenInstruments, onDefaultChange)
         BadgeSection(uiState.badges)
     }
 }
 
-/** 악기별 레벨, 기본 악기, 악기 관리. */
+/** 악기별 누적 연습, 기본 악기, 악기 관리. */
 @Composable
 private fun InstrumentSection(
     uiState: ProfileUiState,
@@ -86,8 +88,9 @@ private fun InstrumentSection(
         }
         return
     }
-    uiState.instruments.forEach { GrowthCard(it, isDefault = it.instrument.id == uiState.defaultInstrumentId) }
     DodoCard(modifier = Modifier.fillMaxWidth()) {
+        uiState.instruments.forEach { InstrumentRow(it, isDefault = it.instrument.id == uiState.defaultInstrumentId) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         DodoMenuRow(
             label = stringResource(R.string.settings_default_instrument),
             selected = uiState.defaultInstrumentId.orEmpty(),
@@ -108,6 +111,6 @@ private fun InstrumentSection(
 @Composable
 private fun ProfileEmptyPreview() {
     DODORIPYOTheme {
-        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {})
+        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {}, {})
     }
 }

@@ -42,6 +42,7 @@ import com.dodoripyo.app.feature.log.HomeScreen
 import com.dodoripyo.app.feature.log.RecordListScreen
 import com.dodoripyo.app.feature.log.SessionDetailScreen
 import com.dodoripyo.app.feature.metronome.MetronomeScreen
+import com.dodoripyo.app.feature.profile.OrchestraScreen
 import com.dodoripyo.app.feature.profile.ProfileScreen
 import com.dodoripyo.app.feature.session.ManualEntryScreen
 import com.dodoripyo.app.feature.session.SessionScreen
@@ -254,9 +255,11 @@ fun DodoripyoApp(
             composable<ProfileRoute> {
                 ProfileScreen(
                     onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenInstruments = { navController.navigate(InstrumentsRoute) }
+                    onOpenInstruments = { navController.navigate(InstrumentsRoute) },
+                    onOpenOrchestra = { navController.navigate(OrchestraRoute) }
                 )
             }
+            composable<OrchestraRoute> { OrchestraScreen(onBack = { navController.popBackStack() }) }
         }
         // 화면 그래프가 만들어진 뒤에 받는다.
         LaunchedEffect(Unit) {

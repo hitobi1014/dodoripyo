@@ -8,7 +8,6 @@ const val MAX_SETS = 20
 const val MAX_REPS = 999
 const val MAX_MINUTES = 180
 const val MAX_REST_SECONDS = 3600
-const val MAX_XP_PER_REP = 100
 
 /** 세트 하나의 입력값. 타입을 바꿔도 다른 쪽 값이 남게 횟수와 시간을 따로 둔다. */
 data class SetInput(val reps: String = "1", val minutes: String = "5", val seconds: String = "0") {
@@ -30,20 +29,16 @@ data class ItemForm(
     val type: ItemType = ItemType.REPS,
     val sets: List<SetInput> = listOf(SetInput()),
     val restSeconds: String = "60",
-    val xpPerRep: String = "1",
     val memo: String = ""
 ) {
     val isNameValid: Boolean get() = name.isNotBlank()
     val isRestValid: Boolean get() = restSeconds.toIntOrNull() in 0..MAX_REST_SECONDS
 
-    // 시간형은 횟수를 XP로 세지 않아 무게를 입력받지 않는다.
-    val isXpValid: Boolean get() = type == ItemType.TIME || xpPerRep.toIntOrNull() in 1..MAX_XP_PER_REP
-
     fun isSetValid(set: SetInput): Boolean =
         if (type == ItemType.REPS) set.repsOrNull() != null else set.durationOrNull() != null
 
     val isValid: Boolean
-        get() = isNameValid && categoryId.isNotEmpty() && isRestValid && isXpValid &&
+        get() = isNameValid && categoryId.isNotEmpty() && isRestValid &&
             sets.isNotEmpty() && sets.all { isSetValid(it) }
 
     /** 늘어난 세트는 마지막 세트 값을 이어받는다. */
@@ -63,8 +58,7 @@ data class ItemForm(
         type = type,
         targets = sets.mapNotNull { if (type == ItemType.REPS) it.repsOrNull() else it.durationOrNull() },
         restSeconds = restSeconds.toInt(),
-        memo = memo.trim().ifEmpty { null },
-        xpPerRep = xpPerRep.toIntOrNull()?.takeIf { it in 1..MAX_XP_PER_REP } ?: 1
+        memo = memo.trim().ifEmpty { null }
     )
 
     companion object {
@@ -80,7 +74,6 @@ data class ItemForm(
                 }
             }.ifEmpty { listOf(SetInput()) },
             restSeconds = item.restSeconds.toString(),
-            xpPerRep = item.xpPerRep.toString(),
             memo = item.memo.orEmpty()
         )
     }
