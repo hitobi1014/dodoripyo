@@ -37,10 +37,11 @@ import com.dodoripyo.app.core.designsystem.DodoValueText
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
+    onOpenOrchestra: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileContent(uiState, onOpenSettings, onOpenInstruments, viewModel::onDefaultInstrumentChange)
+    ProfileContent(uiState, onOpenSettings, onOpenInstruments, onOpenOrchestra, viewModel::onDefaultInstrumentChange)
 }
 
 @Composable
@@ -48,6 +49,7 @@ internal fun ProfileContent(
     uiState: ProfileUiState,
     onOpenSettings: () -> Unit,
     onOpenInstruments: () -> Unit,
+    onOpenOrchestra: () -> Unit,
     onDefaultChange: (String) -> Unit
 ) {
     Column(
@@ -65,7 +67,7 @@ internal fun ProfileContent(
             }
         }
         if (uiState.isLoading) return@Column
-        LevelCard(uiState)
+        LevelCard(uiState, onOpenOrchestra)
         InstrumentSection(uiState, onOpenInstruments, onDefaultChange)
         BadgeSection(uiState.badges)
     }
@@ -108,6 +110,6 @@ private fun InstrumentSection(
 @Composable
 private fun ProfileEmptyPreview() {
     DODORIPYOTheme {
-        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {})
+        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {}, {})
     }
 }

@@ -5,6 +5,7 @@ import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.progress.Achievement
 import com.dodoripyo.app.domain.progress.AchievementType
 import com.dodoripyo.app.domain.progress.LevelCalculator
+import com.dodoripyo.app.domain.progress.LevelIcon
 import com.dodoripyo.app.domain.progress.LevelProgress
 import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.domain.progress.toSessionRecord
@@ -17,6 +18,9 @@ data class InstrumentGrowth(val instrument: Instrument, val progress: LevelProgr
 data class ProfileUiState(
     val isLoading: Boolean = true,
     val level: LevelProgress = LevelCalculator.progress(0),
+    /** 내 오케스트라에 모인 악기와 전체 자리 수. */
+    val metCount: Int = 0,
+    val seatCount: Int = 0,
     val totalMinutes: Int = 0,
     val sessionCount: Int = 0,
     val instruments: List<InstrumentGrowth> = emptyList(),
@@ -32,9 +36,13 @@ fun profileUiState(
     achievements: List<Achievement>
 ): ProfileUiState {
     val sessions = records.map { it.toSessionRecord() }
+    val level = LevelCalculator.progress(XpCalculator.totalXp(sessions))
+    val seats = LevelIcon.entries.filter { it.family != null }
     return ProfileUiState(
         isLoading = false,
-        level = LevelCalculator.progress(XpCalculator.totalXp(sessions)),
+        level = level,
+        metCount = seats.count { LevelCalculator.firstLevel(it) <= level.level },
+        seatCount = seats.size,
         // 세션마다 남는 초를 버리지 않게 더한 뒤에 분으로 바꾼다.
         totalMinutes = records.sumOf { it.activeSeconds } / 60,
         sessionCount = records.size,

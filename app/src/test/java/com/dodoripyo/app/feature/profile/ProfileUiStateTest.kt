@@ -55,6 +55,8 @@ class ProfileUiStateTest {
 
         assertFalse(state.isLoading)
         assertEquals(1, state.level.level)
+        assertEquals(1, state.metCount)
+        assertEquals(26, state.seatCount)
         assertEquals(0, state.totalMinutes)
         assertEquals(0, state.badges.sumOf { it.count })
     }

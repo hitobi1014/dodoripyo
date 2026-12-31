@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,17 +8,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.core.designsystem.LevelBadge
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.instrumentColor
@@ -27,14 +32,16 @@ import com.dodoripyo.app.core.designsystem.numberText
 private val TotalBadgeWidth = 96.dp
 private val InstrumentBadgeWidth = 56.dp
 
-/** 전체 레벨, 레벨 아이콘, XP 바, 누적 연습. */
+/** 전체 레벨, 레벨 아이콘, XP 바, 누적 연습. 누르면 내 오케스트라를 연다. */
 @Composable
-internal fun LevelCard(uiState: ProfileUiState) {
+internal fun LevelCard(uiState: ProfileUiState, onOpenOrchestra: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val level = uiState.level
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(DodoSpacing.card),
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onOpenOrchestra)
+                .padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             Row(
@@ -72,6 +79,16 @@ internal fun LevelCard(uiState: ProfileUiState) {
                     stringResource(R.string.profile_session_count_value, uiState.sessionCount),
                     Modifier.weight(1f)
                 )
+            }
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.orchestra_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                DodoValueText(stringResource(R.string.orchestra_short_count, uiState.metCount, uiState.seatCount))
+                Icon(painterResource(R.drawable.ic_chevron_right), null, tint = colors.onSurfaceVariant)
             }
         }
     }

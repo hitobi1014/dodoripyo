@@ -41,6 +41,9 @@ data object LicensesRoute
 data object InstrumentsRoute
 
 @Serializable
+data object OrchestraRoute
+
+@Serializable
 data object CategoriesRoute
 
 /** [itemId]가 없으면 새 항목 추가. */
