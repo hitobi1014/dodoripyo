@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
+import com.dodoripyo.app.core.designsystem.DodoLoading
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.domain.model.FeedbackPhoto
@@ -58,7 +58,7 @@ internal fun PhotoSection(
                 modifier = Modifier.clickable(enabled = isEnabled, onClick = onPick)
             ) {
                 if (isReading) {
-                    CircularProgressIndicator(modifier = Modifier.size(DodoSpacing.card))
+                    DodoLoading()
                 } else {
                     Icon(
                         painterResource(R.drawable.ic_add),

@@ -39,6 +39,12 @@ internal fun instrumentCatalog(): List<InstrumentNames> = InstrumentGroup.entrie
     InstrumentNames(it, stringResource(it.labelRes), stringArrayResource(it.namesRes).toList())
 }
 
+/** 악기 이름에 맞는 묶음 그림. 직접 적은 이름이면 음표다. */
+@Composable
+@DrawableRes
+fun instrumentIcon(name: String): Int =
+    instrumentCatalog().firstOrNull { name in it.names }?.group?.iconRes ?: R.drawable.ic_music_note
+
 /**
  * [query]가 이름 어디에든 나오는 악기만 남긴다. 맞는 악기가 없으면 "금관"처럼 묶음 이름으로 찾는다.
  * 빈 묶음은 뺀다.

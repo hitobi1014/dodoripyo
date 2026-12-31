@@ -134,6 +134,20 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `12 형식 파일을 읽으면 항목 메모가 이력으로 옮겨진다`() {
+        val result = parse(sample("format-12.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val tables = (result as ParseResult.Valid).data.tables
+        assertEquals("스케일", tables.bookSections.single().name)
+        assertEquals(
+            listOf(BackupItemNote("sessionItem", "item", "sessionItem", "손목 힘 빼기", createdAt = 7, updatedAt = 7)),
+            tables.itemNotes
+        )
+        assertTrue(tables.sessionItems.all { it.memo == null })
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

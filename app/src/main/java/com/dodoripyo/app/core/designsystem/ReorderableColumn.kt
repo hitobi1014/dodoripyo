@@ -30,7 +30,8 @@ val REORDER_ROW_HEIGHT = 64.dp
 
 /**
  * 손잡이를 끌어 순서를 바꾸는 목록. 행의 높이는 [REORDER_ROW_HEIGHT]여야 한다.
- * 손을 떼면 [onReorder]로 새 순서의 키를 알린다. [row]는 받은 손잡이를 행 앞에 그린다.
+ * 손을 떼면 [onReorder]로 새 순서의 키를 알린다. 끄는 동안 바뀌는 순서는 [onOrderPreview]로 알린다.
+ * 손잡이를 행의 앞과 뒤 어디에 그릴지는 [row]가 정한다.
  */
 @Composable
 fun <T> ReorderableColumn(
@@ -38,6 +39,7 @@ fun <T> ReorderableColumn(
     keyOf: (T) -> String,
     handleDescription: @Composable (T) -> String,
     onReorder: (List<String>) -> Unit,
+    onOrderPreview: (List<String>) -> Unit = {},
     row: @Composable (item: T, modifier: Modifier, handle: @Composable () -> Unit) -> Unit
 ) {
     // 끄는 동안에는 화면의 순서를 먼저 바꾼다.
@@ -47,6 +49,7 @@ fun <T> ReorderableColumn(
         order.addAll(items)
     }
     val currentOnReorder by rememberUpdatedState(onReorder)
+    val currentOnOrderPreview by rememberUpdatedState(onOrderPreview)
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val step = with(LocalDensity.current) { (REORDER_ROW_HEIGHT + DodoSpacing.small).toPx() }
@@ -60,6 +63,7 @@ fun <T> ReorderableColumn(
             else -> return
         }
         order.add(target, order.removeAt(index))
+        currentOnOrderPreview(order.map(keyOf))
         offset -= (target - index) * step
     }
 

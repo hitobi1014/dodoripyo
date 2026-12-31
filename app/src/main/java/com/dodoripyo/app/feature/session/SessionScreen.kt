@@ -78,9 +78,9 @@ fun SessionScreen(
             instrumentName = uiState.instrumentName,
             onCollapse = onCollapse,
             onPauseToggle = viewModel::onPauseToggle,
+            onOpenItems = { viewModel.onOpen(SessionDialog.Items) },
             onFinish = viewModel::onFinishRequest
         )
-        ProgressRow(session) { viewModel.onOpen(SessionDialog.Items) }
 
         val entry = uiState.currentEntry
         if (entry == null) {

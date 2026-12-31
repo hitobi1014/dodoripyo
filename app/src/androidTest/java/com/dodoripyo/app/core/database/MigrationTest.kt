@@ -5,6 +5,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.migration.MIGRATION_10_11
+import com.dodoripyo.app.core.database.migration.MIGRATION_11_12
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
@@ -196,6 +197,45 @@ class MigrationTest {
         }
     }
 
+    /** 연습마다 쓴 메모는 항목의 이력으로 옮긴다. */
+    @Test
+    fun migrate11To12MovesMemosToNotes() {
+        helper.createDatabase(NAME, 11).use {
+            it.execSQL("INSERT INTO instrument (id, name, color, updated_at) VALUES ('i', '플루트', 1, 5)")
+            it.execSQL(
+                "INSERT INTO item_category (id, name, sort_order, kind, updated_at) VALUES ('k', '기본기', 0, 'CUSTOM', 5)"
+            )
+            it.execSQL(
+                "INSERT INTO practice_item (id, category_id, name, type, default_targets, rest_seconds, " +
+                    "xp_per_rep, updated_at) VALUES ('p', 'k', '롱톤', 'REPS', '[1]', 60, 1, 5)"
+            )
+            it.execSQL(
+                "INSERT INTO practice_session (id, instrument_id, started_at, active_seconds, status, source, " +
+                    "routine_completed, updated_at) VALUES ('s', 'i', 1, 0, 'DONE', 'LIVE', 0, 5)"
+            )
+            listOf("'손목 힘 빼기'", "' '", "NULL").forEachIndexed { index, memo ->
+                it.execSQL(
+                    "INSERT INTO session_item (id, session_id, item_id, sort_order, active_seconds, " +
+                        "rest_seconds, memo, updated_at) VALUES ('row$index', 's', 'p', $index, 0, 60, $memo, 7)"
+                )
+            }
+        }
+
+        helper.runMigrationsAndValidate(NAME, 12, true, MIGRATION_11_12).use { db ->
+            db.query("SELECT item_id, session_item_id, body, created_at, pinned_at FROM item_note").use {
+                assertEquals(1, it.count)
+                assertTrue(it.moveToFirst())
+                assertEquals(listOf("p", "row0", "손목 힘 빼기"), List(3) { column -> it.getString(column) })
+                assertEquals(7L, it.getLong(3))
+                assertTrue(it.isNull(4))
+            }
+            db.query("SELECT COUNT(*) FROM session_item WHERE memo IS NOT NULL").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -218,7 +258,8 @@ class MigrationTest {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
-                MIGRATION_10_11
+                MIGRATION_10_11,
+                MIGRATION_11_12
             )
             .build()
         try {

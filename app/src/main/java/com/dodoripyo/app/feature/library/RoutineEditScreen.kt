@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoChip
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
@@ -103,10 +103,10 @@ fun RoutineEditScreen(onClose: () -> Unit, viewModel: RoutineEditViewModel = hil
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
             ) {
                 uiState.folders.forEach { folder ->
-                    FilterChip(
-                        selected = uiState.folder.trim() == folder,
-                        onClick = { viewModel.onFolderChange(folder) },
-                        label = { Text(folder) }
+                    DodoChip(
+                        label = folder,
+                        isSelected = uiState.folder.trim() == folder,
+                        onClick = { viewModel.onFolderChange(folder) }
                     )
                 }
             }

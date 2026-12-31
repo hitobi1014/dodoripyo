@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoSwitch
 import com.dodoripyo.app.core.designsystem.DodoTimeDialog
 import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.core.designsystem.rememberNotificationAccess
@@ -59,7 +59,7 @@ internal fun ReminderSection(
             label = stringResource(R.string.settings_reminder_on),
             modifier = Modifier.clickable { onChange(!reminder.isOn) }
         ) {
-            Switch(checked = reminder.isOn, onCheckedChange = onChange)
+            DodoSwitch(checked = reminder.isOn, onCheckedChange = onChange)
         }
         if (reminder.isOn) {
             if (!access.isEnabled) {

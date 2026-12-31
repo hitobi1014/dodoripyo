@@ -32,6 +32,14 @@ interface InstrumentDao {
     @Query("UPDATE instrument SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
     suspend fun unarchive(id: String, updatedAt: Long)
 
+    /** 이 악기로 연습하며 쓴 항목 메모. */
+    @Query(
+        "DELETE FROM item_note WHERE session_item_id IN (SELECT session_item.id FROM session_item " +
+            "JOIN practice_session ON practice_session.id = session_item.session_id " +
+            "WHERE practice_session.instrument_id = :id)"
+    )
+    suspend fun deleteNotes(id: String)
+
     /** 끝낸 연습 기록. 항목과 세트는 함께 지워진다. */
     @Query("DELETE FROM practice_session WHERE instrument_id = :id AND status = 'DONE'")
     suspend fun deleteRecords(id: String)
@@ -51,6 +59,8 @@ interface InstrumentDao {
     /** 악기와 그 악기의 연습 기록을 지운다. 곡, 교재, 루틴은 악기만 비우고 남긴다. */
     @Transaction
     suspend fun delete(id: String, now: Long) {
+        // 기록을 지우면 어느 악기의 메모인지 알 수 없으므로 먼저 지운다.
+        deleteNotes(id)
         deleteRecords(id)
         clearFromSongs(id, now)
         clearFromBooks(id, now)

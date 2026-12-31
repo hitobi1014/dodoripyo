@@ -100,8 +100,7 @@ class SessionEditFlowTest {
             compose.waitUntil(TIMEOUT_MS) { sets().all { it.doneAt != null } }
 
             // 항목을 지우면 확인을 거쳐 다음 항목으로 넘어간다.
-            described(string(R.string.session_item_menu)).performClick()
-            text(string(R.string.session_remove_item)).performClick()
+            described(string(R.string.session_remove_item)).performClick()
             text(string(R.string.session_remove_item_confirm)).performClick()
             text("스케일")
             runBlocking {
@@ -249,7 +248,7 @@ class SessionEditFlowTest {
             text(string(R.string.session_memo_add)).performClick()
             text(string(R.string.session_memo_title))
             compose.onNode(hasSetTextAction()).performTextReplacement("손목 힘 빼기")
-            text(string(R.string.save)).performClick()
+            text(string(R.string.note_save)).performClick()
             compose.waitUntil(TIMEOUT_MS) {
                 compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()
             }

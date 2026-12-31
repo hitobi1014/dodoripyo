@@ -1,6 +1,7 @@
 package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ fun DodoOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -55,6 +57,7 @@ fun DodoOutlinedButton(
         shape = ButtonShape,
         border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        contentPadding = contentPadding,
         content = content
     )
 }

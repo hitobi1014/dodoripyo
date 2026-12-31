@@ -14,14 +14,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +36,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
+import com.dodoripyo.app.core.designsystem.DodoSheet
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.BookChapter
@@ -90,13 +88,9 @@ internal fun ChapterHeader(chapter: ChapterRef, sets: List<SessionSet>, actions:
 }
 
 /** 이번에 연습할 번호를 여러 개 고르는 창. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChapterSheet(entry: SessionEntry, onConfirm: (Set<String>) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    DodoSheet(onDismiss = onDismiss) {
         ChapterPicker(entry, onConfirm)
     }
 }

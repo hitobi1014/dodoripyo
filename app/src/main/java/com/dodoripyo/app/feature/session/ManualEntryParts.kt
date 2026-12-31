@@ -5,27 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoDatePickerDialog
-import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.domain.model.ItemType
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** 항목 하나와 세트 입력칸. */
 @Composable
@@ -100,33 +91,4 @@ private fun SetFields(type: ItemType, set: ManualSetInput, showErrors: Boolean, 
             keyboardType = KeyboardType.Number
         )
     }
-}
-
-/** 오늘까지만 고를 수 있는 달력. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PastDateDialog(date: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    // 달력은 UTC 자정의 밀리초로 날짜를 다룬다.
-    fun millis(day: LocalDate) = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = millis(date),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= millis(today)
-
-            override fun isSelectableYear(year: Int) = year <= today.year
-        }
-    )
-    DodoDatePickerDialog(
-        onDismiss = onDismiss,
-        confirm = DodoDialogAction(
-            text = stringResource(R.string.saved_done),
-            onClick = {
-                state.selectedDateMillis?.let {
-                    onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
-                }
-                onDismiss()
-            }
-        ),
-        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
-    ) { DatePicker(state = state) }
 }

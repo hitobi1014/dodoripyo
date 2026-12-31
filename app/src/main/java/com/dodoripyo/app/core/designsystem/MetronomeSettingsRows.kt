@@ -3,8 +3,6 @@ package com.dodoripyo.app.core.designsystem
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,10 +27,9 @@ internal fun MetronomeSettingsRows(
     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
     DodoSettingRow(stringResource(R.string.metronome_volume)) {
         val description = stringResource(R.string.metronome_volume)
-        Slider(
+        DodoSlider(
             value = settings.volume,
             onValueChange = onVolumeChange,
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.weight(1f).padding(start = DodoSpacing.xLarge).semantics {
                 contentDescription =
                     description

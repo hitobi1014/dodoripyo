@@ -25,6 +25,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoDateDialog
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
@@ -60,7 +61,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
     var isPickingDate by rememberSaveable { mutableStateOf(false) }
     var isPickingTime by rememberSaveable { mutableStateOf(false) }
     if (isPickingDate) {
-        PastDateDialog(uiState.date, uiState.today, viewModel::onDate) { isPickingDate = false }
+        DodoDateDialog(uiState.date, uiState.today, viewModel::onDate) { isPickingDate = false }
     }
     if (isPickingTime) {
         DodoTimeDialog(uiState.time, viewModel::onTime) { isPickingTime = false }

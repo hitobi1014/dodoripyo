@@ -22,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -269,31 +267,6 @@ private fun ActionLayout(modifier: Modifier, content: @Composable () -> Unit) {
             }
         }
     }
-}
-
-/** 달력을 담는 모달. 달력은 최소 너비가 정해져 있어 Material 창에 앱의 테두리와 버튼을 입힌다. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DodoDatePickerDialog(
-    onDismiss: () -> Unit,
-    confirm: DodoDialogAction,
-    cancel: DodoDialogAction,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            DialogActions(
-                confirm,
-                cancel,
-                // Material이 오른쪽 6dp, 아래 8dp를 이미 띄운다.
-                Modifier.padding(start = DodoSpacing.screen, end = 14.dp, bottom = DodoSpacing.medium)
-            )
-        },
-        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, DialogShape),
-        shape = DialogShape,
-        content = content
-    )
 }
 
 @Preview

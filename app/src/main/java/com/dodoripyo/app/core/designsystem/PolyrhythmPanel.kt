@@ -18,10 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -201,7 +198,7 @@ private fun LineSettings(
                 enabled = line.count < PolyrhythmLine.COUNT_RANGE.last
             ) { onChange(line.copy(count = line.count + 1)) }
             val switchDescription = stringResource(R.string.poly_sound_on, name)
-            Switch(
+            DodoSwitch(
                 checked = line.isOn,
                 onCheckedChange = { onChange(line.copy(isOn = it)) },
                 modifier = Modifier
@@ -212,11 +209,10 @@ private fun LineSettings(
         Row(verticalAlignment = Alignment.CenterVertically) {
             SoundButton(name, line.sound, onSoundChange)
             val volumeDescription = stringResource(R.string.poly_volume, name)
-            Slider(
+            DodoSlider(
                 value = line.volume,
                 onValueChange = { onChange(line.copy(volume = it)) },
                 enabled = line.isOn,
-                colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = DodoSpacing.card)

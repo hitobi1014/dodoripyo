@@ -121,6 +121,7 @@ Room 테이블 16개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | routine\_item | routine\_id, item\_id, sort\_order, targets, rest\_seconds | routine 삭제 시 함께 삭제. 타입은 항목에서 읽으므로 루틴에 담겼거나 연습 기록이 있는 항목은 타입을 바꾸지 못함 |
 | practice\_session | instrument\_id, routine\_id, started\_at, ended\_at, active\_seconds, status, source, routine\_completed, memo | status = IN\_PROGRESS, DONE. source = LIVE, MANUAL (Q23) |
 | session\_item | session\_id, item\_id, sort\_order, active\_seconds, metro\_bpm, metro\_beats, metro\_subdivision, metro\_beat\_unit, metro\_rhythm, metro\_accents, memo, rest\_seconds, chapter\_id | chapter\_id는 교재 항목을 담을 때의 현재 챕터. session 삭제 시 함께 삭제 |
+| item\_note | item\_id, session\_item\_id, body, created\_at, pinned\_at | v12에서 추가. 항목 메모의 이력. 세션 항목을 지우면 session\_item\_id만 비운다. v11까지의 session\_item.memo는 여기로 옮겼고 그 열은 더 쓰지 않는다 |
 | set\_log | session\_item\_id, set\_index, target, actual, bpm, done\_at, timer\_remaining\_ms, chapter\_id | chapter\_id는 그 세트에서 연습한 교재 번호(v11). done\_at이 비어 있으면 미완료. 세션 종료 시 미완료 행 삭제 (Q20) |
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
@@ -139,7 +140,7 @@ Room 테이블 16개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 **첫 사용 안내(#212)**: 화면은 `Modifier.coachTarget`으로 자리만 알리고, 안내의 순서와 문구는 feature/guide에 둔다. DodoripyoApp이 화면 전체를 덮는 자리에 GuideOverlay를 그린다. 기준 자리(anchor)가 나타나면 시작하고 화면에 없는 자리는 건너뛴다. UI 테스트는 seen\_guides를 채운 DataStore로 시작한다.
 
-**백업 파일 형식**: 지금은 12이고(4에서 미니 메트로놈 펼침 설정, 5에서 교재와 챕터, 6에서 곡 즐겨찾기, 7에서 곡 폴더, 8에서 구간별 템포와 구간 반복, 9에서 폴리리듬, 10에서 홈 캐릭터, 11에서 연습 알림, 12에서 교재 섹션과 세트별 번호를 더함) 1~11 형식도 가져온다.
+**백업 파일 형식**: 지금은 13이고(4에서 미니 메트로놈 펼침 설정, 5에서 교재와 챕터, 6에서 곡 즐겨찾기, 7에서 곡 폴더, 8에서 구간별 템포와 구간 반복, 9에서 폴리리듬, 10에서 홈 캐릭터, 11에서 연습 알림, 12에서 교재 섹션과 세트별 번호, 13에서 항목 메모 이력을 더함) 1~12 형식도 가져온다.
 
 **인덱스**: practice\_session(started\_at), practice\_session(instrument\_id), session\_item(item\_id), set\_log(session\_item\_id), practice\_item(category\_id). 항목별 이전 기록과 잔디 쿼리가 이 인덱스를 쓴다. 나머지 외래키 컬럼에도 인덱스를 둔다: session\_item(session\_id), routine\_item(routine\_id), routine\_item(item\_id), song(instrument\_id), song\_folder\_item(song\_id), routine(instrument\_id), practice\_session(routine\_id), active\_session\_state(session\_id). practice\_item(song\_id)는 고유 인덱스다.
 
@@ -174,7 +175,7 @@ class SessionViewModel(...) : ViewModel() {
 | 기록 홈 | 잔디(날짜별 분), 연속 연습일, 진행 중 세션 여부, 최근 세션 | 루틴으로 시작, 자유 기록 시작, 사후 입력, 악기 필터 |
 | 전체 기록 | 달력·목록 구분, 보는 달의 날짜별 악기 시간, 이 달의 악기별 합계, 고른 날과 그날 기록 | 달 넘기기, 날짜 고르기, 악기 필터, 달력·목록 전환, 지난 연습 추가 |
 | 이어서 하기 바 (하단 탭 공통) | 지금 항목 이름, 연습·휴식·일시정지 구분, 연습 시간 또는 남은 휴식 시간 | 연습 진행 화면 열기 |
-| 연습 진행 | 경과 시간, 항목 목록(세트별 목표·실제·완료), 현재 항목, 지난번 기록, 휴식 남은 시간, 미니 메트로놈, 일시정지 | 세트 체크·취소, 실제 회수 수정, 세트 추가·삭제, 다음 항목, 항목 추가·순서 변경, 메트로놈 조작, 일시정지, 종료 |
+| 연습 진행 | 경과 시간, 항목 목록(세트별 목표·실제·완료), 현재 항목, 지난번 기록, 항목별 메모 이력, 휴식 남은 시간, 미니 메트로놈, 일시정지 | 세트 체크·취소, 실제 회수 수정, 세트 추가·삭제, 다음 항목, 항목 추가·순서 변경, 메모 추가·수정·고정·삭제, 메트로놈 조작, 일시정지, 종료 |
 | 세션 요약 | 총 시간, 항목별 완료 세트·BPM, 미완료 세트 수, 얻을 XP, 레벨 업 여부, 루틴 변경 여부 | 메모 입력, 저장, 저장하지 않고 끝내기, 루틴에 반영, 돌아가기 |
 | 항목·루틴 관리 | 카테고리별 항목, 루틴 폴더·즐겨찾기, 검색어 | 항목·카테고리·루틴 추가·수정·보관, 항목 이전 기록 보기 |
 | 메트로놈 | BPM, 박자, 리듬 패턴, 박별 강세, 소리, 음량, 예비 박, 템포 올리기, 재생 중, 예비 박 중, 현재 박, 선택된 곡, 구간과 지금 마디, 폴리리듬 두 줄과 지금 칸 | 재생·정지, 값 변경, 박 누르기, 탭 템포, 빠르기말 고르기, 곡에 저장, 구간에서 시작, 구간 재생 켜기·끄기, 반복, 기본·폴리리듬 전환, 줄 바꾸기 |
@@ -217,7 +218,7 @@ class SessionViewModel(...) : ViewModel() {
 - **상태 흐름**: 없음 → 진행 중(연습 ↔ 휴식, 일시정지) → 요약 → 완료. 진행 중 세션은 한 번에 하나만 허용한다.
 - **시간은 시각으로 계산**: 타이머를 1초마다 더하지 않고, 시작 시각·일시정지 시각을 저장해 화면에서 계산한다. 앱이 죽었다 살아나도 시간이 맞는다.
 - **즉시 저장**: 세트 체크, 항목 추가·이동, 휴식 시작을 바로 DB에 쓴다. 앱을 다시 열면 IN\_PROGRESS 세션과 active\_session\_state로 진행 화면을 복구한다.
-- **항목별 시간(Q28)**: 항목이 현재 항목이 된 시각부터 다음 항목으로 넘어갈 때까지(일시정지 제외)를 session\_item.active\_seconds에 더한다.
+- **항목별 시간(Q28)**: 항목이 현재 항목이 된 시각부터 다음 항목으로 넘어갈 때까지(일시정지 제외)를 session\_item.active\_seconds에 더한다. 연습 중 화면에는 보이지 않고(#215) 기록에만 쓴다.
 - **알림**: 진행 중에는 "연습 중 12:34"를 보여 주는 고정 알림을 띄운다. Android 13 이상은 알림 권한을 처음 연습을 시작할 때 요청한다.
 - **세트 타이머 끝 알림**: 시간형 세트의 타이머가 끝나면 휴식 끝과 다른 소리와 긴 진동 한 번으로 알린다. 울리는 조건은 휴식 끝 알림과 같고, 직접 체크하거나 취소하면 울리지 않는다.
 - **휴식 끝 알림**: 앱이 화면에 있거나 메트로놈이 울리는 중이면 바로 진동·소리로 알린다. 앱이 백그라운드일 때의 처리는 D8. 백그라운드 휴식은 '연습 중' 알림과 별도의 카운트다운 알림으로 띄우고, 끝나는 시각에 시스템이 지운다.

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +38,7 @@ import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoSwitch
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
@@ -61,7 +61,7 @@ internal fun SplitCard(isSplit: Boolean, onChange: (Boolean) -> Unit) {
                 Caption(stringResource(R.string.book_split_hint))
             }
             // 줄 전체가 눌리므로 스위치는 표시만 한다.
-            Switch(checked = isSplit, onCheckedChange = null)
+            DodoSwitch(checked = isSplit, onCheckedChange = null)
         }
     }
 }

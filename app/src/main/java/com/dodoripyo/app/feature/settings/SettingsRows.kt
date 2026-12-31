@@ -12,8 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +25,7 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
+import com.dodoripyo.app.core.designsystem.DodoSlider
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.core.designsystem.numberText
@@ -79,10 +78,9 @@ internal fun A4Row(a4Hz: Int, onStep: (Int) -> Unit) {
 internal fun VolumeRow(volume: Float, onChange: (Float) -> Unit) {
     DodoSettingRow(stringResource(R.string.metronome_volume)) {
         val description = stringResource(R.string.metronome_volume)
-        Slider(
+        DodoSlider(
             value = volume,
             onValueChange = onChange,
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.padding(start = DodoSpacing.card).semantics { contentDescription = description }
         )
     }

@@ -1,8 +1,14 @@
 package com.dodoripyo.app.core.backup
 
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 
 /** 형식 [from]의 파일을 [from] + 1 형식으로 바꾼다. 바꿀 것이 없어도 등록해 빠진 단계를 테스트가 잡게 한다. */
 internal typealias BackupMigration = (JsonObject) -> JsonObject
@@ -33,8 +39,33 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 10 → 11: 연습 알림 설정이 생겼다. 기본값(꺼짐)이 있어 손댈 것이 없다.
     10 to { root -> root },
     // 11 → 12: 교재 섹션과 세트마다의 챕터가 생겼다. 예전 교재는 섹션이 없고, 세트의 챕터는 항목의 값을 따른다.
-    11 to { root -> root }
+    11 to { root -> root },
+    // 12 → 13: 연습마다 하나이던 항목 메모가 이력이 되었다. DB의 11 → 12 변환과 같게 옮긴다.
+    12 to ::moveItemMemosToNotes
 )
+
+private fun moveItemMemosToNotes(root: JsonObject): JsonObject {
+    val tables = root["tables"] as? JsonObject ?: return root
+    val rows = (tables["sessionItems"] as? JsonArray)?.map { it.jsonObject } ?: return root
+    val notes = rows.mapNotNull { row ->
+        val memo = (row["memo"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: return@mapNotNull null
+        val id = row["id"] ?: return@mapNotNull null
+        val updatedAt = row["updatedAt"] ?: return@mapNotNull null
+        buildJsonObject {
+            put("id", id)
+            put("itemId", row["itemId"] ?: JsonNull)
+            put("sessionItemId", id)
+            put("body", memo)
+            put("createdAt", updatedAt)
+            put("updatedAt", updatedAt)
+        }
+    }
+    val cleared = JsonArray(rows.map { JsonObject(it + ("memo" to JsonNull)) })
+    return JsonObject(
+        root + ("tables" to JsonObject(tables + mapOf("sessionItems" to cleared, "itemNotes" to JsonArray(notes))))
+    )
+}
 
 /** [root]를 현재 형식까지 단계마다 변환한다. 현재 형식이면 그대로 돌려준다. */
 internal fun migrateToCurrent(root: JsonObject, version: Int): JsonObject {

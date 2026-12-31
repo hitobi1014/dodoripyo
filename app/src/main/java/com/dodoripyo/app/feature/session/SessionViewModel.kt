@@ -1,14 +1,15 @@
 package com.dodoripyo.app.feature.session
 
-import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.data.repository.InstrumentRepository
+import com.dodoripyo.app.data.repository.ItemNoteRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.PracticeItem
+import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.service.SessionMetronome
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
@@ -42,6 +44,7 @@ private const val REST_EXTENSION_SECONDS = 15
 @HiltViewModel
 class SessionViewModel @Inject constructor(
     private val repository: SessionRepository,
+    private val noteRepository: ItemNoteRepository,
     itemRepository: PracticeItemRepository,
     instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
@@ -79,6 +82,11 @@ class SessionViewModel @Inject constructor(
         .distinctUntilChangedBy { it?.id }
 
     private val previous = currentEntry.mapLatest { entry -> entry?.let { repository.previousRecord(it.itemId) } }
+
+    private val notes = repository.observeActive()
+        .map { it?.id }
+        .distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(emptyMap()) else noteRepository.observeBySession(id) }
 
     private val recentRecords = dialog
         .map { open -> (open as? SessionDialog.EditSet)?.takeIf { it.recentOf != null } }
@@ -120,13 +128,14 @@ class SessionViewModel @Inject constructor(
     val uiState: StateFlow<SessionUiState> = combine(
         base,
         miniMetronome,
-        previous,
+        combine(previous, notes) { record, itemNotes -> record to itemNotes },
         recentRecords,
         settingsRepository.settings.map { it.isMiniMetronomeExpanded }.distinctUntilChanged()
-    ) { state, mini, record, recent, isExpanded ->
+    ) { state, mini, (record, itemNotes), recent, isExpanded ->
         state.copy(
             metronome = mini,
             previous = record,
+            notes = itemNotes,
             recentRecords = recent,
             isMetronomeExpandedByDefault = isExpanded
         )
@@ -245,10 +254,17 @@ class SessionViewModel @Inject constructor(
         edit { repository.removeSet(setId) }
     }
 
-    fun onMemoSave(entryId: String, memo: String) {
+    /** 새 메모를 남기고 연습으로 돌아간다. */
+    fun onNoteAdd(entry: SessionEntry, body: String) {
         dialog.value = null
-        edit { repository.setMemo(entryId, memo) }
+        edit { noteRepository.add(entry.itemId, entry.id, body) }
     }
+
+    fun onNoteEdit(noteId: String, body: String) = edit { noteRepository.update(noteId, body) }
+
+    fun onNotePin(noteId: String, isPinned: Boolean) = edit { noteRepository.setPinned(noteId, isPinned) }
+
+    fun onNoteDelete(noteId: String) = edit { noteRepository.delete(noteId) }
 
     fun onReorder(entryIds: List<String>) = edit { repository.reorder(entryIds) }
 

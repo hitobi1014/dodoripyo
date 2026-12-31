@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
+import com.dodoripyo.app.core.designsystem.DodoFloatingButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.core.designsystem.InstrumentChips
@@ -130,12 +130,9 @@ fun RoutinesContent(
                 }
             }
         }
-        ExtendedFloatingActionButton(
+        DodoFloatingButton(
+            text = stringResource(R.string.routines_add),
             onClick = onAddRoutine,
-            icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routines_add)) },
-            text = { Text(stringResource(R.string.routines_add)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = DodoSpacing.screen)
         )
     }

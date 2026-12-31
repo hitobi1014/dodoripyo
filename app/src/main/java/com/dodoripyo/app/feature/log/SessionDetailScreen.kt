@@ -153,7 +153,7 @@ private fun ItemCard(item: PracticedItem, onClick: () -> Unit) {
                 Caption(stringResource(R.string.duration_minutes, item.activeSeconds / 60))
                 if (item.sets.isEmpty()) item.chapter?.let { ChapterTitle(it) }
                 SetLines(item.type, item.sets)
-                item.memo?.let { Caption(it) }
+                item.notes.forEach { Caption(it) }
             }
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.detail_item_history))
         }

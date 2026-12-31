@@ -17,11 +17,11 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 12
+        const val FORMAT_VERSION = 13
     }
 }
 
-/** Room의 테이블 16개. 보관한 행도 모두 담는다. */
+/** Room의 테이블 17개. 보관한 행도 모두 담는다. */
 @Serializable
 data class BackupTables(
     val instruments: List<BackupInstrument>,
@@ -39,7 +39,8 @@ data class BackupTables(
     val bookChapters: List<BackupBookChapter> = emptyList(),
     val songFolders: List<BackupSongFolder> = emptyList(),
     val songFolderItems: List<BackupSongFolderItem> = emptyList(),
-    val bookSections: List<BackupBookSection> = emptyList()
+    val bookSections: List<BackupBookSection> = emptyList(),
+    val itemNotes: List<BackupItemNote> = emptyList()
 )
 
 /** 사용자 설정과 메트로놈의 마지막 값. 권한을 물었는지 같은 기기 상태는 담지 않는다. */
@@ -273,6 +274,17 @@ data class BackupSessionItem(
     val metroRhythm: String? = null,
     val metroAccents: String? = null,
     val chapterId: String? = null
+)
+
+@Serializable
+data class BackupItemNote(
+    val id: String,
+    val itemId: String,
+    val sessionItemId: String? = null,
+    val body: String,
+    val createdAt: Long,
+    val pinnedAt: Long? = null,
+    val updatedAt: Long
 )
 
 @Serializable

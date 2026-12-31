@@ -28,8 +28,6 @@ data class SessionEntry(
     val isSongCategory: Boolean = false,
     /** 항목에 적어 둔 메모. */
     val itemMemo: String? = null,
-    /** 이번 세션에서 적은 메모. */
-    val memo: String? = null,
     /** 교재 항목이면 고를 수 있는 번호. */
     val bookChapters: List<BookChapter> = emptyList()
 ) {

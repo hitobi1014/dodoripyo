@@ -17,14 +17,19 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
     fun observeRecords(): Flow<List<PracticeRecord>> = combine(
         database.practiceSessionDao().observeDone(),
         database.sessionItemDao().observeDone(),
-        database.setLogDao().observeDone(),
+        combine(
+            database.setLogDao().observeDone(),
+            database.itemNoteDao().observeWrittenInSessions(),
+            ::Pair
+        ),
         // 보관한 항목도 이름을 보여 줘야 한다.
         database.practiceItemDao().observeAll(),
         database.bookDao().observeAllChapters()
-    ) { sessions, rows, sets, items, chapters ->
+    ) { sessions, rows, (sets, notes), items, chapters ->
         val itemsById = items.associateBy { it.id }
         val chaptersById = chapters.associateBy { it.id }
         val setsByRow = sets.groupBy { it.sessionItemId }
+        val notesByRow = notes.groupBy { it.sessionItemId }
         val rowsBySession = rows.groupBy { it.sessionId }
         sessions.map { session ->
             PracticeRecord(
@@ -47,7 +52,8 @@ class HistoryRepository @Inject constructor(private val database: AppDatabase) {
                         xpPerRep = item.xpPerRep,
                         activeSeconds = row.activeSeconds,
                         sets = done.map { DoneSet(it.actual, it.bpm, chapterOf(it.chapterId ?: row.chapterId)) },
-                        memo = row.memo,
+                        // 연습 중에 항목을 바꿨으면 바꾸기 전 항목의 메모는 뺀다.
+                        notes = notesByRow[row.id].orEmpty().filter { it.itemId == item.id }.map { it.body },
                         chapter = chapterOf(row.chapterId)
                     )
                 }

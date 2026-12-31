@@ -154,6 +154,17 @@ class BackupParserTest {
     }
 
     @Test
+    fun `메모 참조가 맞으면 통과하고 깨지면 거부한다`() {
+        val note = BackupItemNote("note", tables.practiceItems.first().id, null, "느리게", createdAt = 1, updatedAt = 1)
+        val written = note.copy(id = "note2", sessionItemId = tables.sessionItems.first().id)
+
+        val good = data.copy(tables = tables.copy(itemNotes = listOf(note, written)))
+        assertEquals(ParseResult.Valid(good), parse(json(good)))
+        assertBroken(tables.copy(itemNotes = listOf(note.copy(itemId = "none"))))
+        assertBroken(tables.copy(itemNotes = listOf(note.copy(sessionItemId = "none"))))
+    }
+
+    @Test
     fun `겹치는 id와 모르는 값은 거부한다`() {
         assertBroken(tables.copy(setLogs = listOf(setLog, setLog)))
         assertBroken(tables.copy(practiceSessions = listOf(session.copy(status = "PAUSED"))))

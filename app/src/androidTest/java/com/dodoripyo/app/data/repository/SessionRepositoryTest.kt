@@ -190,16 +190,14 @@ class SessionRepositoryTest : DaoTest() {
     }
 
     @Test
-    fun reorderKeepsCurrentItemAndMemoIsSaved() = runTest {
+    fun reorderKeepsCurrentItem() = runTest {
         repository.start("instrument", "routine", now = 0)
         val ids = active().entries.map { it.id }
 
-        repository.setMemo(ids[0], " slow ", now = 1)
         repository.reorder(ids.reversed(), now = 2)
 
         assertEquals(ids.reversed(), active().entries.map { it.id })
         assertEquals(1, active().clock.currentIndex)
-        assertEquals("slow", active().entries[1].memo)
     }
 
     @Test
@@ -211,7 +209,6 @@ class SessionRepositoryTest : DaoTest() {
         repository.setActual(first.sets[0].id, 5, now = 1_100)
         repository.setDone(first.sets[0].id, true, now = 1_200, bpm = 80)
         repository.setDone(first.sets[1].id, true, now = 1_300, bpm = 84)
-        repository.setMemo(first.id, "slow", now = 1_400)
         // 끝나지 않은 세션은 보지 않는다.
         assertNull(repository.previousRecord("item"))
         repository.finish(now = 2_000)
@@ -220,7 +217,7 @@ class SessionRepositoryTest : DaoTest() {
         repository.start("instrument", "routine", now = 3_000)
         repository.finish(now = 4_000)
 
-        assertEquals(PreviousRecord(listOf(5, 3), 84, "slow"), repository.previousRecord("item"))
+        assertEquals(PreviousRecord(listOf(5, 3), 84), repository.previousRecord("item"))
     }
 
     @Test
@@ -402,7 +399,6 @@ class SessionRepositoryTest : DaoTest() {
     fun replacingAnItemRestartsItsSetsFromTheNewItem() = runTest {
         repository.start("instrument", "routine", now = 0)
         val first = active().entries[0]
-        repository.setMemo(first.id, "memo", now = 1)
         repository.setDone(first.sets[0].id, true, now = 2)
 
         repository.replaceItem(first.id, "second", now = 3)
@@ -413,7 +409,6 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(listOf(5, 3, 2), replaced.sets.map { it.target })
         assertEquals(listOf(false, false, false), replaced.sets.map { it.isDone })
         assertEquals(60, replaced.restSeconds)
-        assertNull(replaced.memo)
         assertEquals(0, replaced.activeSeconds)
         assertNull(active().clock.restEndsAt)
     }

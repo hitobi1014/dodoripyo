@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.DodoSwitch
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.PickerSheet
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
@@ -56,7 +56,7 @@ internal fun SongSectionsEditor(form: SongForm, onChange: (SongForm) -> Unit) {
                     onChange(form.withSectionsOn(it))
                 }
             ) {
-                Switch(checked = form.isSectionsOn, onCheckedChange = null)
+                DodoSwitch(checked = form.isSectionsOn, onCheckedChange = null)
             }
         }
         Caption(

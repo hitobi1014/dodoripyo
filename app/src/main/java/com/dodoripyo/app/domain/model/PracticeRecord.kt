@@ -26,7 +26,8 @@ data class PracticedItem(
     val xpPerRep: Int,
     val activeSeconds: Int,
     val sets: List<DoneSet>,
-    val memo: String? = null,
+    /** 이 연습에서 쓴 메모. 쓴 순서다. */
+    val notes: List<String> = emptyList(),
     /** 교재 항목이면 담을 때의 번호. 끝낸 세트가 없을 때만 쓴다. */
     val chapter: ChapterRef? = null
 ) {

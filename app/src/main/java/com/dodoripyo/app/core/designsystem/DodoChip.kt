@@ -18,11 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
 private val ChipHeight = 40.dp
+private const val DISABLED_ALPHA = 0.4f
 
 /** 나란히 놓고 고르는 칩. 켜지면 옅은 강조 바탕과 테두리로 바뀐다. 앞에 [icon]이나 색 점([dot])을 둘 수 있다. */
 @Composable
@@ -31,6 +33,7 @@ fun DodoChip(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     @DrawableRes icon: Int? = null,
     dot: Color? = null
 ) {
@@ -38,7 +41,8 @@ fun DodoChip(
     Surface(
         selected = isSelected,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        enabled = enabled,
         shape = RoundedCornerShape(DodoRadius.button),
         color = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
         contentColor = if (isSelected) colors.primary else colors.onSurface,
