@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dodoripyo.app.domain.model.A4_HZ_RANGE
 import com.dodoripyo.app.domain.model.AccentColor
@@ -20,12 +21,16 @@ import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.decodeAccents
 import com.dodoripyo.app.domain.model.encodeAccents
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.model.reminderDays
+import com.dodoripyo.app.domain.model.reminderTime
 import com.dodoripyo.app.domain.progress.LevelIcon
+import com.dodoripyo.app.domain.progress.ReminderUsage
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -106,6 +111,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[LAST_TAB] = app.lastTab.name
             it[MINI_METRONOME_EXPANDED] = app.isMiniMetronomeExpanded
             it.putHomeIcon(app.homeIcon)
+            it.put(app.reminder)
             it[METRONOME_BPM] = metronome.bpm
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
@@ -140,6 +146,24 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         dataStore.edit { it.putHomeIcon(icon) }
     }
 
+    suspend fun updateReminder(change: (PracticeReminder) -> PracticeReminder) {
+        dataStore.edit { it.put(change(it.toReminder())) }
+    }
+
+    /** 앱을 연 때와 알림을 보낸 때. 이 기기의 상태라 백업하지 않는다. */
+    val reminderUsage: Flow<ReminderUsage> = preferences
+        .map { ReminderUsage(lastOpenedAt = it[LAST_OPENED_AT], lastSentAt = it[REMINDER_SENT_AT]) }
+        .distinctUntilChanged()
+
+    suspend fun markOpened(at: Long) = set(LAST_OPENED_AT, at)
+
+    suspend fun markReminderSent(at: Long) = set(REMINDER_SENT_AT, at)
+
+    /** 저장 화면에서 연습 알림을 이미 권했는지. */
+    suspend fun isReminderOffered(): Boolean = preferences.first()[REMINDER_OFFERED] == true
+
+    suspend fun markReminderOffered() = set(REMINDER_OFFERED, true)
+
     suspend fun setLastTab(tab: AppTab) = set(LAST_TAB, tab.name)
 
     suspend fun isDefaultDataInitialized(): Boolean = preferences.first()[DEFAULT_DATA_INITIALIZED] == true
@@ -156,6 +180,22 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
     private fun MutablePreferences.putHomeIcon(icon: LevelIcon?) {
         if (icon == null) remove(HOME_ICON) else this[HOME_ICON] = icon.name
+    }
+
+    private fun MutablePreferences.put(reminder: PracticeReminder) {
+        this[REMINDER_ON] = reminder.isOn
+        val time = reminder.time
+        if (time == null) remove(REMINDER_TIME) else this[REMINDER_TIME] = time.toSecondOfDay() / 60
+        this[REMINDER_DAYS] = reminder.days.sorted().joinToString("") { it.value.toString() }
+    }
+
+    private fun Preferences.toReminder(): PracticeReminder {
+        val defaults = PracticeReminder()
+        return PracticeReminder(
+            isOn = this[REMINDER_ON] ?: defaults.isOn,
+            time = reminderTime(this[REMINDER_TIME]),
+            days = reminderDays(this[REMINDER_DAYS].orEmpty().map { it.digitToIntOrNull() ?: 0 })
+        )
     }
 
     private fun MutablePreferences.put(aids: PracticeAids) {
@@ -233,7 +273,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             streakMinMinutes = this[STREAK_MIN_MINUTES] ?: defaults.streakMinMinutes,
             lastTab = enumOr(this[LAST_TAB], defaults.lastTab),
             isMiniMetronomeExpanded = this[MINI_METRONOME_EXPANDED] ?: defaults.isMiniMetronomeExpanded,
-            homeIcon = LevelIcon.entries.firstOrNull { it.name == this[HOME_ICON] }
+            homeIcon = LevelIcon.entries.firstOrNull { it.name == this[HOME_ICON] },
+            reminder = toReminder()
         )
     }
 
@@ -269,6 +310,12 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val LAST_TAB = stringPreferencesKey("last_tab")
         val MINI_METRONOME_EXPANDED = booleanPreferencesKey("mini_metronome_expanded")
         val HOME_ICON = stringPreferencesKey("home_icon")
+        val REMINDER_ON = booleanPreferencesKey("reminder_on")
+        val REMINDER_TIME = intPreferencesKey("reminder_time")
+        val REMINDER_DAYS = stringPreferencesKey("reminder_days")
+        val REMINDER_SENT_AT = longPreferencesKey("reminder_sent_at")
+        val REMINDER_OFFERED = booleanPreferencesKey("reminder_offered")
+        val LAST_OPENED_AT = longPreferencesKey("last_opened_at")
         val METRONOME_BPM = intPreferencesKey("metronome_bpm")
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")

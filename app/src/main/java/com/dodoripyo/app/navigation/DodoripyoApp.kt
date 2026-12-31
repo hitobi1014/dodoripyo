@@ -63,6 +63,7 @@ private val NavDestination.isTopLevel: Boolean
 @Composable
 fun DodoripyoApp(
     openSessionRequests: Flow<Unit> = emptyFlow(),
+    openHomeRequests: Flow<Unit> = emptyFlow(),
     launchViewModel: LaunchViewModel = hiltViewModel(),
     sessionBarViewModel: SessionBarViewModel = hiltViewModel()
 ) {
@@ -264,6 +265,9 @@ fun DodoripyoApp(
         // 화면 그래프가 만들어진 뒤에 받는다.
         LaunchedEffect(Unit) {
             merge(launchViewModel.resumeSession, openSessionRequests).collect { openSession() }
+        }
+        LaunchedEffect(Unit) {
+            openHomeRequests.collect { navController.popBackStack(LogRoute, inclusive = false) }
         }
     }
 }

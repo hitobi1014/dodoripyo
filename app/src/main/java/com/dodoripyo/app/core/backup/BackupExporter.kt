@@ -8,6 +8,7 @@ import com.dodoripyo.app.core.database.readBackupTables
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.encodeAccents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -91,11 +92,18 @@ class BackupExporter @Inject constructor(
                 miniMetronomeExpanded = app.isMiniMetronomeExpanded,
                 sectionLoop = aids.loopSections,
                 polyrhythm = settingsRepository.polyrhythm.first().toBackup(),
-                homeIcon = app.homeIcon?.name
+                homeIcon = app.homeIcon?.name,
+                reminder = app.reminder.toBackup()
             )
         )
     }
 }
+
+private fun PracticeReminder.toBackup() = BackupReminder(
+    on = isOn,
+    minuteOfDay = time?.let { it.toSecondOfDay() / 60 },
+    days = days.map { it.value }.sorted()
+)
 
 private fun Polyrhythm.toBackup() =
     BackupPolyrhythm(selected = isSelected, bpm = bpm, upper = upper.toBackup(), lower = lower.toBackup())

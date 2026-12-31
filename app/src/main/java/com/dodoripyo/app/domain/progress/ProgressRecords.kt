@@ -4,6 +4,7 @@ import com.dodoripyo.app.domain.model.PracticeRecord
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** 성장 계산에 넣는 끝난(DONE) 세션 하나. 계산한 값은 저장하지 않는다. */
 data class SessionRecord(
@@ -26,3 +27,7 @@ internal fun SessionRecord.date(zone: ZoneId): LocalDate = Instant.ofEpochMilli(
 internal fun secondsByDate(sessions: List<SessionRecord>, zone: ZoneId): Map<LocalDate, Int> = sessions
     .groupBy { it.date(zone) }
     .mapValues { (_, day) -> day.sumOf { it.activeSeconds } }
+
+/** 마지막으로 연습한 날과 [today] 사이에 쉰 날수. 연습한 적이 없으면 0이다. */
+internal fun restDays(secondsByDate: Map<LocalDate, Int>, today: LocalDate): Long =
+    secondsByDate.keys.filter { it < today }.maxOrNull()?.let { ChronoUnit.DAYS.between(it, today) - 1 } ?: 0

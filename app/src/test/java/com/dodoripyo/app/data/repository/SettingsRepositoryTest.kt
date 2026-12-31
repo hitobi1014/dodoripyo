@@ -2,6 +2,7 @@ package com.dodoripyo.app.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import com.dodoripyo.app.domain.model.AccentColor
@@ -13,11 +14,14 @@ import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
 import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.legacyAccents
 import com.dodoripyo.app.domain.progress.LevelIcon
 import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -150,6 +154,23 @@ class SettingsRepositoryTest {
 
         dataStore.edit { it[stringPreferencesKey("home_icon")] = "KAZOO" }
         assertNull(repository.settings.first().homeIcon)
+    }
+
+    @Test
+    fun `연습 알림은 처음에 꺼져 있고 바꾼 값을 다시 읽는다`() = runTest {
+        val dataStore = createDataStore()
+        val repository = SettingsRepository(dataStore)
+        assertEquals(PracticeReminder(), repository.settings.first().reminder)
+
+        val reminder = PracticeReminder(true, LocalTime.of(19, 30), setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY))
+        repository.updateReminder { reminder }
+        assertEquals(reminder, repository.settings.first().reminder)
+
+        dataStore.edit {
+            it[intPreferencesKey("reminder_time")] = 9_999
+            it[stringPreferencesKey("reminder_days")] = "x9"
+        }
+        assertEquals(PracticeReminder(isOn = true), repository.settings.first().reminder)
     }
 
     @Test

@@ -53,6 +53,12 @@ fun SettingsScreen(
         ) {
             DodoTopBar(stringResource(R.string.settings_title), stringResource(R.string.back), onBack)
             PracticeSection(uiState, viewModel)
+            ReminderSection(
+                reminder = uiState.settings.reminder,
+                onToggle = viewModel::onReminderToggle,
+                onTime = viewModel::onReminderTimeChange,
+                onDay = viewModel::onReminderDayToggle
+            )
             TunerSection(uiState, viewModel)
             MetronomeSection(uiState, viewModel)
             DisplaySection(uiState, viewModel)

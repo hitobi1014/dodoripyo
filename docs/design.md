@@ -119,7 +119,7 @@ Room 테이블 15개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
-**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), mini\_metronome\_expanded(기본 true), last\_tab, home\_icon(홈에 세워 둔 악기, 없으면 지금 레벨의 악기. 백업 형식 10부터 담는다). 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에, 구간 반복은 section\_loop에 남긴다. 폴리리듬은 polyrhythm\_selected, polyrhythm\_bpm과 줄마다(polyrhythm\_upper, polyrhythm\_lower) \_count, \_sound, \_volume, \_on에 남긴다.
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), mini\_metronome\_expanded(기본 true), last\_tab, home\_icon(홈에 세워 둔 악기, 없으면 지금 레벨의 악기. 백업 형식 10부터 담는다), reminder\_on(기본 꺼짐), reminder\_time(자정부터의 분), reminder\_days(월 1 ~ 일 7. 백업 형식 11부터 담는다). 백업하지 않는 기기 상태는 last\_opened\_at, reminder\_sent\_at, reminder\_offered(저장 화면에서 권했는지)다. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에, 구간 반복은 section\_loop에 남긴다. 폴리리듬은 polyrhythm\_selected, polyrhythm\_bpm과 줄마다(polyrhythm\_upper, polyrhythm\_lower) \_count, \_sound, \_volume, \_on에 남긴다.
 
 **리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. v5의 백업 파일 형식은 2다.
 
@@ -170,7 +170,7 @@ class SessionViewModel(...) : ViewModel() {
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
 | 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 연습 시간, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
 | 내 오케스트라 | 악기 자리(만난 레벨, 만났는지, 처음 만난 날), 합주, 홈에 세운 악기 | 악기 소개 보기, 홈에 세우기, 지금 레벨 악기로 돌아가기, 뒤로 |
-| 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침 | 값 변경, 백업 내보내기·가져오기 |
+| 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침, 연습 알림 | 값 변경, 백업 내보내기·가져오기 |
 
 ## 핵심 엔진
 
@@ -207,6 +207,13 @@ class SessionViewModel(...) : ViewModel() {
 - **세트 타이머 끝 알림**: 시간형 세트의 타이머가 끝나면 휴식 끝과 다른 소리와 긴 진동 한 번으로 알린다. 울리는 조건은 휴식 끝 알림과 같고, 직접 체크하거나 취소하면 울리지 않는다.
 - **휴식 끝 알림**: 앱이 화면에 있거나 메트로놈이 울리는 중이면 바로 진동·소리로 알린다. 앱이 백그라운드일 때의 처리는 D8. 백그라운드 휴식은 '연습 중' 알림과 별도의 카운트다운 알림으로 띄우고, 끝나는 시각에 시스템이 지운다.
 - **종료**: 미완료 세트 수를 세어 경고하고, 확인하면 done\_at이 비어 있는 set\_log를 지운 뒤 DONE으로 바꾼다. 업적은 이때 검사한다.
+
+### 연습 알림 (ReminderScheduler, #172)
+
+- **예약**: AlarmManager의 부정확 알람(`setAndAllowWhileIdle`)으로 다음 한 번만 예약한다. 새 라이브러리와 정확한 알람 권한이 필요 없고, 절전 중에는 몇 분 늦을 수 있다. 정한 시각에서 3시간이 지나면 그날은 보내지 않는다.
+- **판단**: 울리면 `ReminderCalculator`가 보낼지와 말의 종류를 정하고, 그다음 알람을 예약한다. 숫자는 `ProgressRules`에 둔다.
+- **다시 예약**: 앱을 열거나 설정을 바꿀 때, 재부팅·앱 업데이트·시각과 시간대 변경 방송을 `ReminderReceiver`가 받을 때.
+- **권한**: 알림을 켤 때 요청한다(Android 13 이상). 거절해도 설정은 켜진 채로 두고, 설정 화면에서 휴대폰의 알림 설정으로 안내한다.
 
 ## 성장 계산 규칙
 

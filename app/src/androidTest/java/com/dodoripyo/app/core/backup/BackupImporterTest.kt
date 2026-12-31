@@ -29,13 +29,16 @@ import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
+import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.progress.LevelIcon
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -113,6 +116,7 @@ class BackupImporterTest {
         settings.setAccent(AccentColor.CORAL)
         settings.setStreakMinMinutes(20)
         settings.setHomeIcon(LevelIcon.VIOLIN)
+        settings.updateReminder { PracticeReminder(true, LocalTime.of(19, 30), setOf(DayOfWeek.MONDAY)) }
     }
 
     @Test

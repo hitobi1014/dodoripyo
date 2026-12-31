@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 10
+        const val FORMAT_VERSION = 11
     }
 }
 
@@ -70,7 +70,16 @@ data class BackupSettings(
     val miniMetronomeExpanded: Boolean = true,
     val sectionLoop: Boolean = true,
     val polyrhythm: BackupPolyrhythm = BackupPolyrhythm(),
-    val homeIcon: String? = null
+    val homeIcon: String? = null,
+    val reminder: BackupReminder = BackupReminder()
+)
+
+/** 연습 알림. 시각은 자정부터의 분, 요일은 월요일 1 ~ 일요일 7이다. */
+@Serializable
+data class BackupReminder(
+    val on: Boolean = false,
+    val minuteOfDay: Int? = null,
+    val days: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7)
 )
 
 /** 폴리리듬의 마지막 설정. */

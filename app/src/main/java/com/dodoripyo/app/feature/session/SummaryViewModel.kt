@@ -15,6 +15,7 @@ import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.service.SessionMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -143,6 +144,11 @@ class SummaryViewModel @Inject constructor(
     /** 새로 만난 악기를 홈에 세운다. */
     fun onStandHome(icon: LevelIcon) {
         viewModelScope.launch { settingsRepository.setHomeIcon(icon) }
+    }
+
+    /** 권한 시각으로 연습 알림을 켠다. */
+    fun onReminderOn(time: LocalTime) {
+        viewModelScope.launch { settingsRepository.updateReminder { it.copy(isOn = true, time = time) } }
     }
 
     fun onDone() {

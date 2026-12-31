@@ -3,7 +3,6 @@ package com.dodoripyo.app.domain.progress
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 
 /** 홈의 캐릭터가 하는 말의 종류. 문구는 화면이 고른다. */
 sealed interface CharacterComment {
@@ -51,10 +50,8 @@ class CharacterCalculator(private val clock: Clock) {
         val comment = if (todaySeconds > 0) {
             practicedComment(sessions, today, progress, icon, todaySeconds)
         } else {
-            val lastDay = seconds.keys.filter { it < today }.maxOrNull()
-            val restDays = lastDay?.let { ChronoUnit.DAYS.between(it, today) - 1 }
             val streak = StreakCalculator(clock).streak(sessions, streakMinMinutes)
-            waitingComment(progress, restDays ?: 0, streak, streakMinMinutes)
+            waitingComment(progress, restDays(seconds, today), streak, streakMinMinutes)
         }
         return HomeCharacter(progress, icon, todaySeconds > 0, comment)
     }

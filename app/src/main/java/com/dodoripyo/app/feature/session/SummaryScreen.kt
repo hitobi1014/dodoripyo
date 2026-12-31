@@ -58,7 +58,7 @@ fun SummaryScreen(onContinue: () -> Unit, onClose: () -> Unit, viewModel: Summar
     BackHandler(onBack = if (result == null) viewModel::onContinue else viewModel::onDone)
     if (uiState.isLoading) return
     if (result != null) {
-        SavedContent(result, viewModel::onStandHome, viewModel::onDone)
+        SavedContent(result, viewModel::onStandHome, viewModel::onReminderOn, viewModel::onDone)
         return
     }
     if (uiState.isAskingRoutine) {

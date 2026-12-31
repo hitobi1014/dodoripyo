@@ -140,6 +140,11 @@ class ManualEntryViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setHomeIcon(icon) }
     }
 
+    /** 권한 시각으로 연습 알림을 켠다. */
+    fun onReminderOn(time: LocalTime) {
+        viewModelScope.launch { settingsRepository.updateReminder { it.copy(isOn = true, time = time) } }
+    }
+
     fun onDone() {
         viewModelScope.launch { effectChannel.send(ManualEntryEffect.Close) }
     }
