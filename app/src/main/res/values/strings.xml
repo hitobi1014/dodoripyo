@@ -483,11 +483,33 @@
     <string name="log_recent_line">%1$s · %2$s %3$d분</string>
     <string name="log_more_items">%1$s 외 %2$d개</string>
     <string name="log_date_year_pattern">yyyy년 M월 d일</string>
-    <string name="title_beginner">입문자</string>
-    <string name="title_student">연습생</string>
-    <string name="title_performer">연주자</string>
-    <string name="title_skilled">숙련자</string>
-    <string name="title_maestro">마에스트로</string>
+    <string name="level_icon_triangle">트라이앵글</string>
+    <string name="level_icon_tambourine">탬버린</string>
+    <string name="level_icon_castanets">캐스터네츠</string>
+    <string name="level_icon_snare_drum">작은북</string>
+    <string name="level_icon_xylophone">실로폰</string>
+    <string name="level_icon_cymbals">심벌즈</string>
+    <string name="level_icon_bass_drum">큰북</string>
+    <string name="level_icon_flute">플루트</string>
+    <string name="level_icon_violin">바이올린</string>
+    <string name="level_icon_clarinet">클라리넷</string>
+    <string name="level_icon_piano">그랜드 피아노</string>
+    <string name="level_icon_trumpet">트럼펫</string>
+    <string name="level_icon_cello">첼로</string>
+    <string name="level_icon_saxophone">색소폰</string>
+    <string name="level_icon_viola">비올라</string>
+    <string name="level_icon_trombone">트롬본</string>
+    <string name="level_icon_contrabass">콘트라베이스</string>
+    <string name="level_icon_horn">호른</string>
+    <string name="level_icon_oboe">오보에</string>
+    <string name="level_icon_tuba">튜바</string>
+    <string name="level_icon_timpani">팀파니</string>
+    <string name="level_icon_handbell">핸드벨</string>
+    <string name="level_icon_euphonium">유포늄</string>
+    <string name="level_icon_bassoon">바순</string>
+    <string name="level_icon_baton">지휘봉</string>
+    <string name="level_icon_harp">하프</string>
+    <string name="level_icon_orchestra">오케스트라</string>
     <string name="home_total_level">전체 레벨</string>
     <string name="home_level">Lv.%1$d</string>
     <string name="home_streak">연속 연습</string>
@@ -503,7 +525,7 @@
     <string name="home_growth_level">Lv.%1$d · %2$s</string>
     <string name="home_see_all">전체 보기</string>
     <string name="home_empty_title">아직 연습 기록이 없어요</string>
-    <string name="home_empty_hint">첫 연습을 저장하면 레벨과 잔디가 자라요.</string>
+    <string name="home_empty_hint">첫 연습을 저장하면 제가 깨어나고, 레벨과 잔디가 자라요.</string>
     <string name="history_title">전체 기록</string>
     <string name="history_empty">연습 기록이 없어요.</string>
     <string name="achievement_first_session">첫 연습</string>
@@ -520,8 +542,8 @@
     <string name="saved_xp">+%1$d XP</string>
     <string name="saved_total">전체</string>
     <string name="saved_level_up">%1$s Lv.%2$d → Lv.%3$d</string>
-    <string name="saved_new_title">새 칭호 \'%1$s\'를 얻었어요</string>
-    <string name="saved_current_title">칭호 \'%1$s\'</string>
+    <string name="saved_new_icon">%1$s 등장!</string>
+    <string name="saved_notes">머리 위 음표가 %1$d개가 됐어요</string>
     <string name="saved_badge">새 업적 · %1$s</string>
     <string name="saved_done">확인</string>
     <string name="record_reps">%1$d회</string>
@@ -632,4 +654,193 @@
     <string name="book_all_done">모두 끝냈어요</string>
     <string name="book_rename_chapter">%1$d번 이름 바꾸기</string>
     <string name="book_field_chapter_name">챕터 이름 (선택)</string>
+    <string name="home_character_level">Lv.%1$d · %2$s</string>
+    <string name="home_character_remaining">Lv.%1$d까지 %2$d분</string>
+    <string name="home_character_more">다른 말 듣기</string>
+    <!-- 홈 캐릭터의 말. 상황에 맞는 말이 먼저 나오고, 누르면 악기별 말과 평소 말이 이어진다. -->
+    <string-array name="comment_new_icon">
+        <item>오늘부터 제가 함께할게요. 잘 부탁해요!</item>
+        <item>드디어 만났네요. 오래 기다렸어요!</item>
+        <item>당신의 연습 소리를 듣고 찾아왔어요.</item>
+        <item>새 친구가 왔어요. 바로 저예요!</item>
+    </string-array>
+    <string-array name="comment_comeback">
+        <item>기다리고 있었어요. 오늘은 5분만 맞춰 볼까요?</item>
+        <item>다시 만나서 반가워요. 천천히 시작해요.</item>
+        <item>쉬는 것도 연습의 일부예요. 잘 쉬었나요?</item>
+        <item>손이 굳었어도 괜찮아요. 쉬운 것부터 해요.</item>
+        <item>보고 싶었어요. 좋아하는 곡 하나만 들려줄래요?</item>
+        <item>오랜만이에요! 오늘은 가볍게 몸만 풀어요.</item>
+    </string-array>
+    <string-array name="comment_done_today">
+        <item>오늘 %1$d분이나 함께했어요! 기분 최고예요.</item>
+        <item>%1$d분 연습 완료! 소리가 어제보다 좋아졌어요.</item>
+        <item>오늘 몫은 충분해요. 이제 푹 쉬어요.</item>
+        <item>%1$d분 동안 집중하는 모습, 멋졌어요.</item>
+        <item>덕분에 잠이 확 깼어요. 고마워요!</item>
+        <item>오늘 연습한 %1$d분은 사라지지 않아요.</item>
+        <item>내일도 여기서 기다릴게요.</item>
+        <item>오늘의 잔디도 예쁘게 자랐어요.</item>
+    </string-array>
+    <string-array name="comment_near_level_up">
+        <item>%1$d분만 연습하면 레벨이 올라요!</item>
+        <item>조금만 더요. %1$d분 남았어요.</item>
+        <item>레벨 업까지 %1$d분, 같이 가 볼까요?</item>
+        <item>머리 위가 간질간질해요. %1$d분만 더요!</item>
+        <item>다음 레벨이 바로 앞이에요. 딱 %1$d분이요.</item>
+    </string-array>
+    <string-array name="comment_keep_streak">
+        <item>오늘 %1$d분이면 %2$d일째예요.</item>
+        <item>%2$d일째 도장, %1$d분이면 찍을 수 있어요.</item>
+        <item>자기 전에 %1$d분만 어때요? 벌써 %2$d일째예요.</item>
+        <item>%1$d분만 가볍게요. 오늘로 %2$d일째가 돼요.</item>
+        <item>하루를 음악으로 닫아요. %1$d분이면 %2$d일째예요.</item>
+    </string-array>
+    <string-array name="comment_daily">
+        <item>오늘은 어떤 곡을 연습할까요?</item>
+        <item>틀린 마디는 천천히 세 번만 해 봐요.</item>
+        <item>어제보다 한 마디만 더 가 봐요.</item>
+        <item>템포를 조금 낮추면 귀가 편해져요.</item>
+        <item>짧게 해도 매일 하면 달라져요.</item>
+        <item>첫 음을 내는 게 제일 어려워요. 같이 해요.</item>
+        <item>물 한 잔 마시고 시작할까요?</item>
+        <item>좋아하는 곡으로 몸을 풀어 봐요.</item>
+        <item>박자가 흔들리면 메트로놈을 불러 주세요.</item>
+        <item>누르면 다른 이야기도 해 드릴게요.</item>
+    </string-array>
+    <string-array name="level_lines_triangle">
+        <item>작아 보여도 제 소리는 맨 뒷자리까지 가요.</item>
+        <item>띵! 오늘의 시작을 알리는 소리예요.</item>
+        <item>한 번을 치더라도 딱 맞게, 그게 제 자존심이에요.</item>
+    </string-array>
+    <string-array name="level_lines_tambourine">
+        <item>찰랑찰랑, 벌써 신나지 않나요?</item>
+        <item>손목 힘을 빼면 소리가 훨씬 가벼워져요.</item>
+        <item>박수만 쳐도 음악이 돼요. 저를 믿어 보세요.</item>
+    </string-array>
+    <string-array name="level_lines_castanets">
+        <item>딱, 딱딱! 손가락부터 풀어 볼까요?</item>
+        <item>빠른 것보다 고른 게 더 멋져요.</item>
+        <item>저는 둘이 만나야 소리가 나요. 우리처럼요.</item>
+    </string-array>
+    <string-array name="level_lines_snare_drum">
+        <item>둥둥, 한 박 한 박 같이 걸어요.</item>
+        <item>메트로놈이랑은 제일 친한 사이예요.</item>
+        <item>천천히 치면 틀린 곳이 더 잘 들려요.</item>
+    </string-array>
+    <string-array name="level_lines_xylophone">
+        <item>도레미, 계단처럼 하나씩 올라가요.</item>
+        <item>제 건반은 무지개 색이라 기분이 좋아져요.</item>
+        <item>오늘은 어떤 색 소리를 내 볼까요?</item>
+    </string-array>
+    <string-array name="level_lines_cymbals">
+        <item>저는 기다렸다가 한 번에 빛나는 타입이에요.</item>
+        <item>챙! 잘한 날엔 크게 울려 드릴게요.</item>
+        <item>쉬는 박도 음악이에요. 조용히 세고 있어요.</item>
+    </string-array>
+    <string-array name="level_lines_bass_drum">
+        <item>쿵. 마음이 급할 땐 제 박자를 들어요.</item>
+        <item>낮고 천천히, 그래도 든든하게요.</item>
+        <item>기초가 튼튼하면 곡이 흔들리지 않아요.</item>
+    </string-array>
+    <string-array name="level_lines_flute">
+        <item>숨 한 번 크게 쉬고 시작해요.</item>
+        <item>바람만 있으면 저는 어디서든 노래해요.</item>
+        <item>긴 음 하나만 불어도 오늘은 충분해요.</item>
+    </string-array>
+    <string-array name="level_lines_violin">
+        <item>제 줄은 네 개지만 하고 싶은 말은 더 많아요.</item>
+        <item>어깨 힘을 툭 내려놓고 시작해 봐요.</item>
+        <item>처음엔 삐걱대도 괜찮아요. 저도 그랬어요.</item>
+    </string-array>
+    <string-array name="level_lines_clarinet">
+        <item>낮은 음은 포근하게, 높은 음은 또렷하게요.</item>
+        <item>리드가 촉촉해지는 동안 악보를 읽어 볼까요?</item>
+        <item>차분한 날엔 제 낮은 소리가 잘 어울려요.</item>
+    </string-array>
+    <string-array name="level_lines_piano">
+        <item>건반 여든여덟 개가 모두 기다리고 있어요.</item>
+        <item>왼손도 칭찬해 주세요. 늘 애쓰고 있거든요.</item>
+        <item>어려운 마디는 한 손씩 해 봐요.</item>
+    </string-array>
+    <string-array name="level_lines_trumpet">
+        <item>빰빠밤! 오늘의 주인공이 왔네요.</item>
+        <item>입술도 근육이에요. 쉬어 가며 불어요.</item>
+        <item>자신 있게 낸 소리가 제일 멋져요.</item>
+    </string-array>
+    <string-array name="level_lines_cello">
+        <item>저를 안으면 마음이 조금 느긋해져요.</item>
+        <item>서두르지 말고 활을 끝까지 써 봐요.</item>
+        <item>좋은 소리는 기다림에서 나와요.</item>
+    </string-array>
+    <string-array name="level_lines_saxophone">
+        <item>오늘 기분은 어떤 멜로디예요?</item>
+        <item>조금 흔들려도 그게 멋이 돼요.</item>
+        <item>박자만 지키면 나머지는 자유예요.</item>
+    </string-array>
+    <string-array name="level_lines_viola">
+        <item>눈에 띄지 않아도 제가 빠지면 허전할걸요?</item>
+        <item>가운데 소리를 들으면 음악이 더 넓어져요.</item>
+        <item>조용히 꾸준한 사람이 제일 멀리 가요.</item>
+    </string-array>
+    <string-array name="level_lines_trombone">
+        <item>쭈욱, 기지개부터 켜고 시작할까요?</item>
+        <item>딱 맞는 자리는 귀가 알려 줘요.</item>
+        <item>미끄러져도 괜찮아요. 그게 제 특기예요.</item>
+    </string-array>
+    <string-array name="level_lines_contrabass">
+        <item>제일 낮은 곳에서 받쳐 드릴게요.</item>
+        <item>덩치는 커도 마음은 섬세해요.</item>
+        <item>천천히 깊게, 오늘도 한 음씩이요.</item>
+    </string-array>
+    <string-array name="level_lines_horn">
+        <item>둥글둥글, 소리도 마음도 둥글게요.</item>
+        <item>어려운 음일수록 먼저 마음속으로 불러 봐요.</item>
+        <item>멀리서 들으면 제 소리가 더 좋대요.</item>
+    </string-array>
+    <string-array name="level_lines_oboe">
+        <item>모두 제 소리에 맞춰 음을 맞춘답니다.</item>
+        <item>시작하기 전에 튜너로 음부터 맞춰 볼까요?</item>
+        <item>가늘어도 또렷하게, 그게 저예요.</item>
+    </string-array>
+    <string-array name="level_lines_tuba">
+        <item>후우, 큰 숨은 저한테 맡기세요.</item>
+        <item>느릿해 보여도 박자는 정확해요.</item>
+        <item>든든한 낮은 음처럼 옆에 있을게요.</item>
+    </string-array>
+    <string-array name="level_lines_timpani">
+        <item>두구두구, 오늘 연습이 기대돼요.</item>
+        <item>작게 시작해서 크게 끝내 봐요.</item>
+        <item>저는 음도 맞출 줄 아는 북이에요.</item>
+    </string-array>
+    <string-array name="level_lines_handbell">
+        <item>딸랑, 오늘도 와 줘서 반가워요.</item>
+        <item>한 음씩 나누어 울려도 노래가 돼요.</item>
+        <item>맑은 소리는 가벼운 손에서 나와요.</item>
+    </string-array>
+    <string-array name="level_lines_euphonium">
+        <item>제 이름은 좋은 소리라는 뜻이에요.</item>
+        <item>부드럽게 이어 부는 연습, 같이 해요.</item>
+        <item>아는 사람만 아는 매력이 있죠.</item>
+    </string-array>
+    <string-array name="level_lines_bassoon">
+        <item>길게 접혀 있어도 할 말은 다 해요.</item>
+        <item>조금 엉뚱한 소리도 저는 좋아해요.</item>
+        <item>짧은 음은 콩콩 뛰듯이요.</item>
+    </string-array>
+    <string-array name="level_lines_baton">
+        <item>자, 준비됐나요? 하나, 둘!</item>
+        <item>소리는 못 내도 모두의 박자를 알고 있어요.</item>
+        <item>오늘 연습의 지휘자는 바로 당신이에요.</item>
+    </string-array>
+    <string-array name="level_lines_harp">
+        <item>여기까지 온 당신, 정말 특별해요.</item>
+        <item>물결처럼 부드럽게 시작해 볼까요?</item>
+        <item>한 줄 한 줄이 모여 물결이 돼요.</item>
+    </string-array>
+    <string-array name="level_lines_orchestra">
+        <item>모두 자리에 앉았어요. 당신만 오면 시작해요.</item>
+        <item>우리 모두 당신의 연습이 데려온 친구들이에요.</item>
+        <item>오늘은 어떤 곡을 함께 연주할까요?</item>
+    </string-array>
 </resources>

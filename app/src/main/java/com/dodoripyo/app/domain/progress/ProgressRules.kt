@@ -10,14 +10,26 @@ object ProgressRules {
     /** 루틴을 모두 끝낸 세션의 전체 XP 보너스. */
     const val ROUTINE_BONUS_XP = 10
 
-    /** 레벨 n은 누적 XP가 [LEVEL_XP_FACTOR] × n² 이상이어야 한다. */
-    const val LEVEL_XP_FACTOR = 10
+    /**
+     * k = 레벨 − 1일 때 누적 XP는 [LEVEL_XP_SQUARE] × k² + [LEVEL_XP_LINEAR] × k다.
+     * 하루 45분이면 오케스트라가 완성되는 81레벨까지 2년 2개월(600시간)이 걸린다.
+     */
+    const val LEVEL_XP_SQUARE = 5
+    const val LEVEL_XP_LINEAR = 50
     const val MIN_LEVEL = 1
 
-    const val STUDENT_LEVEL = 5
-    const val PERFORMER_LEVEL = 10
-    const val SKILLED_LEVEL = 20
-    const val MAESTRO_LEVEL = 30
+    /** 레벨 아이콘 하나에 쌓이는 음표 수. */
+    const val NOTES_PER_ICON = 3
+
+    /** 캐릭터가 "오랜만"이라고 말하는, 연습을 쉰 날수. */
+    const val COMEBACK_REST_DAYS = 3
+
+    /** 다음 레벨까지 남은 XP가 이 이하이면 곧 오른다고 알려 준다. */
+    const val NEAR_LEVEL_UP_XP = 15
+
+    /** 연속 연습일이 이만큼 이어졌고 이 시각이 지났는데 아직이면 알려 준다. */
+    const val KEEP_STREAK_DAYS = 3
+    const val EVENING_HOUR = 18
 
     /** 잔디 1~4단계가 시작하는 분. 첫 값보다 적으면 0단계다. */
     val GRASS_LEVEL_MINUTES = listOf(1, 15, 30, 60)

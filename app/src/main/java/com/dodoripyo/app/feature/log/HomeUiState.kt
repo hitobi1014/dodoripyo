@@ -3,8 +3,10 @@ package com.dodoripyo.app.feature.log
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.model.Routine
+import com.dodoripyo.app.domain.progress.CharacterCalculator
 import com.dodoripyo.app.domain.progress.GrassCalculator
 import com.dodoripyo.app.domain.progress.GrassDay
+import com.dodoripyo.app.domain.progress.HomeCharacter
 import com.dodoripyo.app.domain.progress.StreakCalculator
 import com.dodoripyo.app.domain.progress.toSessionRecord
 import java.time.Clock
@@ -37,6 +39,8 @@ data class HomeUiState(
     val routines: List<Routine> = emptyList(),
     val hasActiveSession: Boolean = false,
     val hasRecords: Boolean = false,
+    /** 맨 위의 레벨 캐릭터. 기록이 없으면 null이다. */
+    val character: HomeCharacter? = null,
     val streak: Int = 0,
     val grass: List<GrassDay> = emptyList(),
     /** 잔디에 적용한 악기. null이면 전체. */
@@ -80,6 +84,8 @@ fun homeUiState(data: HomeData, pickedId: String?, grassInstrumentId: String?, c
         routines = data.routines,
         hasActiveSession = data.hasActiveSession,
         hasRecords = data.records.isNotEmpty(),
+        character = sessions.takeIf { it.isNotEmpty() }
+            ?.let { CharacterCalculator(clock).character(it, data.streakMinMinutes) },
         streak = StreakCalculator(clock).streak(sessions, data.streakMinMinutes),
         grass = GrassCalculator(clock).days(sessions, dayCount, filter),
         grassInstrumentId = filter,

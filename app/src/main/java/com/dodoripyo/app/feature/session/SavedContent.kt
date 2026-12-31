@@ -1,6 +1,9 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -22,22 +26,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.LevelBadge
+import com.dodoripyo.app.core.designsystem.LevelMood
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.achievementName
-import com.dodoripyo.app.core.designsystem.titleText
+import com.dodoripyo.app.core.designsystem.levelIconName
 import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.LevelCalculator
 
 private const val XP_ANIMATION_MS = 900
+private const val POP_START_SCALE = 0.6f
+private val OldBadgeWidth = 72.dp
+private val NewBadgeWidth = 128.dp
+private val NoteBadgeWidth = 64.dp
 
 /** 저장한 뒤에 얻은 XP, 레벨 업, 새 업적을 보여 준다. */
 @Composable
@@ -80,30 +92,93 @@ private fun GainedXp(xp: Int) {
     )
 }
 
+/** 아이콘이 바뀌면 크게, 음표만 늘면 한 줄로 보여 준다. */
 @Composable
 private fun LevelUpCard(levelUp: LevelUp) {
     val level = levelUp.progress.level
-    val name = levelUp.instrumentName ?: stringResource(R.string.saved_total)
-    val isNewTitle = LevelCalculator.title(level) != LevelCalculator.title(levelUp.fromLevel)
+    val isNewIcon = LevelCalculator.icon(level) != LevelCalculator.icon(levelUp.fromLevel)
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
+            if (isNewIcon) NewIcon(levelUp) else MoreNotes(levelUp)
+            XpBar(levelUp.progress.fraction)
+        }
+    }
+}
+
+@Composable
+private fun NewIcon(levelUp: LevelUp) {
+    val level = levelUp.progress.level
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LevelBadge(levelUp.fromLevel, Modifier.width(OldBadgeWidth))
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        LevelBadge(level, Modifier.width(NewBadgeWidth).popIn(), LevelMood.HAPPY)
+    }
+    Text(
+        text = stringResource(R.string.saved_new_icon, levelIconName(level)),
+        style = MaterialTheme.typography.headlineSmall
+    )
+    Text(
+        text = levelUpText(levelUp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun MoreNotes(levelUp: LevelUp) {
+    val level = levelUp.progress.level
+    val notes = LevelCalculator.noteCount(level)
+    // 마지막 아이콘의 음표를 다 모은 뒤로는 레벨 숫자만 오른다.
+    val hasMoreNotes = notes != LevelCalculator.noteCount(levelUp.fromLevel)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LevelBadge(level, Modifier.width(NoteBadgeWidth).popIn(), LevelMood.HAPPY)
+        Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {
+            Text(text = levelUpText(levelUp), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(R.string.saved_level_up, name, levelUp.fromLevel, level),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = stringResource(
-                    if (isNewTitle) R.string.saved_new_title else R.string.saved_current_title,
-                    titleText(level)
-                ),
+                text = if (hasMoreNotes) stringResource(R.string.saved_notes, notes) else levelIconName(level),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            XpBar(levelUp.progress.fraction)
         }
+    }
+}
+
+@Composable
+private fun levelUpText(levelUp: LevelUp): String = stringResource(
+    R.string.saved_level_up,
+    levelUp.instrumentName ?: stringResource(R.string.saved_total),
+    levelUp.fromLevel,
+    levelUp.progress.level
+)
+
+/** 화면에 나올 때 한 번 통통 튀며 커진다. */
+@Composable
+private fun Modifier.popIn(): Modifier {
+    var isShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { isShown = true }
+    val scale by animateFloatAsState(
+        targetValue = if (isShown) 1f else POP_START_SCALE,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "pop"
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }
 

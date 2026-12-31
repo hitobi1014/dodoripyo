@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,7 +29,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.LevelBadge
+import com.dodoripyo.app.core.designsystem.LevelMood
 import com.dodoripyo.app.domain.model.Routine
+import com.dodoripyo.app.domain.progress.ProgressRules
 import java.time.LocalDate
 
 /** 홈에서 할 수 있는 일. 미리보기는 빈 값을 쓴다. */
@@ -105,6 +107,7 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
         Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         if (uiState.isLoading) return@Column
         if (uiState.hasRecords) {
+            uiState.character?.let { CharacterCard(it, uiState.today, uiState.hasActiveSession) }
             StreakCard(uiState.streak)
             GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
         } else {
@@ -140,11 +143,7 @@ private fun EmptyCard() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
-            Icon(
-                painterResource(R.drawable.ic_music_note),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            LevelBadge(ProgressRules.MIN_LEVEL, Modifier.width(DodoSpacing.fabClearance), LevelMood.SLEEPY)
             Text(text = stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
             Text(
                 text = stringResource(R.string.home_empty_hint),

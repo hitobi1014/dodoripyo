@@ -1,35 +1,33 @@
 package com.dodoripyo.app.feature.profile
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.LevelBadge
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.instrumentColor
+import com.dodoripyo.app.core.designsystem.levelIconName
 import com.dodoripyo.app.core.designsystem.numberText
-import com.dodoripyo.app.core.designsystem.titleText
 
-/** 전체 레벨, 칭호, XP 바, 누적 연습. */
+private val TotalBadgeWidth = 96.dp
+private val InstrumentBadgeWidth = 56.dp
+
+/** 전체 레벨, 레벨 아이콘, XP 바, 누적 연습. */
 @Composable
 internal fun LevelCard(uiState: ProfileUiState) {
     val colors = MaterialTheme.colorScheme
@@ -43,9 +41,7 @@ internal fun LevelCard(uiState: ProfileUiState) {
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircleBadge(colors.primaryContainer) {
-                    Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = colors.primary)
-                }
+                LevelBadge(level.level, Modifier.width(TotalBadgeWidth))
                 Column(modifier = Modifier.weight(1f)) {
                     Caption(stringResource(R.string.home_total_level))
                     Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
@@ -55,7 +51,7 @@ internal fun LevelCard(uiState: ProfileUiState) {
                             modifier = Modifier.alignByBaseline()
                         )
                         Text(
-                            text = titleText(level.level),
+                            text = levelIconName(level.level),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primary,
                             modifier = Modifier.alignByBaseline()
@@ -92,9 +88,7 @@ internal fun GrowthCard(growth: InstrumentGrowth, isDefault: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CircleBadge(color.copy(alpha = 0.18f)) {
-                Text(text = growth.instrument.name.take(1), style = MaterialTheme.typography.titleMedium)
-            }
+            LevelBadge(level, Modifier.width(InstrumentBadgeWidth))
             Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
@@ -107,20 +101,12 @@ internal fun GrowthCard(growth: InstrumentGrowth, isDefault: Boolean) {
                             )
                         }
                     }
-                    Caption(stringResource(R.string.home_growth_level, level, titleText(level)))
+                    Caption(stringResource(R.string.home_growth_level, level, levelIconName(level)))
                 }
                 XpBar(growth.progress.fraction, color = color)
             }
         }
     }
-}
-
-@Composable
-private fun CircleBadge(color: Color, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.size(DodoSpacing.xLarge).background(color, RoundedCornerShape(DodoRadius.card)),
-        contentAlignment = Alignment.Center
-    ) { content() }
 }
 
 @Composable
