@@ -38,6 +38,9 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         // 강조 색, 진행 중 세션 확인, 첫 화면 데이터가 준비될 때까지 시작 화면을 둔다.
+        // 화면을 돌리거나 최근 앱에서 다시 열 때는 예전 요청이 따라오므로 새로 시작하지 않는다.
+        val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !isFromHistory) startPracticeIfRequested(intent)
         splash.setKeepOnScreenCondition { !launchViewModel.isReady }
         // 앱이 항상 어두우므로 휴대폰이 라이트 모드여도 막대 아이콘은 밝게 둔다.
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -61,10 +64,17 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SESSION, false)) openSessionRequests.trySend(Unit)
         if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequests.trySend(Unit)
+        startPracticeIfRequested(intent)
+    }
+
+    /** 위젯의 [연습 시작]과 [이어서 하기]. */
+    private fun startPracticeIfRequested(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_START_PRACTICE, false)) launchViewModel.onStartPractice()
     }
 
     companion object {
         const val EXTRA_OPEN_SESSION = "com.dodoripyo.app.extra.OPEN_SESSION"
         const val EXTRA_OPEN_HOME = "com.dodoripyo.app.extra.OPEN_HOME"
+        const val EXTRA_START_PRACTICE = "com.dodoripyo.app.extra.START_PRACTICE"
     }
 }

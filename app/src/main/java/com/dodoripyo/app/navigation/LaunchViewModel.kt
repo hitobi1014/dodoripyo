@@ -2,6 +2,7 @@ package com.dodoripyo.app.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -16,7 +17,10 @@ import kotlinx.coroutines.launch
 
 /** 앱을 켤 때 진행 중 세션이 있으면 진행 화면으로 보내고, 시작 화면을 언제 걷을지 정한다. */
 @HiltViewModel
-class LaunchViewModel @Inject constructor(repository: SessionRepository) : ViewModel() {
+class LaunchViewModel @Inject constructor(
+    private val repository: SessionRepository,
+    private val instrumentRepository: InstrumentRepository
+) : ViewModel() {
     private val resumeChannel = Channel<Unit>(Channel.BUFFERED)
     val resumeSession = resumeChannel.receiveAsFlow()
 
@@ -29,9 +33,13 @@ class LaunchViewModel @Inject constructor(repository: SessionRepository) : ViewM
     var isReady = false
         private set
 
+    private var isStartRequested = false
+
     init {
         viewModelScope.launch {
-            val hasSession = repository.observeActive().first() != null
+            val isInProgress = repository.observeActive().first() != null
+            // 위젯에서 켰으면 홈을 보여 주지 않고 바로 진행 화면으로 간다.
+            val hasSession = isInProgress || (isStartRequested && startPractice())
             if (hasSession) resumeChannel.send(Unit)
             _hasSessionToResume.value = hasSession
         }
@@ -40,6 +48,24 @@ class LaunchViewModel @Inject constructor(repository: SessionRepository) : ViewM
             delay(MAX_SPLASH_MS)
             onReady()
         }
+    }
+
+    /** 기본 악기로 자유 기록을 시작한다. 진행 중인 연습이 있으면 그것을 연다. */
+    fun onStartPractice() {
+        // 앱을 켜는 중이면 진행 중 세션을 확인한 뒤에 시작한다.
+        if (_hasSessionToResume.value == null) {
+            isStartRequested = true
+            return
+        }
+        viewModelScope.launch { if (startPractice()) resumeChannel.send(Unit) }
+    }
+
+    private suspend fun startPractice(): Boolean {
+        val instrumentId = instrumentRepository.observeDefaultInstrumentId().first()
+            ?: instrumentRepository.observeInstruments().first().firstOrNull()?.id
+            ?: return false
+        repository.start(instrumentId)
+        return true
     }
 
     fun onReady() {
