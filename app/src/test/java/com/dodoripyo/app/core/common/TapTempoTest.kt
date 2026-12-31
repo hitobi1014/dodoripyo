@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.metronome
+package com.dodoripyo.app.core.common
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

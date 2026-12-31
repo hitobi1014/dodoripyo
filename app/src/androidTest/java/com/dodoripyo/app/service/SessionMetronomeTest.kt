@@ -8,15 +8,22 @@ import com.dodoripyo.app.core.database.instrument
 import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.song
 import com.dodoripyo.app.data.repository.SessionRepository
+import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
+import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoSection
+import com.dodoripyo.app.domain.model.TempoTrainer
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -44,6 +51,9 @@ class SessionMetronomeTest {
 
     @Inject
     lateinit var sessions: SessionRepository
+
+    @Inject
+    lateinit var settings: SettingsRepository
 
     @Inject
     lateinit var songs: SongRepository
@@ -102,5 +112,72 @@ class SessionMetronomeTest {
         metronome.load(entryId)
 
         assertEquals(100, engine.state.value.settings.bpm)
+    }
+
+    // 메트로놈 탭에서 켜 둔 템포 올리기가 연습 항목의 BPM을 바꾸면 안 된다.
+    @Test
+    fun trainerBelongsToTheItemAndStartsFromItsTempo() = runBlocking {
+        settings.savePracticeAids(PracticeAids(trainer = TempoTrainer(isOn = true, startBpm = 80, targetBpm = 120)))
+        assertEquals(TempoTrainer(startBpm = 144, targetBpm = 164), metronome.options.value.trainer)
+
+        metronome.update(entryId) { it.copy(bpm = 90) }
+        assertEquals(90, metronome.options.value.trainer.startBpm)
+
+        metronome.setTrainer(metronome.options.value.trainer.copy(isOn = true))
+        // 같은 항목의 화면을 다시 열면 그대로다.
+        metronome.load(entryId)
+        assertTrue(metronome.options.value.trainer.isOn)
+
+        metronome.load(addSecondItem())
+        assertFalse(metronome.options.value.trainer.isOn)
+        assertTrue(settings.practiceAids.first().trainer.isOn)
+    }
+
+    @Test
+    fun polyrhythmIsTurnedOffForTheNextItemAndLeavesTheMetronomeTabAlone() = runBlocking {
+        settings.savePolyrhythm(Polyrhythm(bpm = 72))
+        metronome.setPolyrhythm(true)
+        metronome.updatePolyrhythm { it.withCounts(4, 3) }
+        assertEquals(72, engine.state.value.polyrhythm.bpm)
+        assertEquals(4, settings.polyrhythm.first().upper.count)
+        assertFalse(settings.polyrhythm.first().isSelected)
+
+        metronome.load(addSecondItem())
+
+        assertFalse(metronome.options.value.isPolyrhythm)
+    }
+
+    @Test
+    fun currentSettingsAreSavedToTheSongOnlyForSongItems() = runBlocking {
+        metronome.update(entryId) { it.copy(bpm = 100, sound = ClickSound.MARIMBA) }
+
+        assertEquals("canon", metronome.saveToSong()?.id)
+
+        val saved = requireNotNull(songs.observeSong("canon").first())
+        assertEquals(100, saved.bpm)
+        assertEquals(ClickSound.MARIMBA, saved.sound)
+
+        metronome.load(addSecondItem())
+        assertNull(metronome.saveToSong())
+    }
+
+    @Test
+    fun soundStaysWithTheItem() = runBlocking {
+        val songSound = engine.state.value.settings.sound
+        val second = addSecondItem()
+        metronome.load(second)
+        metronome.update(second) { it.copy(sound = ClickSound.COWBELL) }
+
+        metronome.load(entryId)
+        assertEquals(songSound, engine.state.value.settings.sound)
+
+        metronome.load(second)
+        assertEquals(ClickSound.COWBELL, engine.state.value.settings.sound)
+    }
+
+    private suspend fun addSecondItem(): String {
+        database.practiceItemDao().insert(practiceItem("second"))
+        sessions.addItem("second")
+        return requireNotNull(sessions.observeActive().first()).entries.last().id
     }
 }

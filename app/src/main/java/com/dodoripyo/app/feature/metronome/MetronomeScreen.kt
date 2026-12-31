@@ -27,10 +27,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.BeatBoxes
 import com.dodoripyo.app.core.designsystem.Caption
+import com.dodoripyo.app.core.designsystem.CountInRow
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSegments
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.MeterAndRhythm
+import com.dodoripyo.app.core.designsystem.MetronomeSettingsRows
+import com.dodoripyo.app.core.designsystem.PolyrhythmBoxes
+import com.dodoripyo.app.core.designsystem.PolyrhythmBpm
+import com.dodoripyo.app.core.designsystem.PolyrhythmLinesRows
+import com.dodoripyo.app.core.designsystem.PracticeAidsRows
+import com.dodoripyo.app.core.designsystem.RatioChips
 import com.dodoripyo.app.core.designsystem.SectionPlayer
 import com.dodoripyo.app.core.designsystem.SectionTurnOnButton
 import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
@@ -151,13 +158,17 @@ private fun BasicMetronome(uiState: MetronomeUiState, viewModel: MetronomeViewMo
         onRhythmChange = viewModel::onRhythmChange.takeUnless { sections.isActive },
         isCompact = isCompact
     )
-    PracticeAidsCard(
-        aids = uiState.aids,
-        isTrainerPaused = sections.isActive,
-        onCountInChange = viewModel::onCountInChange,
-        onTrainerChange = viewModel::onTrainerChange
-    )
-    MetronomeSettingsCard(uiState.settings, viewModel::onSoundChange, viewModel::onVolumeChange)
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        PracticeAidsRows(
+            aids = uiState.aids,
+            isTrainerPaused = sections.isActive,
+            onCountInChange = viewModel::onCountInChange,
+            onTrainerChange = viewModel::onTrainerChange
+        )
+    }
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        MetronomeSettingsRows(uiState.settings, viewModel::onSoundChange, viewModel::onVolumeChange)
+    }
 }
 
 @Composable
@@ -173,13 +184,15 @@ private fun PolyrhythmMetronome(uiState: MetronomeUiState, viewModel: MetronomeV
         onTogglePlay = onTogglePlay,
         onSaveToSong = null
     )
-    PolyrhythmLinesCard(
-        polyrhythm = polyrhythm,
-        onUpperChange = viewModel::onUpperLineChange,
-        onLowerChange = viewModel::onLowerLineChange,
-        onUpperSoundChange = viewModel::onUpperSoundChange,
-        onLowerSoundChange = viewModel::onLowerSoundChange
-    )
+    DodoCard(modifier = Modifier.fillMaxWidth()) {
+        PolyrhythmLinesRows(
+            polyrhythm = polyrhythm,
+            onUpperChange = viewModel::onUpperLineChange,
+            onLowerChange = viewModel::onLowerLineChange,
+            onUpperSoundChange = viewModel::onUpperSoundChange,
+            onLowerSoundChange = viewModel::onLowerSoundChange
+        )
+    }
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         CountInRow(uiState.aids.countInBars, viewModel::onCountInChange)
     }

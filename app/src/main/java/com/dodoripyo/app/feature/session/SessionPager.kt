@@ -10,21 +10,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.domain.model.SessionEntry
 
 /**
  * 항목마다 한 쪽씩 넘기는 화면. 좌우로 밀면 이웃 항목이 옆에서 밀려 들어오고, 멈추면 그 항목이 현재 항목이 된다.
  * 아래 버튼이나 항목 목록으로 항목을 바꿔도 같은 방향으로 넘어간다.
  */
 @Composable
-internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, modifier: Modifier = Modifier) {
+internal fun ItemPager(
+    uiState: SessionUiState,
+    viewModel: SessionViewModel,
+    modifier: Modifier = Modifier,
+    miniMetronome: @Composable (entry: SessionEntry, isCurrent: Boolean) -> Unit
+) {
     val session = uiState.session ?: return
     val entries = session.entries
     if (entries.isEmpty()) return
@@ -44,10 +47,6 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
             if (page != latestIndex && page in 0 until latestCount) viewModel.onSelectEntry(page)
         }
     }
-
-    // 직접 접거나 펼치면 화면을 나갈 때까지 모든 항목에서 그대로 둔다. 그전에는 설정값을 따른다.
-    var expandedByUser by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val isMetronomeExpanded = expandedByUser ?: uiState.isMetronomeExpandedByDefault
 
     HorizontalPager(
         state = pagerState,
@@ -91,20 +90,7 @@ internal fun ItemPager(uiState: SessionUiState, viewModel: SessionViewModel, mod
                 )
             }
             RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)
-            MiniMetronome(
-                uiState.metronome,
-                entry.isSongCategory,
-                isMetronomeExpanded,
-                { expandedByUser = !isMetronomeExpanded },
-                viewModel::onBpmStep,
-                viewModel::onBpmSet,
-                viewModel::onMetronomeToggle,
-                viewModel::onBeatTap,
-                viewModel::onTimeSignatureChange,
-                viewModel::onRhythmChange,
-                viewModel::onSectionsOnChange,
-                viewModel::onSectionSelect
-            )
+            miniMetronome(entry, isCurrent)
         }
     }
 }

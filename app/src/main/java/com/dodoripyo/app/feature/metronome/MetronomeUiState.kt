@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.metronome
 
+import com.dodoripyo.app.core.designsystem.TempoMarking
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids

@@ -283,6 +283,41 @@ class SessionEditFlowTest {
         }
     }
 
+    // 펼친 메트로놈은 하단 버튼을 가리지 않아 설정을 보면서도 세트를 끝낼 수 있다.
+    @Test
+    fun metronomeGrowsToShowAllSettingsAndShrinksBack() {
+        hilt.inject()
+        runBlocking {
+            prepare()
+            sessions.start("instrument", "routine")
+        }
+        val sound = string(R.string.metronome_sound)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            described(string(R.string.session_metronome_play))
+            assertTrue(compose.onAllNodes(hasText(sound)).fetchSemanticsNodes().isEmpty())
+
+            described(string(R.string.session_metronome_open_settings)).performClick()
+            text(string(R.string.session_metronome_panel_title, "롱톤", 1, 2))
+            text(sound).assertIsDisplayed()
+            // 곡 항목이 아니면 저장할 곡이 없다.
+            assertTrue(
+                compose.onAllNodes(hasText(string(R.string.session_metronome_save_to_song)))
+                    .fetchSemanticsNodes().isEmpty()
+            )
+            described(string(R.string.session_bpm_up_5)).performClick()
+            text("125")
+
+            text(string(R.string.session_complete_set)).performClick()
+            text(string(R.string.session_metronome_panel_title, "롱톤", 2, 2))
+            assertEquals(listOf(true, false), sets().map { it.doneAt != null })
+
+            described(string(R.string.session_metronome_close_settings)).performClick()
+            compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(hasText(sound)).fetchSemanticsNodes().isEmpty() }
+            text("125")
+        }
+    }
+
     private fun sessionCount() = runBlocking { database.practiceSessionDao().observeAll().first().size }
 
     @Test

@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.metronome
+package com.dodoripyo.app.core.designsystem
 
 import androidx.annotation.StringRes
 import com.dodoripyo.app.R
