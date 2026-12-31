@@ -6,9 +6,10 @@ import androidx.room.Query
 import androidx.room.Update
 import com.dodoripyo.app.core.database.entity.BookChapterEntity
 import com.dodoripyo.app.core.database.entity.BookEntity
+import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import kotlinx.coroutines.flow.Flow
 
-/** 교재와 챕터. 사용자 데이터는 삭제하지 않고 archived_at으로 보관한다. */
+/** 교재, 섹션, 챕터. 사용자 데이터는 삭제하지 않고 archived_at으로 보관한다. */
 @Dao
 interface BookDao {
     @Insert
@@ -33,7 +34,7 @@ interface BookDao {
     suspend fun updateChapters(chapters: List<BookChapterEntity>)
 
     /** 보관한 챕터까지. 지난 기록의 챕터 이름을 읽을 때도 쓴다. */
-    @Query("SELECT * FROM book_chapter ORDER BY book_id, number")
+    @Query("SELECT * FROM book_chapter ORDER BY book_id, section_id, number")
     fun observeAllChapters(): Flow<List<BookChapterEntity>>
 
     /** 보관한 챕터까지. */
@@ -43,10 +44,24 @@ interface BookDao {
     @Query("SELECT * FROM book_chapter WHERE id = :id")
     suspend fun getChapter(id: String): BookChapterEntity?
 
-    /** 아직 완료하지 않은 첫 챕터. 모두 끝냈거나 챕터가 없으면 null. */
+    /** 섹션의 보관하지 않은 챕터. [sectionId]가 null이면 섹션으로 나누지 않은 교재의 챕터다. */
     @Query(
-        "SELECT id FROM book_chapter WHERE book_id = :bookId AND archived_at IS NULL AND done_at IS NULL " +
-            "ORDER BY number LIMIT 1"
+        "SELECT * FROM book_chapter WHERE book_id = :bookId AND section_id IS :sectionId AND archived_at IS NULL " +
+            "ORDER BY number"
     )
-    suspend fun findCurrentChapterId(bookId: String): String?
+    suspend fun getActiveChapters(bookId: String, sectionId: String?): List<BookChapterEntity>
+
+    @Insert
+    suspend fun insertSection(section: BookSectionEntity)
+
+    @Update
+    suspend fun updateSection(section: BookSectionEntity)
+
+    /** 보관한 섹션까지. */
+    @Query("SELECT * FROM book_section ORDER BY book_id, sort_order")
+    fun observeAllSections(): Flow<List<BookSectionEntity>>
+
+    /** 보관한 섹션까지. */
+    @Query("SELECT * FROM book_section WHERE book_id = :bookId ORDER BY sort_order")
+    suspend fun getSections(bookId: String): List<BookSectionEntity>
 }

@@ -1,5 +1,7 @@
 package com.dodoripyo.app.domain.model
 
+import androidx.compose.foundation.layout.size
+
 /** 끝낸 연습 한 건. */
 data class PracticeRecord(
     val id: String,
@@ -14,8 +16,8 @@ data class PracticeRecord(
     val items: List<PracticedItem>
 )
 
-/** 완료한 세트 하나. [actual]은 횟수형이면 회수, 시간형이면 초다. */
-data class DoneSet(val actual: Int, val bpm: Int?)
+/** 완료한 세트 하나. [actual]은 횟수형이면 회수, 시간형이면 초다. 교재 항목이면 [chapter]가 연습한 번호다. */
+data class DoneSet(val actual: Int, val bpm: Int?, val chapter: ChapterRef? = null)
 
 data class PracticedItem(
     val itemId: String,
@@ -25,8 +27,13 @@ data class PracticedItem(
     val activeSeconds: Int,
     val sets: List<DoneSet>,
     val memo: String? = null,
+    /** 교재 항목이면 담을 때의 번호. 끝낸 세트가 없을 때만 쓴다. */
     val chapter: ChapterRef? = null
 ) {
+    /** 연습한 번호. */
+    val chapters: List<ChapterRef>
+        get() = sets.mapNotNull { it.chapter }.distinct().ifEmpty { listOfNotNull(chapter) }
+
     val doneSetCount: Int get() = sets.size
 
     /** 완료한 세트의 실제 값 합. 횟수형은 회수, 시간형은 초다. */

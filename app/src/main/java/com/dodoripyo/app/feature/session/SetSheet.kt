@@ -1,6 +1,7 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +131,10 @@ private fun SetEditor(
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(R.string.session_set_edit_title, number),
+            text = listOfNotNull(
+                set.chapter?.let { stringResource(R.string.book_chapter_number, it.number) },
+                stringResource(R.string.session_set_edit_title, number)
+            ).joinToString(" · "),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f)
         )
@@ -186,7 +190,7 @@ private fun SetEditor(
         )
     }
     if (!focused) {
-        RecentLink(previous) { viewModel.onShowRecent(set.id, entry.itemId) }
+        RecentLink(previous) { viewModel.onShowRecent(set.id, entry.itemId, set.chapterId) }
     }
     DodoButton(
         onClick = { value?.let { viewModel.onSetSaved(set.id, it, bpmValue, set.isDone) } },

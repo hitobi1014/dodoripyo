@@ -18,10 +18,16 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["book_id"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = BookSectionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["section_id"]
         )
     ],
     indices = [
-        Index("book_id", "number", unique = true)
+        Index("book_id", "section_id", "number", unique = true),
+        Index("section_id")
     ]
 )
 data class BookChapterEntity(
@@ -31,5 +37,7 @@ data class BookChapterEntity(
     val name: String?,
     @ColumnInfo(name = "done_at") val doneAt: Long?,
     @ColumnInfo(name = "archived_at") val archivedAt: Long?,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** 섹션으로 나눈 교재면 속한 섹션. 번호는 섹션마다 1부터다. */
+    @ColumnInfo(name = "section_id") val sectionId: String? = null
 )

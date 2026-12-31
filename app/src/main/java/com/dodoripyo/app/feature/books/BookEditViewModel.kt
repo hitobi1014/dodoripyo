@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.books
 
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,7 +48,8 @@ class BookEditViewModel @Inject constructor(
                     isLoading = false,
                     isArchived = book.archivedAt != null,
                     form = BookForm.from(book),
-                    savedChapterCount = book.chapters.size
+                    savedChapterCount = book.chapters.size,
+                    savedSectionIds = book.sections.map { section -> section.id }.toSet()
                 )
             }
         }
@@ -64,7 +66,7 @@ class BookEditViewModel @Inject constructor(
             state.update { it.copy(showErrors = true) }
             return
         }
-        runAndClose { bookRepository.save(form.toBook(original), form.chapters) }
+        runAndClose { bookRepository.save(form.toBook(original), form.chapters, form.drafts) }
     }
 
     fun onArchive() = runAndClose { bookRepository.archive(original.id) }

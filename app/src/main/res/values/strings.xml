@@ -143,8 +143,15 @@
     <string name="search_clear">검색어 지우기</string>
     <string name="songs_search_hint">곡 제목·작곡가 검색</string>
     <string name="songs_add">곡 추가</string>
-    <string name="songs_sort_recent">최근 수정</string>
-    <string name="songs_sort_title">제목</string>
+    <string name="songs_sort">정렬</string>
+    <string name="songs_sort_recent">최근 수정순</string>
+    <string name="songs_sort_title">제목순</string>
+    <string name="songs_filter_instrument">어떤 악기의 곡을 볼까요?</string>
+    <string name="songs_all_instruments">모든 악기</string>
+    <string name="songs_folders">폴더</string>
+    <string name="songs_all">모든 곡</string>
+    <string name="songs_results">찾은 곡</string>
+    <string name="songs_archive_title">보관한 곡과 폴더</string>
     <string name="songs_archived">보관함</string>
     <string name="songs_others">다른 곡</string>
     <string name="songs_empty">아직 곡이 없어요. 곡을 추가해 보세요.</string>
@@ -154,6 +161,7 @@
     <string name="songs_bpm">지금 %1$d BPM</string>
     <string name="songs_bpm_to_target">지금 %1$d → 목표 %2$d BPM</string>
     <string name="song_folder_create">폴더 만들기</string>
+    <string name="song_folder_hint">공연이나 레슨별로 곡을 모아 두는 곳이에요. 곡 하나를 여러 폴더에 담을 수 있어요.</string>
     <string name="song_folder_edit">폴더 수정</string>
     <string name="song_folder_field_name">폴더 이름</string>
     <string name="song_folder_field_memo">메모 (선택, 예: 날짜·장소)</string>
@@ -322,6 +330,109 @@
     <string name="instruments_unarchive">보관 취소</string>
     <string name="instruments_archived">보관한 악기</string>
     <string name="instruments_color">색 %1$d</string>
+    <!-- 악기 고르기. 이름은 내 악기에 그대로 저장된다. -->
+    <string name="instrument_group_strings">현악기</string>
+    <string name="instrument_group_woodwind">목관악기</string>
+    <string name="instrument_group_brass">금관악기</string>
+    <string name="instrument_group_keyboard">건반악기</string>
+    <string name="instrument_group_band">기타·밴드</string>
+    <string name="instrument_group_percussion">타악기</string>
+    <string name="instrument_group_korean">국악기</string>
+    <string name="instrument_group_etc">그 밖</string>
+    <string-array name="instrument_names_strings">
+        <item>바이올린</item>
+        <item>비올라</item>
+        <item>첼로</item>
+        <item>콘트라베이스</item>
+        <item>하프</item>
+    </string-array>
+    <string-array name="instrument_names_woodwind">
+        <item>플루트</item>
+        <item>피콜로</item>
+        <item>오보에</item>
+        <item>잉글리시 호른</item>
+        <item>클라리넷</item>
+        <item>베이스 클라리넷</item>
+        <item>바순</item>
+        <item>소프라노 색소폰</item>
+        <item>알토 색소폰</item>
+        <item>테너 색소폰</item>
+        <item>바리톤 색소폰</item>
+        <item>리코더</item>
+    </string-array>
+    <string-array name="instrument_names_brass">
+        <item>트럼펫</item>
+        <item>코넷</item>
+        <item>플뤼겔호른</item>
+        <item>호른</item>
+        <item>트롬본</item>
+        <item>베이스 트롬본</item>
+        <item>유포늄</item>
+        <item>튜바</item>
+    </string-array>
+    <string-array name="instrument_names_keyboard">
+        <item>피아노</item>
+        <item>오르간</item>
+        <item>키보드</item>
+        <item>신시사이저</item>
+        <item>아코디언</item>
+        <item>멜로디언</item>
+        <item>하프시코드</item>
+    </string-array>
+    <string-array name="instrument_names_band">
+        <item>통기타</item>
+        <item>클래식 기타</item>
+        <item>일렉 기타</item>
+        <item>베이스 기타</item>
+        <item>드럼</item>
+        <item>우쿨렐레</item>
+        <item>만돌린</item>
+        <item>밴조</item>
+        <item>보컬</item>
+    </string-array>
+    <string-array name="instrument_names_percussion">
+        <item>스네어 드럼</item>
+        <item>팀파니</item>
+        <item>심벌즈</item>
+        <item>실로폰</item>
+        <item>마림바</item>
+        <item>비브라폰</item>
+        <item>글로켄슈필</item>
+        <item>카혼</item>
+        <item>젬베</item>
+        <item>콩가</item>
+        <item>봉고</item>
+        <item>탬버린</item>
+    </string-array>
+    <string-array name="instrument_names_korean">
+        <item>가야금</item>
+        <item>거문고</item>
+        <item>해금</item>
+        <item>아쟁</item>
+        <item>대금</item>
+        <item>소금</item>
+        <item>단소</item>
+        <item>피리</item>
+        <item>태평소</item>
+        <item>장구</item>
+        <item>북</item>
+        <item>꽹과리</item>
+        <item>징</item>
+    </string-array>
+    <string-array name="instrument_names_etc">
+        <item>성악</item>
+        <item>하모니카</item>
+        <item>오카리나</item>
+        <item>칼림바</item>
+        <item>핸드벨</item>
+    </string-array>
+    <string name="instrument_search_hint">악기 이름이나 초성 검색</string>
+    <string name="instrument_mine">내 악기</string>
+    <string name="instrument_owned">%1$s, 내 악기에 있음</string>
+    <string name="instruments_custom">악기 직접 등록</string>
+    <string name="instrument_custom_hint">찾는 악기가 없나요? 직접 등록</string>
+    <string name="instrument_custom_query">‘%1$s’ 직접 등록</string>
+    <string name="instrument_search_empty">목록에 없는 악기예요. 직접 등록할 수 있어요.</string>
     <string name="songs_manage_categories">카테고리 관리</string>
     <string name="categories_title">카테고리 관리</string>
     <string name="categories_add">카테고리 추가</string>
@@ -339,6 +450,7 @@
     <string name="item_summary_reps">횟수형 · %1$s회</string>
     <string name="item_summary_time">시간형 · %1$s</string>
     <string name="duration_seconds">%1$d초</string>
+    <string name="duration_hours">%1$d시간</string>
     <string name="duration_minutes">%1$d분</string>
     <string name="duration_minutes_seconds">%1$d분 %2$d초</string>
     <string name="picker_title">항목 고르기</string>
@@ -346,6 +458,10 @@
     <string name="items_add">항목 추가</string>
     <string name="items_search_hint">연습 항목 이름 검색</string>
     <string name="items_empty_filtered">조건에 맞는 항목이 없어요.</string>
+    <string name="items_categories">카테고리</string>
+    <string name="items_collapse_all">모두 접기</string>
+    <string name="items_expand_all">모두 펼치기</string>
+    <string name="items_manage">관리</string>
     <string name="items_collapsed">접힘</string>
     <string name="items_expanded">펼침</string>
     <string name="item_edit_title">항목 수정</string>
@@ -507,6 +623,13 @@
     <string name="session_last_time">지난번: %1$s</string>
     <string name="session_previous_reps">%1$s회</string>
     <string name="summary_title">오늘 연습 끝</string>
+    <string name="session_previous_numbers">%1$s번</string>
+    <string name="session_numbers_title">연습할 번호</string>
+    <string name="session_numbers_pick">연습할 번호 고르기</string>
+    <string name="session_numbers_change">%1$s번 · 번호 바꾸기</string>
+    <string name="session_numbers_hint">번호마다 세트가 따로 생겨요. 여러 개를 고를 수 있어요.</string>
+    <string name="session_numbers_locked">이미 세트를 끝낸 번호는 기록이 있어 뺄 수 없어요.</string>
+    <string name="session_numbers_confirm">번호 %1$d개 연습하기</string>
     <string name="summary_incomplete">완료하지 않은 세트 %1$d개는 기록에서 빠져요.</string>
     <string name="summary_incomplete_one">완료하지 않은 세트 1개(%1$s 세트 %2$d)는 기록에서 빠져요.</string>
     <string name="summary_time">연습 시간</string>
@@ -528,6 +651,7 @@
     <string name="summary_routine_message">이번에 바꾼 항목 순서와 세트를 루틴에 저장해요.</string>
     <string name="summary_routine_apply">반영하기</string>
     <string name="summary_routine_skip">이번만</string>
+    <string name="log_recent_empty">끝낸 연습이 여기에 쌓여요.</string>
     <string name="log_recent">최근 기록</string>
     <string name="log_today">오늘</string>
     <string name="log_yesterday">어제</string>
@@ -627,6 +751,16 @@
     <string name="home_empty_title">아직 연습 기록이 없어요</string>
     <string name="home_empty_hint">첫 연습을 저장하면 제가 깨어나고, 레벨과 잔디가 자라요.</string>
     <string name="history_title">전체 기록</string>
+    <string name="history_calendar">달력</string>
+    <string name="history_list">목록</string>
+    <string name="calendar_month_pattern">yyyy년 M월</string>
+    <string name="calendar_previous">이전 달</string>
+    <string name="calendar_next">다음 달</string>
+    <string name="calendar_summary">%1$d일 연습 · %2$s</string>
+    <string name="calendar_no_practice">연습 없음</string>
+    <string name="calendar_instrument">%1$s %2$d분</string>
+    <string name="calendar_total">%1$s %2$s</string>
+    <string name="calendar_day_empty">이날은 연습 기록이 없어요.</string>
     <string name="history_empty">연습 기록이 없어요.</string>
     <string name="achievement_first_session">첫 연습</string>
     <string name="achievement_streak_7">7일 연속</string>
@@ -635,6 +769,7 @@
     <string name="achievement_total_100h">누적 100시간</string>
     <string name="achievement_song_target">곡 목표 BPM 도달</string>
     <string name="home_badges">업적</string>
+    <string name="badges_earned_count">%2$d개 중 %1$d개</string>
     <string name="badge_earned">%1$s 업적, 얻음</string>
     <string name="badge_locked">%1$s 업적, 아직</string>
     <string name="badge_count">%1$s ×%2$d</string>
@@ -742,6 +877,8 @@
     </string-array>
     <!-- 교재 -->
     <string name="books_add">교재 추가</string>
+    <string name="books_all">모든 교재</string>
+    <string name="books_archive_title">보관한 교재</string>
     <string name="books_empty">아직 교재가 없어요. 체르니처럼 여러 곡이 든 책을 추가해 보세요.</string>
     <string name="books_empty_archived">보관한 교재가 없어요.</string>
     <string name="book_edit_title">교재 수정</string>
@@ -757,6 +894,31 @@
     <string name="book_no_chapters_hint">챕터 수를 넣으면 달성률을 볼 수 있어요.</string>
     <string name="book_current">지금 %1$s</string>
     <string name="book_current_badge">지금 연습</string>
+    <string name="book_chapter_done">완료한 번호</string>
+    <string name="book_split">섹션으로 나누기</string>
+    <string name="book_split_hint">롱톤, 립슬러처럼 단원마다 번호가 1번부터 시작하는 교재라면 켜 주세요. 섹션마다 연습 항목이 하나씩 생겨요.</string>
+    <string name="book_split_first">지금까지의 번호와 기록은 첫 섹션으로 옮겨져요.</string>
+    <string name="book_split_removed">뺀 섹션의 연습 항목은 보관돼요. 지난 기록은 그대로 남아요.</string>
+    <string name="book_section_add">섹션 추가</string>
+    <string name="book_section_edit">섹션 수정</string>
+    <string name="book_section_remove">섹션 빼기</string>
+    <string name="book_section_name">섹션 이름</string>
+    <string name="book_section_count">번호 개수</string>
+    <string name="book_section_range">1~%1$d번</string>
+    <string name="book_section_empty">번호 없음</string>
+    <string name="book_section_error">섹션을 하나 이상 추가해 주세요</string>
+    <string name="book_section_error_name">섹션 이름을 입력해 주세요</string>
+    <string name="book_section_total">섹션 %1$d개</string>
+    <string name="book_section_progress">%1$d/%2$d 완료</string>
+    <string name="book_section_reorder">%1$s 순서 바꾸기</string>
+    <string-array name="book_section_suggestions">
+        <item>롱톤</item>
+        <item>립슬러</item>
+        <item>텅잉</item>
+        <item>스케일</item>
+        <item>아르페지오</item>
+        <item>에튀드</item>
+    </string-array>
     <string name="book_all_done">모두 끝냈어요</string>
     <string name="book_rename_chapter">%1$d번 이름 바꾸기</string>
     <string name="book_field_chapter_name">챕터 이름 (선택)</string>
@@ -957,4 +1119,30 @@
         <item>우리 모두 당신의 연습이 데려온 친구들이에요.</item>
         <item>오늘은 어떤 곡을 함께 연주할까요?</item>
     </string-array>
+
+    <!-- 첫 사용 안내 -->
+    <string name="settings_guide">사용 안내 다시 보기</string>
+    <string name="guide_reset_done">기록과 라이브러리를 열면 안내가 다시 나와요.</string>
+    <string name="guide_skip">건너뛰기</string>
+    <string name="guide_next">다음</string>
+    <string name="guide_done">시작하기</string>
+    <string name="guide_progress">%2$d장 중 %1$d장</string>
+    <string name="guide_log_welcome">반가워요, 도돌이표예요</string>
+    <string name="guide_log_welcome_body">연습을 기록할수록 레벨이 오르고 새 악기 친구를 만나요. 기록 화면을 잠깐 보여 줄게요.</string>
+    <string name="guide_log_start">연습은 여기서 시작해요</string>
+    <string name="guide_log_start_body">악기를 고르고 루틴대로, 또는 자유롭게 시작하세요. 시간은 알아서 재 둘게요.</string>
+    <string name="guide_log_grass">연습한 날은 색이 켜져요</string>
+    <string name="guide_log_grass_body">오래 연습할수록 밝아져요. 칸을 누르면 그날 기록이 열려요.</string>
+    <string name="guide_log_recent">깜빡한 연습도 괜찮아요</string>
+    <string name="guide_log_recent_body">끝낸 연습이 여기에 쌓여요. 못 적은 연습은 [지난 연습 추가]로 나중에 넣을 수 있어요.</string>
+    <string name="guide_log_tabs">곡과 교재는 라이브러리에</string>
+    <string name="guide_log_tabs_body">연습할 곡과 교재를 먼저 담아 두면 기록이 쉬워져요. 메트로놈과 튜너도 바로 옆에 있어요.</string>
+    <string name="guide_library_tabs">연습할 것을 네 가지로 나눠 담아요</string>
+    <string name="guide_library_tabs_body">곡, 섹션과 번호로 나뉜 교재, 스케일 같은 연습 항목, 그리고 이것들을 순서대로 묶은 루틴이에요.</string>
+    <string name="guide_library_folders">폴더로 곡을 묶어요</string>
+    <string name="guide_library_folders_body">연주회나 레슨처럼 함께 볼 곡을 모아요. 한 곡을 여러 폴더에 넣어도 돼요.</string>
+    <string name="guide_library_filter">필요한 곡만 골라 봐요</string>
+    <string name="guide_library_filter_body">악기와 정렬은 아래 곡 목록에만 적용돼요. 폴더는 그대로 있어요.</string>
+    <string name="guide_library_add">곡은 여기서 담아요</string>
+    <string name="guide_library_add_body">박자와 BPM을 함께 저장해 두면, 곡을 누르는 것만으로 메트로놈이 맞춰져요.</string>
 </resources>

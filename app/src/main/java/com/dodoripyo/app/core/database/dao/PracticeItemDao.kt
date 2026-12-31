@@ -16,7 +16,13 @@ interface PracticeItemDao {
     @Update
     suspend fun update(practiceItem: PracticeItemEntity)
 
-    @Query("SELECT * FROM practice_item WHERE archived_at IS NULL ORDER BY name")
+    /** 이름순. 섹션으로 나눈 교재의 항목은 교재 제목 자리에 섹션 순서로 모인다. */
+    @Query(
+        "SELECT practice_item.* FROM practice_item LEFT JOIN book ON book.id = practice_item.book_id " +
+            "LEFT JOIN book_section ON book_section.id = practice_item.section_id " +
+            "WHERE practice_item.archived_at IS NULL " +
+            "ORDER BY COALESCE(book.title, practice_item.name), book_section.sort_order, practice_item.name"
+    )
     fun observeActive(): Flow<List<PracticeItemEntity>>
 
     @Query("SELECT * FROM practice_item WHERE category_id = :categoryId AND archived_at IS NULL ORDER BY name")
@@ -31,8 +37,13 @@ interface PracticeItemDao {
     @Query("SELECT * FROM practice_item WHERE song_id = :songId")
     fun observeBySongId(songId: String): Flow<PracticeItemEntity?>
 
-    @Query("SELECT * FROM practice_item WHERE book_id = :bookId")
+    /** 섹션으로 나누지 않은 교재의 항목. */
+    @Query("SELECT * FROM practice_item WHERE book_id = :bookId AND section_id IS NULL")
     fun observeByBookId(bookId: String): Flow<PracticeItemEntity?>
+
+    /** 교재에서 생긴 모든 항목. 보관한 것까지. */
+    @Query("SELECT * FROM practice_item WHERE book_id = :bookId")
+    suspend fun getByBook(bookId: String): List<PracticeItemEntity>
 
     @Query("UPDATE practice_item SET archived_at = NULL, updated_at = :updatedAt WHERE id = :id")
     suspend fun unarchive(id: String, updatedAt: Long)

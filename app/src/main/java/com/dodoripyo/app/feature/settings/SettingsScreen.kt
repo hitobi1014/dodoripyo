@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -66,7 +67,7 @@ fun SettingsScreen(
             MetronomeSection(uiState, viewModel)
             DisplaySection(uiState, viewModel)
             BackupSection(uiState.backup, viewModel::onExportClick, viewModel::onImportClick)
-            AboutSection(onOpenFeedback, onOpenLicenses)
+            AboutSection(onOpenFeedback, onOpenLicenses, viewModel::onGuideReset)
             EtcSection()
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -142,7 +143,7 @@ private fun DisplaySection(uiState: SettingsUiState, viewModel: SettingsViewMode
 }
 
 @Composable
-private fun AboutSection(onOpenFeedback: () -> Unit, onOpenLicenses: () -> Unit) {
+private fun AboutSection(onOpenFeedback: () -> Unit, onOpenLicenses: () -> Unit, onGuideReset: () -> Unit) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     SettingsSection(R.string.settings_section_about) {
@@ -156,6 +157,8 @@ private fun AboutSection(onOpenFeedback: () -> Unit, onOpenLicenses: () -> Unit)
                 tint = MaterialTheme.colorScheme.primary
             )
         }
+        RowDivider()
+        DodoSettingRow(stringResource(R.string.settings_guide), Modifier.clickable(onClick = onGuideReset)) {}
         RowDivider()
         DodoSettingRow(stringResource(R.string.settings_version)) { DodoValueText(version) }
         RowDivider()

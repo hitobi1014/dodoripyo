@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dodoripyo.app.core.database.migration.MIGRATION_10_11
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
@@ -165,6 +166,36 @@ class MigrationTest {
         }
     }
 
+    /** 교재와 기록은 섹션 없이 그대로 남고, 같은 번호를 섹션마다 둘 수 있다. */
+    @Test
+    fun migrate10To11KeepsBooksWithoutSections() {
+        helper.createDatabase(NAME, 10).use {
+            it.execSQL("INSERT INTO book (id, title, updated_at) VALUES ('b', '아르방', 5)")
+            it.execSQL("INSERT INTO book_chapter (id, book_id, number, updated_at) VALUES ('c', 'b', 1, 5)")
+            it.execSQL(
+                "INSERT INTO item_category (id, name, sort_order, kind, updated_at) VALUES ('k', '교재', 0, 'BOOK', 5)"
+            )
+            it.execSQL(
+                "INSERT INTO practice_item (id, category_id, name, type, default_targets, rest_seconds, " +
+                    "xp_per_rep, updated_at, book_id) VALUES ('i', 'k', '아르방', 'REPS', '[1]', 60, 1, 5, 'b')"
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 11, true, MIGRATION_10_11).use { db ->
+            db.query("SELECT book_id, section_id FROM practice_item").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("b", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            db.execSQL(
+                "INSERT INTO book_section (id, book_id, name, sort_order, updated_at) VALUES ('s', 'b', '롱톤', 0, 5)"
+            )
+            db.execSQL(
+                "INSERT INTO book_chapter (id, book_id, number, updated_at, section_id) VALUES ('c2', 'b', 1, 5, 's')"
+            )
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -186,7 +217,8 @@ class MigrationTest {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
-                MIGRATION_9_10
+                MIGRATION_9_10,
+                MIGRATION_10_11
             )
             .build()
         try {

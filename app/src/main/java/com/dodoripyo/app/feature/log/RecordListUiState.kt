@@ -1,21 +1,29 @@
 package com.dodoripyo.app.feature.log
 
+import androidx.compose.foundation.layout.size
 import com.dodoripyo.app.domain.model.Instrument
 import java.time.LocalDate
 
 /** 하루치 기록. */
 data class RecordDay(val date: LocalDate, val records: List<RecordSummary>)
 
+enum class RecordView { CALENDAR, LIST }
+
 data class RecordListUiState(
     val isLoading: Boolean = true,
     val today: LocalDate = LocalDate.MIN,
     val instruments: List<Instrument> = emptyList(),
     val instrumentId: String? = null,
-    /** 처음에 보여 줄 날짜. */
-    val startDate: LocalDate? = null,
+    val view: RecordView = RecordView.CALENDAR,
+    val month: RecordMonth? = null,
+    /** 달력에서 고른 날. */
+    val selectedDate: LocalDate? = null,
     /** 최신순. */
     val days: List<RecordDay> = emptyList()
-)
+) {
+    val selectedRecords: List<RecordSummary>
+        get() = days.firstOrNull { it.date == selectedDate }?.records.orEmpty()
+}
 
 /**
  * [date]의 머리글이 목록에서 몇 번째 줄인지. 그날 기록이 없으면 그보다 앞선 가장 가까운 날,

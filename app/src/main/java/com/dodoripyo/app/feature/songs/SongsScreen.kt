@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,10 +27,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.ArchiveHeading
+import com.dodoripyo.app.core.designsystem.CoachTarget
 import com.dodoripyo.app.core.designsystem.DodoSearchField
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.HeadingButton
+import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.ScrollToTopOnSearch
 import com.dodoripyo.app.core.designsystem.SongSectionTitle
+import com.dodoripyo.app.core.designsystem.coachTarget
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -98,20 +104,8 @@ fun SongsScreen(
             if (filter.segment == LibrarySegment.ROUTINES) routinesContent()
             if (filter.segment != LibrarySegment.SONGS) return@Column
 
-            SongFilterBar(
-                filter = filter,
-                instruments = uiState.instruments,
-                onSortChange = viewModel::onSortChange,
-                onInstrumentChange = viewModel::onInstrumentFilterChange,
-                onShowArchivedToggle = viewModel::onShowArchivedToggle
-            )
-            if (!uiState.isLoading && uiState.sections.isEmpty()) {
-                Text(
-                    text = stringResource(emptyMessage(filter)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            // 폴더보다 곡 제목을 먼저 그리면 목록이 곡 제목에 맞춰져 폴더가 위로 숨는다.
+            if (uiState.isLoading) return@Column
             val listState = rememberLazyListState()
             ScrollToTopOnSearch(listState, filter.query)
             LazyColumn(
@@ -120,15 +114,28 @@ fun SongsScreen(
                 // 마지막 카드가 추가 버튼에 가리지 않게 한다.
                 contentPadding = PaddingValues(bottom = DodoSpacing.fabClearance)
             ) {
+                val isArchive = filter.showArchived
+                if (isArchive) {
+                    item(key = "archive") {
+                        ArchiveHeading(stringResource(R.string.songs_archive_title), viewModel::onShowArchivedToggle)
+                    }
+                }
                 // 찾는 동안에는 결과가 바로 보이게 폴더를 접는다. 곡도 폴더도 없으면 곡 추가부터 안내한다.
-                val hasContent = uiState.folders.isNotEmpty() || uiState.sections.isNotEmpty()
-                val canCreate = !filter.showArchived
-                if (filter.query.isBlank() && hasContent && (canCreate || uiState.folders.isNotEmpty())) {
+                val hasContent = uiState.folders.isNotEmpty() || uiState.songCount > 0 || filter.instrumentId != null
+                if (filter.query.isBlank() && hasContent && (!isArchive || uiState.folders.isNotEmpty())) {
                     item(key = "folders") {
-                        SongFolderRow(
-                            folders = uiState.folders,
-                            onOpen = onOpenFolder,
-                            onCreate = { isCreatingFolder = true }.takeIf { canCreate }
+                        FolderSection(uiState, onOpenFolder) { isCreatingFolder = true }
+                    }
+                }
+                item(key = "songs") {
+                    SongsHeading(uiState, viewModel)
+                }
+                if (uiState.sections.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            text = stringResource(emptyMessage(filter)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -145,7 +152,8 @@ fun SongsScreen(
                             // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
                             onClick = { if (isArchived) onEditSong(song.id) else viewModel.onSongSelect(song) },
                             onEdit = { onEditSong(song.id) },
-                            onToggleFavorite = { viewModel.onToggleFavorite(song) }.takeUnless { isArchived }
+                            onToggleFavorite = { viewModel.onToggleFavorite(song) }.takeUnless { isArchived },
+                            folders = uiState.folderNames[song.id].orEmpty()
                         )
                     }
                 }
@@ -159,9 +167,53 @@ fun SongsScreen(
                 text = { Text(stringResource(R.string.songs_add)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(DodoSpacing.screen)
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(DodoSpacing.screen)
+                    .coachTarget(CoachTarget.LIBRARY_ADD)
             )
         }
+    }
+}
+
+/** 폴더 묶음. 만들기 버튼은 폴더 제목 옆에 있어 곡 추가와 헷갈리지 않는다. */
+@Composable
+private fun FolderSection(uiState: SongsUiState, onOpen: (String) -> Unit, onCreate: () -> Unit) {
+    Column(modifier = Modifier.coachTarget(CoachTarget.LIBRARY_FOLDERS)) {
+        ListHeading(stringResource(R.string.songs_folders), uiState.folders.size.takeIf { it > 0 }) {
+            if (!uiState.filter.showArchived) {
+                HeadingButton(stringResource(R.string.song_folder_create), onCreate, R.drawable.ic_add)
+            }
+        }
+        if (uiState.folders.isEmpty()) FolderHint(onCreate) else SongFolderRow(uiState.folders, onOpen)
+    }
+}
+
+/** 곡 묶음의 제목과, 이 묶음에만 적용되는 악기 고르기와 정렬. */
+@Composable
+private fun SongsHeading(uiState: SongsUiState, viewModel: SongsViewModel) {
+    val filter = uiState.filter
+    val title = when {
+        filter.query.isNotBlank() -> R.string.songs_results
+        filter.showArchived -> R.string.segment_songs
+        else -> R.string.songs_all
+    }
+    Column {
+        ListHeading(stringResource(title), uiState.songCount) {
+            if (!filter.showArchived) {
+                HeadingButton(
+                    stringResource(R.string.songs_archived),
+                    viewModel::onShowArchivedToggle,
+                    R.drawable.ic_archive
+                )
+            }
+        }
+        SongFilterBar(
+            filter = filter,
+            instruments = uiState.instruments,
+            onSortChange = viewModel::onSortChange,
+            onInstrumentChange = viewModel::onInstrumentFilterChange
+        )
     }
 }
 

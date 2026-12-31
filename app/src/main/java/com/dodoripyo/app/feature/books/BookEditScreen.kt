@@ -24,12 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
+import com.dodoripyo.app.core.designsystem.InstrumentSelectRow
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -71,27 +72,32 @@ fun BookEditScreen(onClose: () -> Unit, viewModel: BookEditViewModel = hiltViewM
             label = stringResource(R.string.book_field_title),
             error = stringResource(R.string.song_error_title).takeIf { uiState.showErrors && !form.isTitleValid }
         )
-        DodoTextField(
-            value = form.chapterCount,
-            onValueChange = { viewModel.onFormChange(form.copy(chapterCount = it)) },
-            label = stringResource(R.string.book_field_chapters),
-            error = stringResource(R.string.book_error_chapters, MAX_CHAPTERS)
-                .takeIf { uiState.showErrors && !form.isChapterCountValid },
-            warning = stringResource(R.string.book_chapters_shrink).takeIf { uiState.isShrinking },
-            keyboardType = KeyboardType.Number
-        )
+        SplitCard(form.isSplit) { viewModel.onFormChange(form.copy(isSplit = it)) }
+        if (form.isSplit) {
+            SectionsEditor(uiState) { viewModel.onFormChange(form.copy(sections = it)) }
+        } else {
+            DodoTextField(
+                value = form.chapterCount,
+                onValueChange = { viewModel.onFormChange(form.copy(chapterCount = it)) },
+                label = stringResource(R.string.book_field_chapters),
+                error = stringResource(R.string.book_error_chapters, MAX_CHAPTERS)
+                    .takeIf { uiState.showErrors && !form.isChapterCountValid },
+                warning = stringResource(R.string.book_chapters_shrink).takeIf { uiState.isShrinking },
+                keyboardType = KeyboardType.Number
+            )
+        }
+        if (uiState.isRemovingSection) Caption(stringResource(R.string.book_split_removed))
         DodoTextField(
             value = form.author,
             onValueChange = { viewModel.onFormChange(form.copy(author = it)) },
             label = stringResource(R.string.book_field_author)
         )
         DodoCard(modifier = Modifier.fillMaxWidth()) {
-            val none = stringResource(R.string.song_instrument_none)
-            DodoMenuRow(
+            InstrumentSelectRow(
                 label = stringResource(R.string.song_field_instrument),
-                selected = form.instrumentId,
-                options = listOf<Pair<String?, String>>(null to none) +
-                    uiState.instruments.map { it.id to it.name },
+                instruments = uiState.instruments,
+                selectedId = form.instrumentId,
+                noneLabel = stringResource(R.string.song_instrument_none),
                 onSelect = { viewModel.onFormChange(form.copy(instrumentId = it)) }
             )
         }

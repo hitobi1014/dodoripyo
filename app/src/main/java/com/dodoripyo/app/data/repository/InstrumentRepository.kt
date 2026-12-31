@@ -38,6 +38,15 @@ class InstrumentRepository @Inject constructor(
         return id
     }
 
+    /** 같은 이름의 악기가 있으면 그것을 쓰고(보관했으면 되살린다), 없으면 만든다. 악기의 id를 돌려준다. */
+    suspend fun addOrRestore(name: String, color: Int): String {
+        val sameName: (InstrumentEntity) -> Boolean = { it.name.trim().equals(name.trim(), ignoreCase = true) }
+        instrumentDao.observeActive().first().firstOrNull(sameName)?.let { return it.id }
+        val archived = instrumentDao.observeArchived().first().firstOrNull(sameName) ?: return add(name, color)
+        unarchive(archived.id)
+        return archived.id
+    }
+
     suspend fun update(id: String, name: String, color: Int) {
         val current = instrumentDao.observeById(id).first() ?: return
         instrumentDao.update(current.copy(name = name.trim(), color = color, updatedAt = System.currentTimeMillis()))

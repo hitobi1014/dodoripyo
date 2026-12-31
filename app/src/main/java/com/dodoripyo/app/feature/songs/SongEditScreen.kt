@@ -35,12 +35,12 @@ import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
+import com.dodoripyo.app.core.designsystem.InstrumentSelectRow
 import com.dodoripyo.app.core.designsystem.MeterAndRhythm
 import com.dodoripyo.app.core.designsystem.SoundPickerRow
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.MetronomeSettings
-import com.dodoripyo.app.domain.model.Rhythm
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -115,12 +115,11 @@ fun SongEditScreen(onClose: () -> Unit, viewModel: SongEditViewModel = hiltViewM
         }
         SongMetronomeSection(form, viewModel::onFormChange, viewModel::onSoundChange)
         DodoCard(modifier = Modifier.fillMaxWidth()) {
-            val none = stringResource(R.string.song_instrument_none)
-            DodoMenuRow(
+            InstrumentSelectRow(
                 label = stringResource(R.string.song_field_instrument),
-                selected = form.instrumentId,
-                options = listOf<Pair<String?, String>>(null to none) +
-                    uiState.instruments.map { it.id to it.name },
+                instruments = uiState.instruments,
+                selectedId = form.instrumentId,
+                noneLabel = stringResource(R.string.song_instrument_none),
                 onSelect = { viewModel.onFormChange(form.copy(instrumentId = it)) }
             )
         }

@@ -7,6 +7,7 @@ import com.dodoripyo.app.core.database.entity.AchievementEntity
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
 import com.dodoripyo.app.core.database.entity.BookChapterEntity
 import com.dodoripyo.app.core.database.entity.BookEntity
+import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.core.database.entity.ItemCategoryEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
@@ -156,4 +157,13 @@ interface BackupDao {
 
     @Query("DELETE FROM active_session_state")
     suspend fun deleteActiveSessionStates()
+
+    @Query("SELECT * FROM book_section")
+    suspend fun getBookSections(): List<BookSectionEntity>
+
+    @Insert
+    suspend fun insertBookSections(rows: List<BookSectionEntity>)
+
+    @Query("DELETE FROM book_section")
+    suspend fun deleteBookSections()
 }

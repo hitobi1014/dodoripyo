@@ -3,7 +3,6 @@ package com.dodoripyo.app.feature.session
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,13 +30,14 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoActionSheet
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.Sand
 import com.dodoripyo.app.core.designsystem.SandSoft
-import com.dodoripyo.app.core.designsystem.chapterText
+import com.dodoripyo.app.core.designsystem.SheetAction
 import com.dodoripyo.app.core.designsystem.durationText
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemType
@@ -93,17 +91,7 @@ internal fun CurrentItemCard(
                     style = MaterialTheme.typography.bodySmall.centered(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                ItemMenu(onReplace, onRemove)
-            }
-            entry.chapter?.let {
-                Text(
-                    text = chapterText(it),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = DodoSpacing.card)
-                )
+                ItemMenu(entry.name, onReplace, onRemove)
             }
             val summary = listOfNotNull(previous?.let { previousText(it, entry.type) }, entry.itemMemo)
                 .joinToString(" · ")
@@ -154,32 +142,25 @@ private fun MemoRow(memo: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ItemMenu(onReplace: () -> Unit, onRemove: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.session_item_menu))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.session_replace_item)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) },
-                onClick = {
-                    expanded = false
-                    onReplace()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.session_remove_item), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
-                },
-                onClick = {
-                    expanded = false
-                    onRemove()
-                }
-            )
-        }
+private fun ItemMenu(itemName: String, onReplace: () -> Unit, onRemove: () -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    IconButton(onClick = { isOpen = true }) {
+        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.session_item_menu))
+    }
+    if (isOpen) {
+        DodoActionSheet(
+            title = itemName,
+            actions = listOf(
+                SheetAction(stringResource(R.string.session_replace_item), R.drawable.ic_swap, onClick = onReplace),
+                SheetAction(
+                    label = stringResource(R.string.session_remove_item),
+                    icon = R.drawable.ic_delete,
+                    isDanger = true,
+                    onClick = onRemove
+                )
+            ),
+            onDismiss = { isOpen = false }
+        )
     }
 }
 
@@ -187,8 +168,13 @@ private fun ItemMenu(onReplace: () -> Unit, onRemove: () -> Unit) {
 @Composable
 private fun previousText(record: PreviousRecord, type: ItemType): String? {
     val values = when {
+        // 여러 번호를 연습했으면 값 대신 번호를 보여 준다. 값은 세트의 최근 기록에 번호마다 있다.
+        record.numbers.size > 1 -> stringResource(R.string.session_previous_numbers, record.numbers.joinToString("·"))
+
         record.values.isEmpty() -> null
+
         type == ItemType.REPS -> stringResource(R.string.session_previous_reps, record.values.joinToString("·"))
+
         else -> record.values.map { durationText(it) }.joinToString("·")
     }
     val parts = listOfNotNull(values, record.bpm?.let { stringResource(R.string.session_bpm, it) }, record.memo)

@@ -8,6 +8,7 @@ import com.dodoripyo.app.core.database.achievement
 import com.dodoripyo.app.core.database.activeState
 import com.dodoripyo.app.core.database.book
 import com.dodoripyo.app.core.database.bookChapter
+import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.insertSessionParents
 import com.dodoripyo.app.core.database.instrument
@@ -100,9 +101,12 @@ class BackupImporterTest {
         db.bookDao().insert(book())
         db.bookDao().insertChapters(listOf(bookChapter().copy(name = "왼손", doneAt = 7), bookChapter("c2", 2)))
         db.practiceItemDao().insert(practiceItem("bookItem").copy(bookId = "book"))
+        db.bookDao().insertSection(BookSectionEntity("section", "book", "롱톤", 0, null, 5))
+        db.bookDao().insertChapters(listOf(bookChapter("c3", 1).copy(sectionId = "section")))
+        db.practiceItemDao().insert(practiceItem("sectionItem").copy(bookId = "book", sectionId = "section"))
         db.sessionItemDao().insert(sessionItem())
         db.sessionItemDao().insert(sessionItem("bookRow").copy(itemId = "bookItem", chapterId = "chapter"))
-        db.setLogDao().insert(setLog())
+        db.setLogDao().insert(setLog().copy(chapterId = "c3"))
         db.achievementDao().insert(achievement())
         settings.saveMetronome(MetronomeSettings(bpm = 96, sound = ClickSound.WOOD, volume = 0.5f))
         settings.savePracticeAids(

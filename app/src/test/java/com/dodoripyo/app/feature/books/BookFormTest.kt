@@ -2,6 +2,7 @@ package com.dodoripyo.app.feature.books
 
 import com.dodoripyo.app.domain.model.Book
 import com.dodoripyo.app.domain.model.BookChapter
+import com.dodoripyo.app.domain.model.SectionDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,6 +33,32 @@ class BookFormTest {
 
         assertEquals("1", form.chapterCount)
         assertEquals(book, form.toBook(book))
+    }
+
+    @Test
+    fun `나눈 교재는 섹션이 하나는 있어야 하고 챕터 수는 보지 않는다`() {
+        val form = BookForm("아르방", chapterCount = "열", isSplit = true)
+        assertFalse(form.isValid)
+
+        val split = form.copy(sections = listOf(SectionForm("k", null, " 롱톤 ", 30)))
+        assertTrue(split.isValid)
+        assertEquals(listOf(SectionDraft(null, "롱톤", 30)), split.drafts)
+        assertEquals(emptyList<SectionDraft>(), split.copy(isSplit = false).drafts)
+    }
+
+    @Test
+    fun `섹션을 빼거나 처음 나눌 때 안내한다`() {
+        val longTone = SectionForm("a", "a", "롱톤", 30)
+        val saved = BookEditUiState(
+            isNew = false,
+            form = BookForm("아르방", isSplit = true, sections = listOf(longTone)),
+            savedSectionIds = setOf("a")
+        )
+        assertFalse(saved.isRemovingSection)
+        assertFalse(saved.isFirstSplit)
+        assertTrue(saved.copy(form = saved.form.copy(sections = emptyList())).isRemovingSection)
+        assertTrue(saved.copy(form = saved.form.copy(isSplit = false)).isRemovingSection)
+        assertTrue(saved.copy(savedSectionIds = emptySet()).isFirstSplit)
     }
 
     @Test

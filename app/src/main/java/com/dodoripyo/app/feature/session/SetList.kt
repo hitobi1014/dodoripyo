@@ -46,9 +46,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.durationText
@@ -69,15 +71,21 @@ internal class SetActions(
     val onCancelTimer: () -> Unit,
     val onEdit: (String) -> Unit,
     val onRemoveSet: (String) -> Unit,
-    val onAddSet: () -> Unit,
-    val onRemoveLastSet: () -> Unit,
-    val onCompleteAll: () -> Unit
+    // 교재 항목이면 어느 번호의 세트인지 함께 받는다.
+    val onAddSet: (chapterId: String?) -> Unit,
+    val onRemoveLastSet: (chapterId: String?) -> Unit,
+    val onCompleteAll: (chapterId: String?) -> Unit,
+    val onPickChapters: () -> Unit
 )
 
-/** 현재 항목의 세트. 행을 누르면 값을 고치는 시트가 열리고, 왼쪽으로 밀면 삭제 버튼이 나온다. */
+/**
+ * 현재 항목의 세트. 행을 누르면 값을 고치는 시트가 열리고, 왼쪽으로 밀면 삭제 버튼이 나온다.
+ * 교재 항목이면 고른 번호마다 묶어서 보여 준다.
+ */
 @Composable
 internal fun SetList(entry: SessionEntry, clock: SessionClock, now: Long, actions: SetActions) {
     Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        if (entry.bookChapters.isNotEmpty()) PickChaptersButton(entry, actions.onPickChapters)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = stringResource(R.string.session_sets), style = MaterialTheme.typography.titleSmall)
             Text(
@@ -87,25 +95,47 @@ internal fun SetList(entry: SessionEntry, clock: SessionClock, now: Long, action
             )
         }
         val currentId = entry.sets.firstOrNull { !it.isDone }?.id
-        entry.sets.forEachIndexed { index, set ->
-            val isRunning = clock.setTimerSetId == set.id
-            SwipeRevealRow(
-                deleteLabel = stringResource(R.string.session_delete_set),
-                onDelete = { actions.onRemoveSet(set.id) },
-                onClick = { actions.onEdit(set.id) }
-            ) {
-                SetRow(
-                    number = index + 1,
-                    set = set,
-                    type = entry.type,
-                    isCurrent = set.id == currentId,
-                    remaining = if (isRunning) remainingSeconds(clock.setTimerRemainingMs(now)) else null,
-                    onCheck = { actions.onSetDone(set.id, !set.isDone) },
-                    onTimer = { if (isRunning) actions.onCancelTimer() else actions.onStartTimer(set.id) }
-                )
+        entry.setsByChapter.forEach { sets ->
+            sets.first().chapter?.let { ChapterHeader(it, sets, actions) }
+            sets.forEachIndexed { index, set ->
+                val isRunning = clock.setTimerSetId == set.id
+                SwipeRevealRow(
+                    deleteLabel = stringResource(R.string.session_delete_set),
+                    onDelete = { actions.onRemoveSet(set.id) },
+                    onClick = { actions.onEdit(set.id) }
+                ) {
+                    SetRow(
+                        number = index + 1,
+                        set = set,
+                        type = entry.type,
+                        isCurrent = set.id == currentId,
+                        remaining = if (isRunning) remainingSeconds(clock.setTimerRemainingMs(now)) else null,
+                        onCheck = { actions.onSetDone(set.id, !set.isDone) },
+                        onTimer = { if (isRunning) actions.onCancelTimer() else actions.onStartTimer(set.id) }
+                    )
+                }
             }
         }
-        SetEditBar(entry.sets.size, entry.sets.any { !it.isDone }, actions)
+        if (entry.chapters.isEmpty()) SetEditBar(entry.sets.size, entry.sets.any { !it.isDone }, actions)
+    }
+}
+
+/** 고른 번호와, 번호를 바꾸는 버튼. 예: "1·2·3·4번 연습 중". */
+@Composable
+private fun PickChaptersButton(entry: SessionEntry, onClick: () -> Unit) {
+    val numbers = entry.chapters.joinToString("·") { it.number.toString() }
+    DodoOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_book), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(
+            text = if (numbers.isEmpty()) {
+                stringResource(R.string.session_numbers_pick)
+            } else {
+                stringResource(R.string.session_numbers_change, numbers)
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = DodoSpacing.small)
+        )
     }
 }
 
@@ -304,7 +334,7 @@ private fun SetEditBar(count: Int, hasPending: Boolean, actions: SetActions) {
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = actions.onRemoveLastSet, enabled = count > 0) {
+            IconButton(onClick = { actions.onRemoveLastSet(null) }, enabled = count > 0) {
                 Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.session_set_remove_last_cd))
             }
             Text(
@@ -314,7 +344,7 @@ private fun SetEditBar(count: Int, hasPending: Boolean, actions: SetActions) {
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
             )
-            IconButton(onClick = actions.onAddSet) {
+            IconButton(onClick = { actions.onAddSet(null) }) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(R.string.session_set_add_cd))
             }
         }
@@ -325,7 +355,7 @@ private fun SetEditBar(count: Int, hasPending: Boolean, actions: SetActions) {
             border = BorderStroke(1.dp, if (hasPending) colors.primary else colors.outlineVariant)
         ) {
             Box(
-                modifier = Modifier.clickable(enabled = hasPending, onClick = actions.onCompleteAll),
+                modifier = Modifier.clickable(enabled = hasPending, onClick = { actions.onCompleteAll(null) }),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

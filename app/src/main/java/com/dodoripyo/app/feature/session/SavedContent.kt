@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +41,7 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.LevelBadge
 import com.dodoripyo.app.core.designsystem.LevelMood
+import com.dodoripyo.app.core.designsystem.NeonBadgeTurningOn
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.achievementName
 import com.dodoripyo.app.core.designsystem.levelIconName
@@ -47,6 +49,7 @@ import com.dodoripyo.app.core.designsystem.rememberNotificationAccess
 import com.dodoripyo.app.core.designsystem.timeText
 import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.SessionSavedResult
+import com.dodoripyo.app.domain.progress.AchievementType
 import com.dodoripyo.app.domain.progress.LevelCalculator
 import com.dodoripyo.app.domain.progress.LevelIcon
 import java.time.LocalTime
@@ -79,7 +82,7 @@ internal fun SavedContent(
             GainedXp(result.gainedXp)
             result.levelUp?.let { LevelUpCard(it, result.canOfferHome, onStandHome) }
             result.newAchievements.forEach {
-                BadgeEarnedCard(achievementName(it.type))
+                BadgeEarnedCard(it.type)
             }
             result.reminderOffer?.let { ReminderOfferCard(it, onReminderOn) }
         }
@@ -211,19 +214,18 @@ private fun Modifier.popIn(): Modifier {
 }
 
 @Composable
-private fun BadgeEarnedCard(name: String) {
+private fun BadgeEarnedCard(type: AchievementType) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(DodoSpacing.card),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painterResource(R.drawable.ic_star),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+            NeonBadgeTurningOn(type, Modifier.size(64.dp))
+            Text(
+                text = stringResource(R.string.saved_badge, achievementName(type)),
+                style = MaterialTheme.typography.titleSmall
             )
-            Text(text = stringResource(R.string.saved_badge, name), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

@@ -8,7 +8,10 @@ data class SessionSet(
     /** 메트로놈을 켜고 끝낸 세트의 BPM(Q22). */
     val bpm: Int? = null,
     /** 타이머를 켠 채 다른 항목으로 가서 멈춘 세트의 남은 시간. */
-    val timerRemainingMs: Long? = null
+    val timerRemainingMs: Long? = null,
+    /** 교재 항목이면 이 세트로 연습하는 번호. */
+    val chapterId: String? = null,
+    val chapter: ChapterRef? = null
 )
 
 /** 세션에 담긴 항목. 목표와 휴식은 시작할 때 복사한 값이다. */
@@ -27,9 +30,23 @@ data class SessionEntry(
     val itemMemo: String? = null,
     /** 이번 세션에서 적은 메모. */
     val memo: String? = null,
-    /** 교재 항목이면 이번에 연습하는 챕터. */
-    val chapter: ChapterRef? = null
+    /** 교재 항목이면 고를 수 있는 번호. */
+    val bookChapters: List<BookChapter> = emptyList()
 ) {
+    /** 이번에 연습하는 번호. 교재 항목이 아니거나 고르지 않았으면 비어 있다. */
+    val chapters: List<ChapterRef> get() = sets.mapNotNull { it.chapter }.distinct()
+
+    /** 번호마다의 세트. 교재 항목이 아니면 한 묶음이다. */
+    val setsByChapter: List<List<SessionSet>> get() = sets.groupBy { it.chapterId }.values.toList()
+
+    /** 루틴에 남길 세트 목표. 번호를 여러 개 골랐으면 첫 번호의 세트를 따른다. */
+    val routineTargets: List<Int> get() = setsByChapter.firstOrNull().orEmpty().map { it.target }
+
+    /** 그 번호 안에서 몇 번째 세트인지(1부터). */
+    fun setNumber(setId: String): Int =
+        setsByChapter.firstNotNullOfOrNull { group -> group.indexOfFirst { it.id == setId }.takeIf { it >= 0 } }
+            ?.plus(1) ?: 0
+
     val isAllDone: Boolean get() = sets.isNotEmpty() && sets.all { it.isDone }
 }
 

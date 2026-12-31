@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +47,8 @@ import com.dodoripyo.app.core.designsystem.SectionPlayer
 import com.dodoripyo.app.core.designsystem.SectionTurnOnButton
 import com.dodoripyo.app.core.designsystem.TempoMarking
 import com.dodoripyo.app.core.designsystem.TempoMarkingButton
+import com.dodoripyo.app.core.designsystem.chapterText
+import com.dodoripyo.app.core.designsystem.labelRes
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
@@ -94,9 +98,11 @@ internal fun MetronomePanel(
 @Composable
 private fun panelTitle(entry: SessionEntry, session: ActiveSession): String {
     if (entry.sets.isEmpty()) return entry.name
-    val current = entry.sets.indexOfFirst { it.id == session.setToComplete?.id }
-    val number = if (current >= 0) current + 1 else entry.sets.size
-    return stringResource(R.string.session_metronome_panel_title, entry.name, number, entry.sets.size)
+    val current = session.setToComplete?.let { set -> entry.sets.firstOrNull { it.id == set.id } }
+    val group = entry.sets.filter { it.chapterId == (current ?: entry.sets.last()).chapterId }
+    val name = group.first().chapter?.let { "${chapterText(it)} · ${entry.name}" } ?: entry.name
+    val number = if (current == null) group.size else entry.setNumber(current.id)
+    return stringResource(R.string.session_metronome_panel_title, name, number, group.size)
 }
 
 /** 덮인 휴식 배너와 세트 타이머 대신 남은 시간을 알려 준다. */

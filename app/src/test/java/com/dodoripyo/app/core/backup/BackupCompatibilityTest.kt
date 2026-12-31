@@ -1,6 +1,7 @@
 package com.dodoripyo.app.core.backup
 
 import com.dodoripyo.app.domain.model.decodeSections
+import com.dodoripyo.app.domain.progress.homeIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -117,6 +118,19 @@ class BackupCompatibilityTest {
         val settings = (result as ParseResult.Valid).data.settings
         assertEquals("VIOLIN", settings.homeIcon)
         assertEquals(BackupReminder(on = false, minuteOfDay = null), settings.reminder)
+    }
+
+    @Test
+    fun `11 형식 파일을 읽으면 교재는 섹션 없이 그대로고 세트의 챕터는 비어 있다`() {
+        val result = parse(sample("format-11.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        assertEquals(BackupReminder(on = true, minuteOfDay = 1200), data.settings.reminder)
+        assertEquals(emptyList<BackupBookSection>(), data.tables.bookSections)
+        assertEquals(listOf(null), data.tables.bookChapters.map { it.sectionId })
+        assertEquals("chapter", data.tables.sessionItems.last().chapterId)
+        assertTrue(data.tables.setLogs.all { it.chapterId == null })
     }
 
     @Test

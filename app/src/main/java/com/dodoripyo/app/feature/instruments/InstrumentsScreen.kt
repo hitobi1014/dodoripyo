@@ -35,35 +35,46 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.InstrumentDialog
+import com.dodoripyo.app.core.designsystem.InstrumentPickerSheet
+import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.core.designsystem.instrumentColor
 import com.dodoripyo.app.domain.model.Instrument
-
-// 편집 창이 새 악기를 만드는 중이라는 표시.
-private const val NEW_INSTRUMENT = ""
 
 @Composable
 fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var isAdding by rememberSaveable { mutableStateOf(false) }
 
-    editingId?.let { id ->
-        val target = uiState.instruments.firstOrNull { it.id == id }
+    uiState.instruments.firstOrNull { it.id == editingId }?.let { target ->
         InstrumentDialog(
             instrument = target,
-            isDefault = target != null && target.id == uiState.defaultInstrumentId,
+            isDefault = target.id == uiState.defaultInstrumentId,
             onSave = { name, color ->
-                viewModel.onSave(target?.id, name, color)
+                viewModel.onSave(target.id, name, color)
                 editingId = null
             },
             onSetDefault = {
-                viewModel.onSetDefault(id)
+                viewModel.onSetDefault(target.id)
                 editingId = null
             },
             onArchive = {
-                viewModel.onArchive(id)
+                viewModel.onArchive(target.id)
                 editingId = null
             },
             onDismiss = { editingId = null }
+        )
+    }
+    if (isAdding) {
+        InstrumentPickerSheet(
+            title = stringResource(R.string.instruments_add),
+            mine = uiState.instruments,
+            selectedId = null,
+            onAdd = viewModel::onAdd,
+            // 이미 있는 악기를 누르면 바로 고칠 수 있게 연다.
+            onSelect = { editingId = it },
+            onDismiss = { isAdding = false }
         )
     }
 
@@ -103,7 +114,7 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
             }
         }
         ExtendedFloatingActionButton(
-            onClick = { editingId = NEW_INSTRUMENT },
+            onClick = { isAdding = true },
             // 확장 버튼은 글자의 접근성 정보를 지우므로 아이콘에 이름을 준다.
             icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.instruments_add)) },
             text = { Text(stringResource(R.string.instruments_add)) },

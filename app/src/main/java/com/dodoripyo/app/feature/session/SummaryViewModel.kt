@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -166,9 +167,7 @@ class SummaryViewModel @Inject constructor(
 private fun summaryOf(session: ActiveSession, review: RoutineReview?, now: Long): SummaryUiState {
     val total = (session.clock.elapsedMs(now) / 1000).toInt()
     val incomplete = session.entries.flatMap { entry ->
-        entry.sets.mapIndexedNotNull { index, set ->
-            if (set.isDone) null else IncompleteSet(entry.name, index + 1)
-        }
+        entry.sets.filterNot { it.isDone }.map { IncompleteSet(entry.name, entry.setNumber(it.id), it.chapter) }
     }
     val items = session.entries.mapIndexedNotNull { index, entry ->
         val running = if (index == session.clock.currentIndex) session.clock.itemElapsedMs(now) / 1000 else 0
@@ -178,6 +177,7 @@ private fun summaryOf(session: ActiveSession, review: RoutineReview?, now: Long)
         SummaryItem(
             id = entry.id,
             name = entry.name,
+            numbers = done.mapNotNull { it.chapter?.number }.distinct(),
             categoryName = entry.categoryName,
             isSongCategory = entry.isSongCategory,
             setCount = done.size,

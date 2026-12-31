@@ -1,5 +1,7 @@
 package com.dodoripyo.app.data.repository
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
 import androidx.room.withTransaction
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.entity.ActiveSessionStateEntity
@@ -13,6 +15,7 @@ import com.dodoripyo.app.core.database.entity.SessionSource
 import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.BookChapter
 import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.ItemType
@@ -77,6 +80,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         val itemsById = items.associateBy { it.id }
         val categoriesById = categories.associateBy { it.id }
         val chaptersById = chapters.associateBy { it.id }
+        val chaptersBySection = chapters.filter { it.archivedAt == null }.groupBy { it.bookId to it.sectionId }
         val setsByRow = sets.groupBy { it.sessionItemId }
         ActiveSession(
             id = id,
@@ -94,14 +98,25 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     type = ItemType.valueOf(item.type.name),
                     restSeconds = row.restSeconds,
                     activeSeconds = row.activeSeconds,
-                    sets = setsByRow[row.id].orEmpty().map {
-                        SessionSet(it.id, it.target, it.actual, it.doneAt != null, it.bpm, it.timerRemainingMs)
+                    sets = setsByRow[row.id].orEmpty().map { set ->
+                        val chapter = chaptersById[set.chapterId ?: row.chapterId]
+                        SessionSet(
+                            id = set.id,
+                            target = set.target,
+                            actual = set.actual,
+                            isDone = set.doneAt != null,
+                            bpm = set.bpm,
+                            timerRemainingMs = set.timerRemainingMs,
+                            chapterId = chapter?.id,
+                            chapter = chapter?.let { ChapterRef(it.number, it.name) }
+                        )
                     },
                     categoryName = category?.name.orEmpty(),
                     isSongCategory = category?.kind == CategoryKind.SONG,
                     itemMemo = item.memo,
                     memo = row.memo,
-                    chapter = chaptersById[row.chapterId]?.let { ChapterRef(it.number, it.name) }
+                    bookChapters = item.bookId?.let { chaptersBySection[it to item.sectionId] }.orEmpty()
+                        .map { BookChapter(it.id, it.number, it.name, it.doneAt) }
                 )
             }
         )
@@ -146,8 +161,38 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             }
     }
 
-    private suspend fun currentChapterId(item: PracticeItemEntity): String? =
-        item.bookId?.let { database.bookDao().findCurrentChapterId(it) }
+    /**
+     * 교재 항목을 시작할 때 고를 번호. 지난번에 연습한 번호 중 완료하지 않은 것이고,
+     * 없으면 완료하지 않은 첫 번호다. 모두 완료했거나 번호가 없으면 비어 있다.
+     */
+    private suspend fun startChapterIds(item: PracticeItemEntity): List<String> {
+        val bookId = item.bookId ?: return emptyList()
+        val open = database.bookDao().getActiveChapters(bookId, item.sectionId).filter { it.doneAt == null }
+        val row = database.sessionItemDao().findLastPracticed(item.id)
+        val last = row?.let { database.setLogDao().getDone(it.id) }.orEmpty()
+            .mapNotNull { it.chapterId ?: row?.chapterId }.toSet()
+        return open.filter { it.id in last }.ifEmpty { open.take(1) }.map { it.id }
+    }
+
+    /** 고른 번호마다 [targets]만큼 세트를 만든다. 번호가 없으면 한 묶음만 만든다. */
+    private suspend fun insertSets(rowId: String, chapterIds: List<String>, targets: List<Int>, now: Long) {
+        chapterIds.ifEmpty { listOf(null) }.flatMap { chapterId -> targets.map { chapterId to it } }
+            .forEachIndexed { setIndex, (chapterId, target) ->
+                database.setLogDao().insert(newSet(rowId, setIndex, target, chapterId, now))
+            }
+    }
+
+    private fun newSet(rowId: String, index: Int, target: Int, chapterId: String?, now: Long) = SetLogEntity(
+        id = UUID.randomUUID().toString(),
+        sessionItemId = rowId,
+        setIndex = index,
+        target = target,
+        actual = target,
+        bpm = null,
+        doneAt = null,
+        updatedAt = now,
+        chapterId = chapterId
+    )
 
     private suspend fun insertEntry(
         sessionId: String,
@@ -158,6 +203,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         now: Long
     ) {
         val rowId = UUID.randomUUID().toString()
+        val chapterIds = startChapterIds(item)
         database.sessionItemDao().insert(
             SessionItemEntity(
                 id = rowId,
@@ -171,14 +217,10 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                 memo = null,
                 restSeconds = restSeconds,
                 updatedAt = now,
-                chapterId = currentChapterId(item)
+                chapterId = chapterIds.firstOrNull()
             )
         )
-        targets.forEachIndexed { setIndex, target ->
-            database.setLogDao().insert(
-                SetLogEntity(UUID.randomUUID().toString(), rowId, setIndex, target, target, null, null, now)
-            )
-        }
+        insertSets(rowId, chapterIds, targets, now)
     }
 
     /**
@@ -232,20 +274,58 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
     /** 시간이 다 된 타이머의 세트를 체크한다. 아직이면 아무것도 바꾸지 않는다. */
     suspend fun completeSetTimer(now: Long = time.millis(), bpm: Int? = null) = change(now, bpm) { _, clock -> clock }
 
-    /** 항목의 마지막에 세트를 더한다. 목표는 마지막 세트를 따른다. */
-    suspend fun addSet(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
-        val row = database.sessionItemDao().getBySession(sessionId)
-            .firstOrNull { it.id == sessionItemId } ?: return@change clock
-        val sets = database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
-        val target = sets.lastOrNull()?.target
-            ?: database.practiceItemDao().observeById(row.itemId).first()?.defaultTargets?.lastOrNull()
-            ?: 1
-        val index = (sets.maxOfOrNull { it.setIndex } ?: -1) + 1
-        database.setLogDao().insert(
-            SetLogEntity(UUID.randomUUID().toString(), row.id, index, target, target, null, null, now)
-        )
-        clock
-    }
+    /**
+     * 교재 항목에서 연습할 번호를 바꾼다. 새 번호에는 지금 첫 번호와 같은 목표의 세트를 만든다.
+     * 뺀 번호의 안 끝낸 세트는 지우고, 끝낸 세트는 기록이라 남긴다.
+     */
+    suspend fun setChapters(sessionItemId: String, chapterIds: Set<String>, now: Long = time.millis()) =
+        change(now) { sessionId, clock ->
+            val row = database.sessionItemDao().getBySession(sessionId)
+                .firstOrNull { it.id == sessionItemId } ?: return@change clock
+            val item = database.practiceItemDao().observeById(row.itemId).first() ?: return@change clock
+            val bookId = item.bookId ?: return@change clock
+            val picked = database.bookDao().getActiveChapters(bookId, item.sectionId).filter { it.id in chapterIds }
+            if (picked.isEmpty()) return@change clock
+
+            val dao = database.setLogDao()
+            val sets = dao.getBySession(sessionId).filter { it.sessionItemId == row.id }
+            val byChapter = sets.groupBy { it.chapterId ?: row.chapterId }
+            val targets = byChapter.values.firstOrNull()?.map { it.target } ?: item.defaultTargets
+            val pickedIds = picked.map { it.id }.toSet()
+            val (kept, removed) = sets.partition {
+                it.doneAt != null || (it.chapterId ?: row.chapterId) in pickedIds
+            }
+            removed.forEach { dao.deleteById(it.id) }
+
+            // 번호 순서로 다시 센다. 뺀 번호의 끝낸 세트도 제 번호 자리에 둔다.
+            val numbers = database.bookDao().getChapters(bookId).associate { it.id to it.number }
+            val added = picked.filter { it.id !in byChapter }.flatMap { chapter ->
+                targets.map { newSet(row.id, 0, it, chapter.id, now) }
+            }
+            added.forEach { dao.insert(it) }
+            val ordered = (kept.map { it.copy(chapterId = it.chapterId ?: row.chapterId) } + added)
+                .sortedBy { numbers[it.chapterId] ?: 0 }
+            dao.updateAll(ordered.mapIndexed { index, set -> set.copy(setIndex = index, updatedAt = now) })
+            database.sessionItemDao().update(row.copy(chapterId = picked.first().id, updatedAt = now))
+            if (removed.any { it.id == clock.setTimerSetId }) clock.cancelSetTimer() else clock
+        }
+
+    /** 항목의 마지막에 세트를 더한다. 목표는 마지막 세트를 따른다. [chapterId]가 있으면 그 번호의 마지막에 더한다. */
+    suspend fun addSet(sessionItemId: String, now: Long = time.millis(), chapterId: String? = null) =
+        change(now) { sessionId, clock ->
+            val row = database.sessionItemDao().getBySession(sessionId)
+                .firstOrNull { it.id == sessionItemId } ?: return@change clock
+            val sets = database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
+            val last = sets.lastOrNull { chapterId == null || (it.chapterId ?: row.chapterId) == chapterId }
+            val target = last?.target
+                ?: database.practiceItemDao().observeById(row.itemId).first()?.defaultTargets?.lastOrNull()
+                ?: 1
+            val index = (last?.setIndex ?: sets.maxOfOrNull { it.setIndex } ?: -1) + 1
+            val later = sets.filter { it.setIndex >= index }
+            database.setLogDao().updateAll(later.map { it.copy(setIndex = it.setIndex + 1, updatedAt = now) })
+            database.setLogDao().insert(newSet(row.id, index, target, chapterId ?: last?.chapterId, now))
+            clock
+        }
 
     suspend fun removeSet(setId: String, now: Long = time.millis()) = change(now) { _, clock ->
         database.setLogDao().deleteById(setId)
@@ -266,13 +346,21 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             clock
         }
 
-    /** 항목의 마지막 세트를 지운다. 끝낸 세트도 지운다. */
-    suspend fun removeLastSet(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
-        val last = database.setLogDao().getBySession(sessionId)
-            .filter { it.sessionItemId == sessionItemId }
-            .maxByOrNull { it.setIndex } ?: return@change clock
-        database.setLogDao().deleteById(last.id)
-        if (clock.setTimerSetId == last.id) clock.cancelSetTimer() else clock
+    /** 항목의 마지막 세트를 지운다. 끝낸 세트도 지운다. [chapterId]가 있으면 그 번호의 마지막 세트다. */
+    suspend fun removeLastSet(sessionItemId: String, now: Long = time.millis(), chapterId: String? = null) =
+        change(now) { sessionId, clock ->
+            val last = setsOf(sessionId, sessionItemId, chapterId).maxByOrNull { it.setIndex } ?: return@change clock
+            database.setLogDao().deleteById(last.id)
+            if (clock.setTimerSetId == last.id) clock.cancelSetTimer() else clock
+        }
+
+    // 항목의 세트. [chapterId]가 있으면 그 번호의 세트만.
+    private suspend fun setsOf(sessionId: String, sessionItemId: String, chapterId: String?): List<SetLogEntity> {
+        val row = database.sessionItemDao().getBySession(sessionId).firstOrNull { it.id == sessionItemId }
+            ?: return emptyList()
+        return database.setLogDao().getBySession(sessionId).filter {
+            it.sessionItemId == row.id && (chapterId == null || (it.chapterId ?: row.chapterId) == chapterId)
+        }
     }
 
     /**
@@ -294,20 +382,23 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
         }
     }
 
-    /** 항목의 안 끝낸 세트를 모두 끝낸 것으로 체크한다. 더 쉴 세트가 없으니 휴식도 끝낸다. */
-    suspend fun completeAll(sessionItemId: String, now: Long = time.millis(), bpm: Int? = null) =
-        change(now) { sessionId, clock ->
-            val index = database.sessionItemDao().getBySession(sessionId).indexOfFirst { it.id == sessionItemId }
-            if (index < 0) return@change clock
-            val pending = database.setLogDao().getBySession(sessionId)
-                .filter { it.sessionItemId == sessionItemId && it.doneAt == null }
-            pending.forEach {
-                database.setLogDao()
-                    .update(it.copy(doneAt = now, bpm = bpm, updatedAt = now, timerRemainingMs = null))
-            }
-            val moved = move(sessionId, clock, index, now)
-            if (pending.isEmpty()) moved else moved.cancelSetTimer().endRest()
+    /** 항목(이나 그 안의 [chapterId] 번호)의 안 끝낸 세트를 모두 끝낸 것으로 체크하고 휴식도 끝낸다. */
+    suspend fun completeAll(
+        sessionItemId: String,
+        now: Long = time.millis(),
+        bpm: Int? = null,
+        chapterId: String? = null
+    ) = change(now) { sessionId, clock ->
+        val index = database.sessionItemDao().getBySession(sessionId).indexOfFirst { it.id == sessionItemId }
+        if (index < 0) return@change clock
+        val pending = setsOf(sessionId, sessionItemId, chapterId).filter { it.doneAt == null }
+        pending.forEach {
+            database.setLogDao()
+                .update(it.copy(doneAt = now, bpm = bpm, updatedAt = now, timerRemainingMs = null))
         }
+        val moved = move(sessionId, clock, index, now)
+        if (pending.isEmpty()) moved else moved.cancelSetTimer().endRest()
+    }
 
     /** 항목을 세션에서 뺀다. 그 항목의 세트와 시간도 함께 사라진다. */
     suspend fun removeItem(sessionItemId: String, now: Long = time.millis()) = change(now) { sessionId, clock ->
@@ -340,6 +431,7 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             if (row.itemId == newItemId) return@change clock
             database.setLogDao().getBySession(sessionId).filter { it.sessionItemId == row.id }
                 .forEach { database.setLogDao().deleteById(it.id) }
+            val chapterIds = startChapterIds(item)
             database.sessionItemDao().update(
                 row.copy(
                     itemId = item.id,
@@ -350,14 +442,10 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                     memo = null,
                     restSeconds = item.restSeconds,
                     updatedAt = now,
-                    chapterId = currentChapterId(item)
+                    chapterId = chapterIds.firstOrNull()
                 )
             )
-            item.defaultTargets.forEachIndexed { setIndex, target ->
-                database.setLogDao().insert(
-                    SetLogEntity(UUID.randomUUID().toString(), row.id, setIndex, target, target, null, null, now)
-                )
-            }
+            insertSets(row.id, chapterIds, item.defaultTargets, now)
             if (index == clock.currentIndex) clock.cancelSetTimer().endRest().restartItem(now) else clock
         }
 
@@ -436,17 +524,24 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             )
         }
 
-    /** [itemId]를 끝난 세션에서 연습한 날의 기록. 최근 것부터 [limit]개. */
-    suspend fun recentRecords(itemId: String, limit: Int = RECENT_RECORD_LIMIT): List<RecentRecord> =
-        database.sessionItemDao().findRecentPracticed(itemId, limit).map { row ->
-            RecentRecord(row.startedAt, database.setLogDao().getDone(row.sessionItemId).map { it.actual })
-        }
+    /** [itemId]를 끝난 세션에서 연습한 날의 기록. 최근 것부터 [limit]개. [chapterId]가 있으면 그 번호의 세트만. */
+    suspend fun recentRecords(
+        itemId: String,
+        chapterId: String? = null,
+        limit: Int = RECENT_RECORD_LIMIT
+    ): List<RecentRecord> = database.sessionItemDao().findRecentPracticed(itemId, limit, chapterId).map { row ->
+        val sets = database.setLogDao().getDone(row.sessionItemId)
+            .filter { chapterId == null || (it.chapterId ?: row.chapterId) == chapterId }
+        RecentRecord(row.startedAt, sets.map { it.actual })
+    }
 
     /** 끝난 세션 중 [itemId]를 가장 최근에 연습한 기록. */
     suspend fun previousRecord(itemId: String): PreviousRecord? {
         val row = database.sessionItemDao().findLastPracticed(itemId) ?: return null
         val sets = database.setLogDao().getDone(row.id)
-        return PreviousRecord(sets.map { it.actual }, sets.mapNotNull { it.bpm }.lastOrNull(), row.memo)
+        val numbers = sets.mapNotNull { it.chapterId ?: row.chapterId }.distinct()
+            .mapNotNull { database.bookDao().getChapter(it)?.number }
+        return PreviousRecord(sets.map { it.actual }, sets.mapNotNull { it.bpm }.lastOrNull(), row.memo, numbers)
     }
 
     private fun saved(bpm: Int?, beats: Int?, subdivision: Int?, sound: EntityClickSound?): SavedMetronome? {
@@ -583,7 +678,15 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
                 type = ItemType.valueOf(item.type.name),
                 restSeconds = row.restSeconds,
                 activeSeconds = row.activeSeconds,
-                sets = sets[row.id].orEmpty().map { SessionSet(it.id, it.target, it.actual, it.doneAt != null) }
+                sets = sets[row.id].orEmpty().map {
+                    SessionSet(
+                        id = it.id,
+                        target = it.target,
+                        actual = it.actual,
+                        isDone = it.doneAt != null,
+                        chapterId = it.chapterId ?: row.chapterId
+                    )
+                }
             )
         }
         val updated = updatedRoutineEntries(routineEntries, entries) { UUID.randomUUID().toString() }

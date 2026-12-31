@@ -113,3 +113,34 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("ALTER TABLE song ADD COLUMN sections TEXT")
     }
 }
+
+/** 교재 섹션과, 섹션마다의 연습 항목, 세트마다의 챕터를 더한다. 섹션이 없는 교재는 그대로다. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `book_section` (`id` TEXT NOT NULL, `book_id` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `archived_at` INTEGER, " +
+                "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`book_id`) REFERENCES `book`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_book_section_book_id` ON `book_section` (`book_id`)")
+
+        db.execSQL("ALTER TABLE book_chapter ADD COLUMN section_id TEXT REFERENCES book_section(id)")
+        db.execSQL("DROP INDEX IF EXISTS `index_book_chapter_book_id_number`")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_book_chapter_book_id_section_id_number` " +
+                "ON `book_chapter` (`book_id`, `section_id`, `number`)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_book_chapter_section_id` ON `book_chapter` (`section_id`)")
+
+        db.execSQL("ALTER TABLE practice_item ADD COLUMN section_id TEXT REFERENCES book_section(id)")
+        db.execSQL("DROP INDEX IF EXISTS `index_practice_item_book_id`")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_practice_item_book_id` ON `practice_item` (`book_id`)")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_practice_item_section_id` ON `practice_item` (`section_id`)"
+        )
+
+        db.execSQL("ALTER TABLE set_log ADD COLUMN chapter_id TEXT REFERENCES book_chapter(id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_set_log_chapter_id` ON `set_log` (`chapter_id`)")
+    }
+}

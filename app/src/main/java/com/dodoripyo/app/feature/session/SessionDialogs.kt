@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,9 +68,16 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
 
         is SessionDialog.EditSet -> {
             val entry = session.entries.firstOrNull { e -> e.sets.any { it.id == dialog.setId } } ?: return
-            val number = entry.sets.indexOfFirst { it.id == dialog.setId } + 1
-            val set = entry.sets[number - 1]
-            SetSheet(number, set, entry, dialog.recentOf, uiState.recentRecords, uiState.previous, viewModel)
+            val set = entry.sets.first { it.id == dialog.setId }
+            SetSheet(
+                entry.setNumber(set.id),
+                set,
+                entry,
+                dialog.recentOf,
+                uiState.recentRecords,
+                uiState.previous,
+                viewModel
+            )
         }
 
         SessionDialog.NothingToSave ->
@@ -77,6 +86,11 @@ internal fun SessionDialogs(uiState: SessionUiState, viewModel: SessionViewModel
         is SessionDialog.RemoveItem -> {
             val entry = session.entries.firstOrNull { it.id == dialog.entryId } ?: return
             RemoveItemDialog(entry.name, { viewModel.onRemoveItem(entry.id) }, viewModel::onDismiss)
+        }
+
+        is SessionDialog.Chapters -> {
+            val entry = session.entries.firstOrNull { it.id == dialog.entryId } ?: return
+            ChapterSheet(entry, { viewModel.onChaptersPicked(entry.id, it) }, viewModel::onDismiss)
         }
 
         is SessionDialog.Memo -> {

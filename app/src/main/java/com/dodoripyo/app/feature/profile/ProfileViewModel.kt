@@ -27,6 +27,12 @@ class ProfileViewModel @Inject constructor(
         ::profileUiState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), ProfileUiState())
 
+    /** 목록에서 고른 악기를 내 악기에 더하고 기본 악기로 정한다. */
+    fun onDefaultInstrumentAdd(name: String, color: Int) {
+        if (name.isBlank()) return
+        viewModelScope.launch { instrumentRepository.setDefault(instrumentRepository.addOrRestore(name, color)) }
+    }
+
     fun onDefaultInstrumentChange(id: String) {
         viewModelScope.launch { instrumentRepository.setDefault(id) }
     }

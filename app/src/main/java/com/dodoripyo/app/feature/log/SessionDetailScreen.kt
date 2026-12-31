@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
+import com.dodoripyo.app.core.designsystem.ChapterTitle
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
@@ -36,9 +38,8 @@ import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
-import com.dodoripyo.app.core.designsystem.chapterText
+import com.dodoripyo.app.core.designsystem.SetLines
 import com.dodoripyo.app.core.designsystem.dayText
-import com.dodoripyo.app.core.designsystem.setText
 import com.dodoripyo.app.domain.model.PracticedItem
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -149,14 +150,9 @@ private fun ItemCard(item: PracticedItem, onClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {
                 Text(text = item.name, style = MaterialTheme.typography.titleSmall)
-                item.chapter?.let { Caption(chapterText(it)) }
                 Caption(stringResource(R.string.duration_minutes, item.activeSeconds / 60))
-                item.sets.forEachIndexed { index, set ->
-                    Text(
-                        text = stringResource(R.string.record_set_line, index + 1, setText(item.type, set)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                if (item.sets.isEmpty()) item.chapter?.let { ChapterTitle(it) }
+                SetLines(item.type, item.sets)
                 item.memo?.let { Caption(it) }
             }
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.detail_item_history))

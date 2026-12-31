@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.songs
 
+import androidx.compose.foundation.layout.size
 import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.SongFolder
 import com.dodoripyo.app.domain.model.SongSection
@@ -28,7 +29,13 @@ data class SongsUiState(
     /** 보관함을 보는 중이면 보관한 폴더다. */
     val folders: List<SongFolder> = emptyList(),
     val instruments: List<Instrument> = emptyList()
-)
+) {
+    val songCount: Int get() = sections.sumOf { it.songs.size }
+
+    /** 곡마다 담긴 폴더 이름. */
+    val folderNames: Map<String, List<String>> =
+        folders.flatMap { folder -> folder.songs.map { it.id to folder.name } }.groupBy({ it.first }, { it.second })
+}
 
 sealed interface SongsEffect {
     data object OpenMetronome : SongsEffect

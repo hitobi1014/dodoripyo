@@ -33,11 +33,11 @@ import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
-import com.dodoripyo.app.core.designsystem.DodoMenuRow
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.DodoTopBar
+import com.dodoripyo.app.core.designsystem.InstrumentSelectRow
 import com.dodoripyo.app.core.designsystem.ItemMultiPickerSheet
 import com.dodoripyo.app.core.designsystem.ItemPickerPurpose
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
@@ -112,11 +112,11 @@ fun RoutineEditScreen(onClose: () -> Unit, viewModel: RoutineEditViewModel = hil
             }
         }
         DodoCard(modifier = Modifier.fillMaxWidth()) {
-            val none = stringResource(R.string.routine_no_instrument)
-            DodoMenuRow(
+            InstrumentSelectRow(
                 label = stringResource(R.string.routine_field_instrument),
-                selected = uiState.instrumentId,
-                options = listOf<Pair<String?, String>>(null to none) + uiState.instruments.map { it.id to it.name },
+                instruments = uiState.instruments,
+                selectedId = uiState.instrumentId,
+                noneLabel = stringResource(R.string.routine_no_instrument),
                 onSelect = viewModel::onInstrumentChange
             )
         }
