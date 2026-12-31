@@ -41,7 +41,6 @@ class ManualEntrySaveTest {
         SessionRepository(db, clock),
         history,
         AchievementRepository(db),
-        InstrumentRepository(db.instrumentDao(), settings),
         settings,
         clock
     )

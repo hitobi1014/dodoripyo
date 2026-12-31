@@ -28,7 +28,6 @@ class SaveSessionUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val historyRepository: HistoryRepository,
     private val achievementRepository: AchievementRepository,
-    private val instrumentRepository: InstrumentRepository,
     private val settingsRepository: SettingsRepository,
     private val clock: Clock
 ) {
@@ -38,7 +37,7 @@ class SaveSessionUseCase @Inject constructor(
         val before = historyRepository.observeRecords().first()
         val now = clock.millis()
         sessionRepository.finish(now = now, memo = memo, applyToRoutine = applyToRoutine)
-        return reward(before, session.instrumentId, now)
+        return reward(before, now)
     }
 
     /** 사후 입력을 검사해 source=MANUAL로 저장한다. */
@@ -51,13 +50,13 @@ class SaveSessionUseCase @Inject constructor(
             return ManualSaveResult.Rejected(it, secondsThatDay / 60)
         }
         sessionRepository.addManual(entry, now)
-        return ManualSaveResult.Saved(reward(before, entry.instrumentId, now))
+        return ManualSaveResult.Saved(reward(before, now))
     }
 
     private fun dateOf(millis: Long) = Instant.ofEpochMilli(millis).atZone(clock.zone).toLocalDate()
 
     /** 저장 전후를 비교해 얻은 것을 알려 주고 새 업적을 저장한다. */
-    private suspend fun reward(before: List<PracticeRecord>, instrumentId: String, now: Long): SessionSavedResult {
+    private suspend fun reward(before: List<PracticeRecord>, now: Long): SessionSavedResult {
         val after = historyRepository.observeRecords().first()
         val sessions = after.map { it.toSessionRecord() }
         val minMinutes = settingsRepository.settings.first().streakMinMinutes
@@ -69,30 +68,18 @@ class SaveSessionUseCase @Inject constructor(
             ),
             now
         )
-        val instrumentName = (
-            instrumentRepository.observeInstruments().first() +
-                instrumentRepository.observeArchivedInstruments().first()
-            ).firstOrNull { it.id == instrumentId }?.name
         return SessionSavedResult(
             gainedXp = totalXp(after) - totalXp(before),
-            levelUps = listOfNotNull(
-                levelUp(null, totalXp(before), totalXp(after)),
-                instrumentName?.let {
-                    levelUp(it, instrumentXp(before, instrumentId), instrumentXp(after, instrumentId))
-                }
-            ),
+            levelUp = levelUp(totalXp(before), totalXp(after)),
             newAchievements = achievements
         )
     }
 
     private fun totalXp(records: List<PracticeRecord>) = XpCalculator.totalXp(records.map { it.toSessionRecord() })
 
-    private fun instrumentXp(records: List<PracticeRecord>, instrumentId: String) =
-        XpCalculator.instrumentXp(records.map { it.toSessionRecord() }, instrumentId)
-
-    private fun levelUp(instrumentName: String?, beforeXp: Int, afterXp: Int): LevelUp? {
+    private fun levelUp(beforeXp: Int, afterXp: Int): LevelUp? {
         val from = LevelCalculator.progress(beforeXp).level
         val progress = LevelCalculator.progress(afterXp)
-        return if (progress.level > from) LevelUp(instrumentName, from, progress) else null
+        return if (progress.level > from) LevelUp(from, progress) else null
     }
 }

@@ -73,7 +73,7 @@ internal fun ProfileContent(
     }
 }
 
-/** 악기별 레벨, 기본 악기, 악기 관리. */
+/** 악기별 누적 연습, 기본 악기, 악기 관리. */
 @Composable
 private fun InstrumentSection(
     uiState: ProfileUiState,
@@ -88,8 +88,9 @@ private fun InstrumentSection(
         }
         return
     }
-    uiState.instruments.forEach { GrowthCard(it, isDefault = it.instrument.id == uiState.defaultInstrumentId) }
     DodoCard(modifier = Modifier.fillMaxWidth()) {
+        uiState.instruments.forEach { InstrumentRow(it, isDefault = it.instrument.id == uiState.defaultInstrumentId) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         DodoMenuRow(
             label = stringResource(R.string.settings_default_instrument),
             selected = uiState.defaultInstrumentId.orEmpty(),

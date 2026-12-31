@@ -66,7 +66,7 @@ internal fun SavedContent(result: SessionSavedResult, onDone: () -> Unit) {
                 modifier = Modifier.padding(top = DodoSpacing.large)
             )
             GainedXp(result.gainedXp)
-            result.levelUps.forEach { LevelUpCard(it) }
+            result.levelUp?.let { LevelUpCard(it) }
             result.newAchievements.forEach {
                 BadgeEarnedCard(achievementName(it.type))
             }
@@ -161,7 +161,6 @@ private fun MoreNotes(levelUp: LevelUp) {
 @Composable
 private fun levelUpText(levelUp: LevelUp): String = stringResource(
     R.string.saved_level_up,
-    levelUp.instrumentName ?: stringResource(R.string.saved_total),
     levelUp.fromLevel,
     levelUp.progress.level
 )

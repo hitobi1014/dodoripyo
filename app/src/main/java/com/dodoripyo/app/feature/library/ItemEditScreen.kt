@@ -116,17 +116,6 @@ fun ItemEditScreen(
                 .takeIf { showErrors && !form.isRestValid },
             keyboardType = KeyboardType.Number
         )
-        if (form.type == ItemType.REPS) {
-            DodoTextField(
-                value = form.xpPerRep,
-                onValueChange = { viewModel.onFormChange(form.copy(xpPerRep = it)) },
-                label = stringResource(R.string.item_field_xp),
-                error = stringResource(R.string.item_error_range, 1, MAX_XP_PER_REP)
-                    .takeIf { showErrors && !form.isXpValid },
-                warning = stringResource(R.string.item_hint_xp),
-                keyboardType = KeyboardType.Number
-            )
-        }
         DodoTextField(
             value = form.memo,
             onValueChange = { viewModel.onFormChange(form.copy(memo = it)) },

@@ -317,8 +317,6 @@
     <string name="item_field_seconds">초</string>
     <string name="item_same_sets">모든 세트 같게</string>
     <string name="item_field_rest">세트 사이 휴식 (초)</string>
-    <string name="item_field_xp">횟수 무게</string>
-    <string name="item_hint_xp">1회가 악기 레벨에 주는 경험치예요</string>
     <string name="item_field_memo">메모</string>
     <string name="item_error_name">이름을 입력해 주세요</string>
     <string name="item_error_range">%1$d~%2$d</string>
@@ -553,7 +551,7 @@
     <string name="orchestra_locked">아직 만나지 못한 악기</string>
     <string name="orchestra_locked_level">Lv.%1$d에 만나요</string>
     <string name="orchestra_locked_description">아직 만나지 못한 악기, Lv.%1$d에 만나요</string>
-    <string name="home_total_level">전체 레벨</string>
+    <string name="profile_level">내 레벨</string>
     <string name="home_level">Lv.%1$d</string>
     <string name="home_streak">연속 연습</string>
     <string name="home_streak_days">%1$d일</string>
@@ -565,7 +563,6 @@
     <string name="home_grass_day">%1$s %2$d분</string>
     <string name="grass_less">적게</string>
     <string name="grass_more">많이</string>
-    <string name="home_growth_level">Lv.%1$d · %2$s</string>
     <string name="home_see_all">전체 보기</string>
     <string name="home_empty_title">아직 연습 기록이 없어요</string>
     <string name="home_empty_hint">첫 연습을 저장하면 제가 깨어나고, 레벨과 잔디가 자라요.</string>
@@ -583,8 +580,7 @@
     <string name="badge_count">%1$s ×%2$d</string>
     <string name="saved_title">저장했어요</string>
     <string name="saved_xp">+%1$d XP</string>
-    <string name="saved_total">전체</string>
-    <string name="saved_level_up">%1$s Lv.%2$d → Lv.%3$d</string>
+    <string name="saved_level_up">Lv.%1$d → Lv.%2$d</string>
     <string name="saved_new_icon">%1$s 등장!</string>
     <string name="saved_notes">머리 위 음표가 %1$d개가 됐어요</string>
     <string name="saved_badge">새 업적 · %1$s</string>
