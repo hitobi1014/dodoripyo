@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.session
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue

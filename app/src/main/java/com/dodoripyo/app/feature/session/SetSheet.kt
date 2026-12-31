@@ -57,6 +57,7 @@ import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.amountText
 import com.dodoripyo.app.core.designsystem.dayText
 import com.dodoripyo.app.core.designsystem.dodoFieldColors
+import com.dodoripyo.app.core.designsystem.rememberSelectAllField
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
@@ -180,6 +181,7 @@ private fun SetEditor(
             shape = MaterialTheme.shapes.medium,
             value = bpmField.value,
             onValueChange = bpmField.onValueChange,
+            interactionSource = bpmField.interactionSource,
             label = { Text(stringResource(R.string.session_bpm_label)) },
             isError = !bpmValid,
             singleLine = true,
@@ -298,6 +300,7 @@ private fun ValueField(
     BasicTextField(
         value = field.value,
         onValueChange = field.onValueChange,
+        interactionSource = field.interactionSource,
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineMedium.copy(
             color = if (isError) colors.error else colors.onSurface,

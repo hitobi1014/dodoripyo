@@ -29,7 +29,7 @@ import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoSwitch
-import com.dodoripyo.app.core.designsystem.DodoTimeDialog
+import com.dodoripyo.app.core.designsystem.DodoTimeSheet
 import com.dodoripyo.app.core.designsystem.DodoValueText
 import com.dodoripyo.app.core.designsystem.rememberNotificationAccess
 import com.dodoripyo.app.core.designsystem.timeText
@@ -49,7 +49,11 @@ internal fun ReminderSection(
 ) {
     val access = rememberNotificationAccess()
     var isPickingTime by rememberSaveable { mutableStateOf(false) }
-    if (isPickingTime) DodoTimeDialog(reminder.timeOrDefault, onTime) { isPickingTime = false }
+    if (isPickingTime) {
+        DodoTimeSheet(stringResource(R.string.settings_reminder_time), reminder.timeOrDefault, onTime) {
+            isPickingTime = false
+        }
+    }
     val onChange = { isOn: Boolean ->
         onToggle(isOn)
         if (isOn) access.request()

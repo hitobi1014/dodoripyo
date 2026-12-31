@@ -77,7 +77,11 @@ data class ManualEntryUiState(
     val minutesThatDay: Int = 0,
     /** 저장한 뒤에 채워진다. */
     val result: SessionSavedResult? = null
-)
+) {
+    /** 저장을 눌렀는데 비었거나 범위를 벗어난 칸이 있다. */
+    val hasInvalidInput: Boolean
+        get() = showErrors && (minutes.toIntOrNull() == null || items.any { it.toItem() == null })
+}
 
 sealed interface ManualEntryEffect {
     data object Close : ManualEntryEffect
