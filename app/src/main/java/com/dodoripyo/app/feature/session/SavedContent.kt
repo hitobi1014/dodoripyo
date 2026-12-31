@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.LevelBadge
 import com.dodoripyo.app.core.designsystem.LevelMood
@@ -44,6 +45,7 @@ import com.dodoripyo.app.core.designsystem.levelIconName
 import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.LevelCalculator
+import com.dodoripyo.app.domain.progress.LevelIcon
 
 private const val XP_ANIMATION_MS = 900
 private const val POP_START_SCALE = 0.6f
@@ -53,7 +55,7 @@ private val NoteBadgeWidth = 64.dp
 
 /** 저장한 뒤에 얻은 XP, 레벨 업, 새 업적을 보여 준다. */
 @Composable
-internal fun SavedContent(result: SessionSavedResult, onDone: () -> Unit) {
+internal fun SavedContent(result: SessionSavedResult, onStandHome: (LevelIcon) -> Unit, onDone: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(DodoSpacing.screen)) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -66,7 +68,7 @@ internal fun SavedContent(result: SessionSavedResult, onDone: () -> Unit) {
                 modifier = Modifier.padding(top = DodoSpacing.large)
             )
             GainedXp(result.gainedXp)
-            result.levelUp?.let { LevelUpCard(it) }
+            result.levelUp?.let { LevelUpCard(it, result.canOfferHome, onStandHome) }
             result.newAchievements.forEach {
                 BadgeEarnedCard(achievementName(it.type))
             }
@@ -94,7 +96,7 @@ private fun GainedXp(xp: Int) {
 
 /** 아이콘이 바뀌면 크게, 음표만 늘면 한 줄로 보여 준다. */
 @Composable
-private fun LevelUpCard(levelUp: LevelUp) {
+private fun LevelUpCard(levelUp: LevelUp, canOfferHome: Boolean, onStandHome: (LevelIcon) -> Unit) {
     val level = levelUp.progress.level
     val isNewIcon = LevelCalculator.icon(level) != LevelCalculator.icon(levelUp.fromLevel)
     DodoCard(modifier = Modifier.fillMaxWidth()) {
@@ -105,7 +107,24 @@ private fun LevelUpCard(levelUp: LevelUp) {
         ) {
             if (isNewIcon) NewIcon(levelUp) else MoreNotes(levelUp)
             XpBar(levelUp.progress.fraction)
+            if (canOfferHome) StandHomeButton { onStandHome(LevelCalculator.icon(level)) }
         }
+    }
+}
+
+/** 골라 둔 악기는 그대로 두고, 새 악기로 바꿔 세울지 한 번만 권한다. */
+@Composable
+private fun StandHomeButton(onClick: () -> Unit) {
+    var isDone by rememberSaveable { mutableStateOf(false) }
+    DodoOutlinedButton(
+        onClick = {
+            isDone = true
+            onClick()
+        },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !isDone
+    ) {
+        Text(stringResource(if (isDone) R.string.saved_home_done else R.string.orchestra_home_set))
     }
 }
 

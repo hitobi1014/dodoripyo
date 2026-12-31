@@ -16,6 +16,7 @@ import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.progress.LevelIcon
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -97,6 +98,7 @@ class SettingsRepositoryTest {
         repository.setStreakMinMinutes(20)
         repository.setLastTab(AppTab.TUNER)
         repository.setMiniMetronomeExpanded(false)
+        repository.setHomeIcon(LevelIcon.VIOLIN)
 
         val expected = AppSettings(
             defaultInstrumentId = "flute",
@@ -107,7 +109,8 @@ class SettingsRepositoryTest {
             accent = AccentColor.CORAL,
             streakMinMinutes = 20,
             lastTab = AppTab.TUNER,
-            isMiniMetronomeExpanded = false
+            isMiniMetronomeExpanded = false,
+            homeIcon = LevelIcon.VIOLIN
         )
         assertEquals(expected, repository.settings.first())
     }
@@ -134,6 +137,19 @@ class SettingsRepositoryTest {
         val settings = repository.settings.first()
         assertNull(settings.defaultInstrumentId)
         assertEquals(1f, settings.volume, 0f)
+    }
+
+    @Test
+    fun `홈 악기를 비우거나 모르는 악기면 지금 레벨을 따라간다`() = runTest {
+        val dataStore = createDataStore()
+        val repository = SettingsRepository(dataStore)
+
+        repository.setHomeIcon(LevelIcon.HARP)
+        repository.setHomeIcon(null)
+        assertNull(repository.settings.first().homeIcon)
+
+        dataStore.edit { it[stringPreferencesKey("home_icon")] = "KAZOO" }
+        assertNull(repository.settings.first().homeIcon)
     }
 
     @Test

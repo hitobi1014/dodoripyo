@@ -551,6 +551,12 @@
     <string name="orchestra_locked">아직 만나지 못한 악기</string>
     <string name="orchestra_locked_level">Lv.%1$d에 만나요</string>
     <string name="orchestra_locked_description">아직 만나지 못한 악기, Lv.%1$d에 만나요</string>
+    <string name="orchestra_home_icon">홈 캐릭터 · %1$s</string>
+    <string name="orchestra_home_set">홈에 세우기</string>
+    <string name="orchestra_home_keep">계속 홈에 두기</string>
+    <string name="orchestra_home_reset">지금 레벨 악기로</string>
+    <string name="orchestra_home_now">지금 홈에 서 있어요</string>
+    <string name="orchestra_home_description">%1$s, 지금 홈에 서 있어요</string>
     <string name="profile_level">내 레벨</string>
     <string name="home_level">Lv.%1$d</string>
     <string name="home_streak">연속 연습</string>
@@ -583,6 +589,7 @@
     <string name="saved_level_up">Lv.%1$d → Lv.%2$d</string>
     <string name="saved_new_icon">%1$s 등장!</string>
     <string name="saved_notes">머리 위 음표가 %1$d개가 됐어요</string>
+    <string name="saved_home_done">홈에 세웠어요</string>
     <string name="saved_badge">새 업적 · %1$s</string>
     <string name="saved_done">확인</string>
     <string name="record_reps">%1$d회</string>

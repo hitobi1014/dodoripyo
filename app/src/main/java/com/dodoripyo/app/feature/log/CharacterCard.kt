@@ -38,7 +38,7 @@ import com.dodoripyo.app.domain.progress.HomeCharacter
 import com.dodoripyo.app.domain.progress.rotatedByDay
 import java.time.LocalDate
 
-/** 홈 맨 위의 레벨 캐릭터. 연습 전에는 졸고, 연습 중이거나 연습한 날에는 신나 한다. 누르면 다른 말을 한다. */
+/** 홈 맨 위의 캐릭터. 악기는 골라 둘 수 있고 레벨과 음표는 늘 실제 값이다. 연습 전에는 졸고, 연습 중이거나 연습한 날에는 신나 한다. 누르면 다른 말을 한다. */
 @Composable
 internal fun CharacterCard(character: HomeCharacter, today: LocalDate, isPracticing: Boolean) {
     val progress = character.progress
@@ -60,7 +60,8 @@ internal fun CharacterCard(character: HomeCharacter, today: LocalDate, isPractic
                 LevelBadge(
                     level = progress.level,
                     modifier = Modifier.width(DodoSpacing.fabClearance),
-                    mood = if (isAwake) LevelMood.HAPPY else LevelMood.SLEEPY
+                    mood = if (isAwake) LevelMood.HAPPY else LevelMood.SLEEPY,
+                    icon = character.icon
                 )
                 Text(
                     text = lines[tapCount % lines.size],
@@ -76,7 +77,7 @@ internal fun CharacterCard(character: HomeCharacter, today: LocalDate, isPractic
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Caption(stringResource(R.string.home_character_level, progress.level, levelIconName(progress.level)))
+                Caption(stringResource(R.string.home_character_level, progress.level, levelIconName(character.icon)))
                 Caption(stringResource(R.string.home_character_remaining, progress.level + 1, progress.remainingXp))
             }
             XpBar(progress.fraction)
@@ -97,7 +98,7 @@ private fun commentLines(character: HomeCharacter, today: LocalDate): List<Strin
         CharacterComment.Daily -> emptyList()
     }
     return rotatedByDay(situation, day) +
-        rotatedByDay(levelIconLines(character.progress.level), day) +
+        rotatedByDay(levelIconLines(character.icon), day) +
         rotatedByDay(lines(R.array.comment_daily), day)
 }
 

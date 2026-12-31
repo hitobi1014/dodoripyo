@@ -100,6 +100,16 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `9 형식 파일을 읽으면 폴리리듬은 그대로고 홈 악기는 지금 레벨을 따라간다`() {
+        val result = parse(sample("format-9.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val settings = (result as ParseResult.Valid).data.settings
+        assertEquals(5, settings.polyrhythm.upper.count)
+        assertEquals(null, settings.homeIcon)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.SaveSessionUseCase
 import com.dodoripyo.app.data.repository.SessionRepository
+import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.RoutineReview
 import com.dodoripyo.app.domain.model.SessionSavedResult
+import com.dodoripyo.app.domain.progress.LevelIcon
 import com.dodoripyo.app.domain.progress.XpCalculator
 import com.dodoripyo.app.service.SessionMetronome
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +37,7 @@ class SummaryViewModel @Inject constructor(
     private val repository: SessionRepository,
     private val metronome: SessionMetronome,
     private val saveSession: SaveSessionUseCase,
+    private val settingsRepository: SettingsRepository,
     private val time: Clock
 ) : ViewModel() {
     private val resumeOnContinue: Boolean = savedStateHandle["resumeOnContinue"] ?: false
@@ -135,6 +138,11 @@ class SummaryViewModel @Inject constructor(
             repository.discard()
             effectChannel.send(SummaryEffect.Closed)
         }
+    }
+
+    /** 새로 만난 악기를 홈에 세운다. */
+    fun onStandHome(icon: LevelIcon) {
+        viewModelScope.launch { settingsRepository.setHomeIcon(icon) }
     }
 
     fun onDone() {

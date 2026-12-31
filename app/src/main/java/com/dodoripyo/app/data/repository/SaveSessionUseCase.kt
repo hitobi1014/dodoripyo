@@ -9,6 +9,7 @@ import com.dodoripyo.app.domain.progress.LevelCalculator
 import com.dodoripyo.app.domain.progress.ManualEntryError
 import com.dodoripyo.app.domain.progress.StreakCalculator
 import com.dodoripyo.app.domain.progress.XpCalculator
+import com.dodoripyo.app.domain.progress.canOfferHome
 import com.dodoripyo.app.domain.progress.checkManualEntry
 import com.dodoripyo.app.domain.progress.toSessionRecord
 import java.time.Clock
@@ -59,19 +60,22 @@ class SaveSessionUseCase @Inject constructor(
     private suspend fun reward(before: List<PracticeRecord>, now: Long): SessionSavedResult {
         val after = historyRepository.observeRecords().first()
         val sessions = after.map { it.toSessionRecord() }
-        val minMinutes = settingsRepository.settings.first().streakMinMinutes
+        val settings = settingsRepository.settings.first()
         val achievements = achievementRepository.award(
             AchievementStats(
                 sessionCount = sessions.size,
                 totalSeconds = sessions.sumOf { it.activeSeconds.toLong() },
-                streakDays = StreakCalculator(clock).streak(sessions, minMinutes)
+                streakDays = StreakCalculator(clock).streak(sessions, settings.streakMinMinutes)
             ),
             now
         )
+        val levelUp = levelUp(totalXp(before), totalXp(after))
         return SessionSavedResult(
             gainedXp = totalXp(after) - totalXp(before),
-            levelUp = levelUp(totalXp(before), totalXp(after)),
-            newAchievements = achievements
+            levelUp = levelUp,
+            newAchievements = achievements,
+            canOfferHome = levelUp != null &&
+                canOfferHome(settings.homeIcon, levelUp.fromLevel, levelUp.progress.level)
         )
     }
 

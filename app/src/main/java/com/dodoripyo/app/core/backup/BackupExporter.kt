@@ -90,7 +90,8 @@ class BackupExporter @Inject constructor(
                 tempoTrainerEveryBars = aids.trainer.everyBars,
                 miniMetronomeExpanded = app.isMiniMetronomeExpanded,
                 sectionLoop = aids.loopSections,
-                polyrhythm = settingsRepository.polyrhythm.first().toBackup()
+                polyrhythm = settingsRepository.polyrhythm.first().toBackup(),
+                homeIcon = app.homeIcon?.name
             )
         )
     }

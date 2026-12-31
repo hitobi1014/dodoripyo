@@ -30,6 +30,7 @@ import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.TempoTrainer
+import com.dodoripyo.app.domain.progress.LevelIcon
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -111,6 +112,7 @@ class BackupImporterTest {
         settings.setNoteNaming(NoteNaming.SOLFEGE)
         settings.setAccent(AccentColor.CORAL)
         settings.setStreakMinMinutes(20)
+        settings.setHomeIcon(LevelIcon.VIOLIN)
     }
 
     @Test

@@ -8,8 +8,8 @@ import org.junit.Test
 
 class CharacterCalculatorTest {
     // 기본 시계는 2026-03-10 09:00이다.
-    private fun character(vararg sessions: SessionRecord, now: Clock = clock) =
-        CharacterCalculator(now).character(sessions.toList(), streakMinMinutes = 10)
+    private fun character(vararg sessions: SessionRecord, now: Clock = clock, chosen: LevelIcon? = null) =
+        CharacterCalculator(now).character(sessions.toList(), streakMinMinutes = 10, chosenIcon = chosen)
 
     private fun day(date: Int, minutes: Int) = session("2026-03-%02dT08:00".format(date), minutes)
 
@@ -74,5 +74,36 @@ class CharacterCalculatorTest {
         assertEquals(listOf("a", "b", "c"), rotatedByDay(lines, 3))
         assertEquals(listOf("b", "c", "a"), rotatedByDay(lines, 4))
         assertEquals(emptyList<String>(), rotatedByDay(emptyList<String>(), 4))
+    }
+
+    @Test
+    fun `고르지 않으면 지금 레벨의 악기가, 고르면 그 악기가 홈에 선다`() {
+        // 4레벨은 195 XP부터다.
+        assertEquals(LevelIcon.TAMBOURINE, character(day(9, 195)).icon)
+
+        val chosen = character(day(9, 195), chosen = LevelIcon.TRIANGLE)
+        assertEquals(LevelIcon.TRIANGLE, chosen.icon)
+        assertEquals(4, chosen.progress.level)
+    }
+
+    @Test
+    fun `고른 악기를 아직 만나지 못한 레벨이 되면 지금 레벨의 악기가 선다`() {
+        assertEquals(LevelIcon.TRIANGLE, character(day(9, 194), chosen = LevelIcon.TAMBOURINE).icon)
+    }
+
+    @Test
+    fun `골라 둔 악기는 새 악기의 인사를 대신하지 않는다`() {
+        val comment = character(day(9, 190), day(10, 5), chosen = LevelIcon.TRIANGLE).comment
+
+        assertEquals(CharacterComment.DoneToday(5), comment)
+    }
+
+    @Test
+    fun `새 악기를 만났고 홈에 다른 악기가 서 있을 때만 바꿔 세우기를 권한다`() {
+        assertTrue(canOfferHome(LevelIcon.TRIANGLE, fromLevel = 3, level = 4))
+        // 따라가는 중이면 저절로 바뀐다.
+        assertFalse(canOfferHome(null, fromLevel = 3, level = 4))
+        // 음표만 늘었다.
+        assertFalse(canOfferHome(LevelIcon.TRIANGLE, fromLevel = 4, level = 5))
     }
 }

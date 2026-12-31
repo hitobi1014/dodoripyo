@@ -25,6 +25,7 @@ import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.decodeAccents
 import com.dodoripyo.app.domain.model.encodeAccents
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.progress.LevelIcon
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -104,6 +105,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[STREAK_MIN_MINUTES] = app.streakMinMinutes
             it[LAST_TAB] = app.lastTab.name
             it[MINI_METRONOME_EXPANDED] = app.isMiniMetronomeExpanded
+            it.putHomeIcon(app.homeIcon)
             it[METRONOME_BPM] = metronome.bpm
             it[METRONOME_BEATS] = metronome.beatsPerBar
             it[METRONOME_SUBDIVISION] = metronome.subdivision
@@ -133,6 +135,11 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
     suspend fun setMiniMetronomeExpanded(isExpanded: Boolean) = set(MINI_METRONOME_EXPANDED, isExpanded)
 
+    /** null이면 지금 레벨의 악기를 따라간다. */
+    suspend fun setHomeIcon(icon: LevelIcon?) {
+        dataStore.edit { it.putHomeIcon(icon) }
+    }
+
     suspend fun setLastTab(tab: AppTab) = set(LAST_TAB, tab.name)
 
     suspend fun isDefaultDataInitialized(): Boolean = preferences.first()[DEFAULT_DATA_INITIALIZED] == true
@@ -145,6 +152,10 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { it[key] = value }
+    }
+
+    private fun MutablePreferences.putHomeIcon(icon: LevelIcon?) {
+        if (icon == null) remove(HOME_ICON) else this[HOME_ICON] = icon.name
     }
 
     private fun MutablePreferences.put(aids: PracticeAids) {
@@ -221,7 +232,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             accent = enumOr(this[ACCENT_COLOR], defaults.accent),
             streakMinMinutes = this[STREAK_MIN_MINUTES] ?: defaults.streakMinMinutes,
             lastTab = enumOr(this[LAST_TAB], defaults.lastTab),
-            isMiniMetronomeExpanded = this[MINI_METRONOME_EXPANDED] ?: defaults.isMiniMetronomeExpanded
+            isMiniMetronomeExpanded = this[MINI_METRONOME_EXPANDED] ?: defaults.isMiniMetronomeExpanded,
+            homeIcon = LevelIcon.entries.firstOrNull { it.name == this[HOME_ICON] }
         )
     }
 
@@ -256,6 +268,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val STREAK_MIN_MINUTES = intPreferencesKey("streak_min_minutes")
         val LAST_TAB = stringPreferencesKey("last_tab")
         val MINI_METRONOME_EXPANDED = booleanPreferencesKey("mini_metronome_expanded")
+        val HOME_ICON = stringPreferencesKey("home_icon")
         val METRONOME_BPM = intPreferencesKey("metronome_bpm")
         val METRONOME_BEATS = intPreferencesKey("metronome_beats_per_bar")
         val METRONOME_SUBDIVISION = intPreferencesKey("metronome_subdivision")

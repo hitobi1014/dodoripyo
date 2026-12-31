@@ -119,7 +119,7 @@ Room 테이블 15개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | achievement | type, ref\_id, achieved\_at | 한 번 받으면 유지 |
 | active\_session\_state | session\_id, current\_item\_index, rest\_ends\_at, paused\_at, paused\_total\_ms, item\_started\_at, set\_timer\_set\_id, set\_timer\_ends\_at | 진행 중 화면 복구용 한 행. rest\_seconds와 일시정지·항목 시각은 v3, 세트 타이머는 v4에서 추가 |
 
-**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), mini\_metronome\_expanded(기본 true), last\_tab. 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에, 구간 반복은 section\_loop에 남긴다. 폴리리듬은 polyrhythm\_selected, polyrhythm\_bpm과 줄마다(polyrhythm\_upper, polyrhythm\_lower) \_count, \_sound, \_volume, \_on에 남긴다.
+**DataStore 설정**: default\_instrument\_id, a4\_hz, note\_naming(C D E 또는 도레미), default\_sound, volume, accent\_color, streak\_min\_minutes(기본 10), mini\_metronome\_expanded(기본 true), last\_tab, home\_icon(홈에 세워 둔 악기, 없으면 지금 레벨의 악기. 백업 형식 10부터 담는다). 설정 외에 첫 실행 기본 데이터 생성 여부를 남기는 내부 플래그 default\_data\_initialized와 알림 권한을 물었는지 남기는 notification\_permission\_asked를 둔다. 메트로놈의 마지막 설정은 metronome\_bpm, metronome\_beats\_per\_bar, metronome\_subdivision, metronome\_accent\_first, metronome\_rhythm, metronome\_accents, metronome\_beat\_unit, metronome\_bpm\_basis에 남기고(선택한 곡 id는 metronome\_song\_id), 소리와 음량은 default\_sound, volume을 함께 쓴다. 예비 박과 템포 올리기는 count\_in\_bars, tempo\_trainer\_on, tempo\_trainer\_start\_bpm, tempo\_trainer\_target\_bpm, tempo\_trainer\_step, tempo\_trainer\_every\_bars에, 구간 반복은 section\_loop에 남긴다. 폴리리듬은 polyrhythm\_selected, polyrhythm\_bpm과 줄마다(polyrhythm\_upper, polyrhythm\_lower) \_count, \_sound, \_volume, \_on에 남긴다.
 
 **리듬과 강세(v5)**: rhythm은 패턴 이름, accents는 박마다 0(무음)·1(보통)·2(강)을 이어 쓴 문자열이다. v5에서 더한 열은 모두 비어 있을 수 있고, 비어 있으면 subdivision과 accent\_first로 읽는다. 저장할 때는 예전 열도 함께 채운다. v5의 백업 파일 형식은 2다.
 
@@ -169,7 +169,7 @@ class SessionViewModel(...) : ViewModel() {
 | 곡 폴더 | 이름, 메모, 연주 순서의 곡, 담을 수 있는 곡 | 곡 선택(메트로놈 적용), 여러 곡 담기, 빼기, 순서 변경, 이름·메모 수정, 보관·보관 취소 |
 | 튜너 | 마이크 권한, 듣는 중, 음 이름·옥타브, 센트, 기준음 | 시작·정지, 권한 요청, 기준음 변경, 기준음 재생 |
 | 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 연습 시간, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
-| 내 오케스트라 | 악기 자리(만난 레벨, 만났는지, 처음 만난 날), 합주 | 악기 소개 보기, 뒤로 |
+| 내 오케스트라 | 악기 자리(만난 레벨, 만났는지, 처음 만난 날), 합주, 홈에 세운 악기 | 악기 소개 보기, 홈에 세우기, 지금 레벨 악기로 돌아가기, 뒤로 |
 | 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침 | 값 변경, 백업 내보내기·가져오기 |
 
 ## 핵심 엔진
@@ -218,7 +218,7 @@ class SessionViewModel(...) : ViewModel() {
 | 레벨 | k = 레벨 − 1일 때 누적 XP 5k² + 50k 이상인 가장 큰 레벨 (최소 1) | 레벨 4 = 195 XP(약 3시간), 레벨 10 = 855 XP(약 14시간), 레벨 81 = 36,000 XP(600시간). 하루 45분이면 레벨 81까지 약 2년 2개월 (Q13, #44) |
 | 레벨 아이콘(칭호) | 오케스트라 악기 26종과 마지막 합주, 모두 27종(`LevelIcon`). 레벨 3개마다 바뀌고 그 안에서 머리 위 음표가 1·2·3개로 늘어난다 | 악기 이름이 칭호를 대신한다. 레벨 81 뒤로는 합주 아이콘을 유지하고 숫자만 오른다. 새 아이콘은 뒤에만 더해 쌓은 레벨의 아이콘이 바뀌지 않게 한다 (#44) |
 | 내 오케스트라 | 세션을 시작한 순서대로 전체 XP를 더하며, 악기의 레벨에 처음 닿은 세션의 날을 "처음 만난 날"로 한다 | 저장하지 않고 기록에서 계산한다(`OrchestraCalculator`). 기록을 지우면 함께 되돌아간다 (#170) |
-| 홈 캐릭터 | 전체 레벨의 악기. 오늘 연습했거나 연습 중이면 신난 표정, 아니면 졸린 표정 | 저장하지 않고 기록에서 계산한다(`CharacterCalculator`) (#44) |
+| 홈 캐릭터 | 골라 둔 악기(home\_icon), 없거나 아직 만나지 못한 레벨이면 지금 레벨의 악기. 오늘 연습했거나 연습 중이면 신난 표정, 아니면 졸린 표정 | 저장하지 않고 기록에서 계산한다(`CharacterCalculator`) (#44) |
 | 캐릭터의 말 | 오늘 연습했으면 새 악기를 만난 날 → 오늘 연습한 분. 아직이면 3일 이상 쉼 → 다음 레벨까지 15 XP 이하 → 18시 이후이고 연속 3일 이상 → 평소. 앞에서부터 맞는 하나 | 문구는 strings.xml의 배열. 날짜로 첫 말을 고르고, 누르면 악기별 말과 평소 말이 이어진다 (#44) |
 | 잔디 | 날짜별 연습 분: 0, 1\~14, 15\~29, 30\~59, 60 이상의 5단계 | 날짜는 세션 시작 시각의 기기 시간대 기준 |
 | 연속 연습일 | 하루 합계가 streak\_min\_minutes 이상인 날이 오늘(또는 어제)부터 이어진 수 | 오늘 아직 안 했으면 어제까지로 셈 (Q14) |

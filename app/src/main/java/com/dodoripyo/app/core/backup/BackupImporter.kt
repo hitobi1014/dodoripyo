@@ -19,6 +19,7 @@ import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoTrainer
 import com.dodoripyo.app.domain.model.decodeAccents
 import com.dodoripyo.app.domain.model.legacyAccents
+import com.dodoripyo.app.domain.progress.LevelIcon
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
@@ -68,7 +69,8 @@ class BackupImporter @Inject constructor(
             accent = enumOr(backup.accentColor, defaults.accent),
             streakMinMinutes = backup.streakMinMinutes,
             lastTab = enumOr(backup.lastTab, defaults.lastTab),
-            isMiniMetronomeExpanded = backup.miniMetronomeExpanded
+            isMiniMetronomeExpanded = backup.miniMetronomeExpanded,
+            homeIcon = LevelIcon.entries.firstOrNull { it.name == backup.homeIcon }
         )
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,

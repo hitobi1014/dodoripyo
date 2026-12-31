@@ -6,8 +6,10 @@ import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.ManualSaveResult
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SaveSessionUseCase
+import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.domain.model.ManualEntry
 import com.dodoripyo.app.domain.model.PracticeItem
+import com.dodoripyo.app.domain.progress.LevelIcon
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -36,6 +38,7 @@ class ManualEntryViewModel @Inject constructor(
     instrumentRepository: InstrumentRepository,
     itemRepository: PracticeItemRepository,
     private val saveSession: SaveSessionUseCase,
+    private val settingsRepository: SettingsRepository,
     private val clock: Clock
 ) : ViewModel() {
     private val state = MutableStateFlow(ManualEntryUiState())
@@ -130,6 +133,11 @@ class ManualEntryViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** 새로 만난 악기를 홈에 세운다. */
+    fun onStandHome(icon: LevelIcon) {
+        viewModelScope.launch { settingsRepository.setHomeIcon(icon) }
     }
 
     fun onDone() {

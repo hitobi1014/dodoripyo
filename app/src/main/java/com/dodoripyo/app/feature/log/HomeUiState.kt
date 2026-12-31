@@ -7,6 +7,7 @@ import com.dodoripyo.app.domain.progress.CharacterCalculator
 import com.dodoripyo.app.domain.progress.GrassCalculator
 import com.dodoripyo.app.domain.progress.GrassDay
 import com.dodoripyo.app.domain.progress.HomeCharacter
+import com.dodoripyo.app.domain.progress.LevelIcon
 import com.dodoripyo.app.domain.progress.StreakCalculator
 import com.dodoripyo.app.domain.progress.toSessionRecord
 import java.time.Clock
@@ -65,7 +66,8 @@ data class HomeData(
     val defaultId: String?,
     val routines: List<Routine>,
     val hasActiveSession: Boolean,
-    val streakMinMinutes: Int
+    val streakMinMinutes: Int,
+    val homeIcon: LevelIcon? = null
 )
 
 /** 기록에서 성장 값을 계산해 화면 상태를 만든다. */
@@ -85,7 +87,7 @@ fun homeUiState(data: HomeData, pickedId: String?, grassInstrumentId: String?, c
         hasActiveSession = data.hasActiveSession,
         hasRecords = data.records.isNotEmpty(),
         character = sessions.takeIf { it.isNotEmpty() }
-            ?.let { CharacterCalculator(clock).character(it, data.streakMinMinutes) },
+            ?.let { CharacterCalculator(clock).character(it, data.streakMinMinutes, data.homeIcon) },
         streak = StreakCalculator(clock).streak(sessions, data.streakMinMinutes),
         grass = GrassCalculator(clock).days(sessions, dayCount, filter),
         grassInstrumentId = filter,
