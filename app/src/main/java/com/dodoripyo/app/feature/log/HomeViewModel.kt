@@ -45,9 +45,9 @@ class HomeViewModel @Inject constructor(
         instruments,
         routineRepository.observeRoutines(),
         sessionRepository.observeActive().map { it != null }.distinctUntilChanged(),
-        settingsRepository.settings.map { it.streakMinMinutes }.distinctUntilChanged()
-    ) { records, (active, archived, defaultId), routines, hasSession, streakMinutes ->
-        HomeData(records, active, archived, defaultId, routines, hasSession, streakMinutes)
+        settingsRepository.settings.map { it.streakMinMinutes to it.homeIcon }.distinctUntilChanged()
+    ) { records, (active, archived, defaultId), routines, hasSession, (streakMinutes, homeIcon) ->
+        HomeData(records, active, archived, defaultId, routines, hasSession, streakMinutes, homeIcon)
     }
 
     val uiState: StateFlow<HomeUiState> = combine(data, pickedId, grassInstrumentId) {

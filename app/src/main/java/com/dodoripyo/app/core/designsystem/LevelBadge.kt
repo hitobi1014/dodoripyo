@@ -41,10 +41,15 @@ private const val EYE_RADIUS = 4f
 private const val EYE_STROKE = 2.8f
 private const val MOUTH_STROKE = 2.4f
 
-/** 그 레벨의 악기 캐릭터와 머리 위에 쌓인 음표. 레벨은 옆의 글자가 알리므로 낭독기에는 숨긴다. */
+/** 악기 캐릭터와 머리 위에 쌓인 음표. [icon]은 그 레벨의 악기가 기본이다. 레벨은 옆의 글자가 알리므로 낭독기에는 숨긴다. */
 @Composable
-fun LevelBadge(level: Int, modifier: Modifier = Modifier, mood: LevelMood = LevelMood.CALM) {
-    val art = levelArt(LevelCalculator.icon(level))
+fun LevelBadge(
+    level: Int,
+    modifier: Modifier = Modifier,
+    mood: LevelMood = LevelMood.CALM,
+    icon: LevelIcon = LevelCalculator.icon(level)
+) {
+    val art = levelArt(icon)
     Box(
         modifier = modifier
             .background(LevelTile, RoundedCornerShape(DodoRadius.card))
@@ -103,7 +108,7 @@ fun levelIconIntro(icon: LevelIcon): String = stringResource(levelArt(icon).intr
 
 /** 그 악기만의 말. */
 @Composable
-fun levelIconLines(level: Int): List<String> = stringArrayResource(levelArt(LevelCalculator.icon(level)).lines).toList()
+fun levelIconLines(icon: LevelIcon): List<String> = stringArrayResource(levelArt(icon).lines).toList()
 
 @Composable
 private fun Character(art: LevelArt, mood: LevelMood) {

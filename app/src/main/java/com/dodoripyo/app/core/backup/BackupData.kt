@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 9
+        const val FORMAT_VERSION = 10
     }
 }
 
@@ -69,7 +69,8 @@ data class BackupSettings(
     val tempoTrainerEveryBars: Int = 4,
     val miniMetronomeExpanded: Boolean = true,
     val sectionLoop: Boolean = true,
-    val polyrhythm: BackupPolyrhythm = BackupPolyrhythm()
+    val polyrhythm: BackupPolyrhythm = BackupPolyrhythm(),
+    val homeIcon: String? = null
 )
 
 /** 폴리리듬의 마지막 설정. */

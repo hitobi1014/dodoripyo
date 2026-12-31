@@ -182,7 +182,8 @@ class BackupJsonTest {
             metronomeAccentFirst = false,
             metronomeBeatUnit = 8,
             metronomeBpmBasis = "DOTTED",
-            metronomeSongId = "song"
+            metronomeSongId = "song",
+            homeIcon = "HARP"
         )
     )
 

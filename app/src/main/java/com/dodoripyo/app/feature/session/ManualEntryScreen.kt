@@ -53,7 +53,7 @@ fun ManualEntryScreen(onClose: () -> Unit, viewModel: ManualEntryViewModel = hil
     val result = uiState.result
     if (result != null) {
         BackHandler(onBack = viewModel::onDone)
-        SavedContent(result, viewModel::onDone)
+        SavedContent(result, viewModel::onStandHome, viewModel::onDone)
         return
     }
     if (uiState.isLoading) return
