@@ -31,6 +31,7 @@ import com.dodoripyo.app.core.designsystem.DodoBottomBarItem
 import com.dodoripyo.app.feature.books.BookDetailScreen
 import com.dodoripyo.app.feature.books.BookEditScreen
 import com.dodoripyo.app.feature.books.BooksContent
+import com.dodoripyo.app.feature.feedback.FeedbackScreen
 import com.dodoripyo.app.feature.instruments.InstrumentsScreen
 import com.dodoripyo.app.feature.library.CategoriesScreen
 import com.dodoripyo.app.feature.library.ItemEditScreen
@@ -184,6 +185,7 @@ fun DodoripyoApp(
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenFeedback = { navController.navigate(FeedbackRoute) },
                     onOpenLicenses = { navController.navigate(LicensesRoute) },
                     onImported = {
                         navController.popBackStack(LogRoute, inclusive = false)
@@ -195,6 +197,7 @@ fun DodoripyoApp(
                 )
             }
             composable<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }
+            composable<FeedbackRoute> { FeedbackScreen(onClose = { navController.popBackStack() }) }
             composable<InstrumentsRoute> { InstrumentsScreen(onBack = { navController.popBackStack() }) }
             composable<MetronomeRoute> {
                 MetronomeScreen(onCreateSong = { navController.navigate(SongEditRoute(fromMetronome = true)) })

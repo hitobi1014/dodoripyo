@@ -45,13 +45,14 @@ ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest \
 ```
 com.dodoripyo.app
 ├─ navigation/      하단 탭(기록·라이브러리·메트로놈·튜너·프로필), 라우트
-├─ feature/         log, session, library, metronome, songs, books, tuner, instruments, settings, profile
+├─ feature/         log, session, library, metronome, songs, books, tuner, instruments, settings, feedback, profile
 ├─ data/repository/ 저장소 (Room 엔티티 ↔ domain 모델 변환)
 ├─ domain/model/    화면과 로직이 쓰는 모델
 ├─ domain/progress/ XP·레벨·잔디·연속일·업적 계산 (순수 Kotlin)
 ├─ core/database/   AppDatabase, entity/, dao/, migration/
 ├─ core/datastore/  설정
 ├─ core/audio/      MetronomeEngine, ClickSynth, TunerEngine, PitchDetector
+├─ core/feedback/   의견 전송, 사진 줄이기 (앱에서 인터넷을 쓰는 유일한 곳)
 ├─ core/designsystem/ 테마, 공용 컴포넌트
 ├─ core/common/     시간·UUID 도구
 └─ service/         PracticeService (Foreground Service)

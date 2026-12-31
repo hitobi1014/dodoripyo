@@ -38,6 +38,9 @@ data object SettingsRoute
 data object LicensesRoute
 
 @Serializable
+data object FeedbackRoute
+
+@Serializable
 data object InstrumentsRoute
 
 @Serializable

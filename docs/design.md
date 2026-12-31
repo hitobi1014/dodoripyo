@@ -11,7 +11,8 @@ Dec 12, 2026
 - **동기화 대비**: 모든 id는 UUID, 모든 테이블에 updatedAt, 삭제는 archivedAt(보관)으로 한다.
 - **계산 값은 저장하지 않음**: XP, 레벨, 잔디, 연속 연습일은 기록에서 계산한다. 저장하는 것은 원본 기록과 업적뿐이다.
 - **위험한 부분 먼저**: 메트로놈 박 정확도와 튜너 음 감지는 화면보다 먼저 작은 실험으로 검증한다.
-- **범위 밖**: 서버, 로그인, 동기화, 광고, 캐릭터 그림. 단 데이터 구조는 이들을 막지 않게 만든다.
+- **통신**: 앱이 인터넷을 쓰는 곳은 설정의 의견 보내기 하나다 (#184). 나머지 기능은 모두 오프라인으로 동작한다.
+- **범위 밖**: 연습 기록을 다루는 서버, 로그인, 동기화, 광고, 캐릭터 그림. 단 데이터 구조는 이들을 막지 않게 만든다.
 
 ## 기술 스택
 
@@ -75,9 +76,10 @@ com.dodoripyo.app
 │  ├─ tuner/        튜너 탭
 │  ├─ instruments/  악기 관리
 │  ├─ profile/      프로필 탭 (레벨·내 오케스트라·악기별 연습 시간·업적·설정 진입)
-│  └─ settings/     설정, 백업·복원
+│  ├─ settings/     설정, 백업·복원
+│  └─ feedback/     의견 보내기
 ├─ data/
-│  └─ repository/   Song, SongFolder, Book, PracticeItem, Routine, Session, Instrument, Settings, Progress 저장소
+│  └─ repository/   Song, SongFolder, Book, PracticeItem, Routine, Session, Instrument, Settings, Progress, Feedback 저장소
 ├─ domain/
 │  ├─ model/        화면과 로직이 쓰는 모델 (DB 타입과 분리)
 │  └─ progress/     XP·레벨·잔디·연속일·업적 계산 (순수 Kotlin)
@@ -85,6 +87,7 @@ com.dodoripyo.app
 │  ├─ database/     AppDatabase, entity/, dao/, migration/
 │  ├─ datastore/    설정 저장
 │  ├─ audio/        MetronomeEngine, ClickSynth, TunerEngine, PitchDetector
+│  ├─ feedback/     FeedbackClient(의견 전송), FeedbackPhotoReader(사진 줄이기)
 │  ├─ designsystem/ 테마, 색, 공용 컴포넌트
 │  └─ common/       시간·UUID 등 도구
 └─ service/
@@ -136,6 +139,8 @@ Room 테이블 15개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 
 **마이그레이션**: 스키마 버전 1부터 시작하고 exportSchema를 켜서 스키마 JSON을 저장소에 남긴다. 출시 후 변경은 반드시 Migration을 작성하고, 파괴적 마이그레이션(fallbackToDestructiveMigration)은 쓰지 않는다.
 
+**의견 보내기(#184)**: 쓰는 중인 의견은 DB가 아니라 FeedbackRepository(싱글톤)의 메모리에 둔다. HttpURLConnection으로 `POST https://www.waypointlog.dev/api/feedback`에 JSON을 보내고, 연결 10초·응답 30초까지 기다린다. 의견 id(UUID)는 내용을 고칠 때마다 바꾸고 그대로 다시 보낼 때는 유지해, 서버가 같은 의견을 한 번만 저장한다. 사진은 긴 쪽 2,400px, 2MB 이하 JPEG로 다시 만들어 base64로 담는다. 서버가 사진만 저장하지 못했으면(`photoSaved: false`) 같은 id로 한 번 더 보낸다. 앱에 든 접수 키는 의견을 넣는 것만 할 수 있는 공개 값이다. Waypoint API 키는 앱에 넣지 않는다. 요청 규격은 waypoint 저장소 `backend-nest/README.md`의 "의견함"에 있다.
+
 ## 화면별 상태와 이벤트
 
 화면마다 불변 데이터 클래스 하나(UiState)를 ViewModel이 StateFlow로 내보내고, 화면은 사용자 행동을 이벤트 함수로 부른다. 토스트나 화면 이동처럼 한 번만 일어나는 것은 별도 채널(이펙트)로 보낸다.
@@ -172,6 +177,7 @@ class SessionViewModel(...) : ViewModel() {
 | 프로필 | 전체 레벨·칭호·다음 레벨까지 XP, 누적 연습 시간·횟수, 악기별 연습 시간, 기본 악기, 업적 | 기본 악기 변경, 악기 관리로 이동, 설정 열기 |
 | 내 오케스트라 | 악기 자리(만난 레벨, 만났는지, 처음 만난 날), 합주, 홈에 세운 악기 | 악기 소개 보기, 홈에 세우기, 지금 레벨 악기로 돌아가기, 뒤로 |
 | 설정 | 기준음, 표기, 기본 소리, 음량, 강조 색(6색, 기본 네온 민트. DataStore에 저장), 연속일 기준, 미니 메트로놈 펼침, 연습 알림 | 값 변경, 백업 내보내기·가져오기 |
+| 의견 보내기 | 종류, 내용, 사진, 이메일, 함께 보내는 정보, 보내는 중, 실패한 까닭 | 값 변경, 사진 고르기·빼기, 보내기·다시 보내기 |
 
 ## 핵심 엔진
 

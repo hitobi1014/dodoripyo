@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +40,7 @@ import com.dodoripyo.app.domain.model.NoteNaming
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onOpenLicenses: () -> Unit,
     onImported: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
@@ -63,7 +66,7 @@ fun SettingsScreen(
             MetronomeSection(uiState, viewModel)
             DisplaySection(uiState, viewModel)
             BackupSection(uiState.backup, viewModel::onExportClick, viewModel::onImportClick)
-            AboutSection(onOpenLicenses)
+            AboutSection(onOpenFeedback, onOpenLicenses)
             EtcSection()
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -139,10 +142,21 @@ private fun DisplaySection(uiState: SettingsUiState, viewModel: SettingsViewMode
 }
 
 @Composable
-private fun AboutSection(onOpenLicenses: () -> Unit) {
+private fun AboutSection(onOpenFeedback: () -> Unit, onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     SettingsSection(R.string.settings_section_about) {
+        DodoSettingRow(
+            label = stringResource(R.string.feedback_title),
+            modifier = Modifier.clickable(onClick = onOpenFeedback)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        RowDivider()
         DodoSettingRow(stringResource(R.string.settings_version)) { DodoValueText(version) }
         RowDivider()
         DodoSettingRow(
