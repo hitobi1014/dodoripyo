@@ -1,6 +1,14 @@
 # 개인정보처리방침과 Play 데이터 보안
 
-`<…>` 자리는 게시하기 전에 채운다.
+> [!WARNING]
+> **⚠️ 출시 전에 꼭 채워야 합니다.** 하나라도 비어 있으면 방침을 게시하거나 Play Console에 제출하지 않는다.
+> 본문의 빈칸은 `⚠️ 채우기`로 표시했다. `grep -n "⚠️ 채우기" docs/privacy.md`로 남은 곳을 찾는다.
+>
+> - [ ] Vercel 서버 국가 (2번 초안 5항)
+> - [ ] Supabase 서버 국가 (2번 초안 5항)
+> - [ ] Cloudflare R2 버킷 국가 (2번 초안 5항)
+> - [ ] 시행일 (2번 초안 맨 끝)
+> - [ ] 게시한 주소를 `app/src/main/res/values/strings.xml`의 `privacy_policy_url`에 넣기 (지금은 비어 있어 앱에 "준비 중"으로 보임)
 
 ## 1. 앱의 권한과 데이터 흐름
 
@@ -107,14 +115,16 @@ Dodoripyo (이하 "개발자")은 안드로이드 앱 **도돌이표**의 개인
 개발자는 받은 정보를 제3자에게 팔거나 제공하지 않습니다. 의견을 받고 보관하는 데 아래 업체의 서비스를 쓰며,
 의견을 보내면 정보가 암호화된 통신(HTTPS)으로 이 업체들의 서버에 전달됩니다.
 
-| 업체 | 맡기는 일 | 정보 | 서버 위치 |
+| 받는 업체와 연락처 | 맡기는 일 | 정보 | 서버가 있는 국가 |
 |---|---|---|---|
-| Vercel Inc. | 접속 중계 | 의견과 함께 보내는 정보 전체 | <Vercel 지역> |
-| Google LLC (Google Cloud) | 의견을 받는 서버 운영 | 의견과 함께 보내는 정보 전체 | <Google Cloud 지역> |
-| Supabase Inc. | 데이터베이스 보관 | 내용, 이메일 주소, 앱·기기 정보, IP 암호값 | <Supabase 지역> |
-| Cloudflare, Inc. (R2) | 사진 보관 | 사진 | <R2 지역> |
+| Vercel Inc. (privacy@vercel.com) | 접속 중계 | 의견과 함께 보내는 정보 전체 | **⚠️ 채우기: Vercel 국가** |
+| Google LLC, Google Cloud (policies.google.com/privacy) | 의견을 받는 서버 운영 | 의견과 함께 보내는 정보 전체 | 일본 (도쿄) |
+| Supabase Pte. Ltd. (privacy@supabase.com) | 데이터베이스 보관 | 의견 내용, 이메일 주소, 앱·기기 정보, IP 암호값 | **⚠️ 채우기: Supabase 국가** |
+| Cloudflare, Inc., R2 (dpo@cloudflare.com) | 사진 보관 | 사진 | **⚠️ 채우기: R2 국가** |
 
-보관 기간은 4번과 같습니다. 국외 이전을 원하지 않으면 의견을 보내지 않으면 됩니다.
+- **이전 시기와 방법:** [보내기]를 누를 때 HTTPS로 전송
+- **보관 기간:** 4번과 같습니다.
+- **거부 방법:** 의견을 보내지 않으면 이전되지 않습니다. 의견 보내기 말고는 앱의 모든 기능을 그대로 쓸 수 있습니다.
 
 ## 6. 어린이
 
@@ -129,7 +139,7 @@ Dodoripyo (이하 "개발자")은 안드로이드 앱 **도돌이표**의 개인
 - 담당자: 최민준
 - 이메일: hitobi1014@gmail.com
 
-시행일: <게시하는 날>
+시행일: **⚠️ 채우기: 게시하는 날**
 
 ---
 
@@ -183,7 +193,10 @@ Dodoripyo (이하 "개발자")은 안드로이드 앱 **도돌이표**의 개인
 
 ## 4. 진행 순서
 
-0. **빈칸 채우기:** 2번 초안 5항의 서버 위치 네 곳과 시행일을 적는다. 위치는 각 서비스의 프로젝트 설정에서 확인한다.
+0. **⚠️ 빈칸 채우기:** 맨 위 목록을 모두 끝낸다. 국가는 각 서비스의 화면에서 확인한다.
+   Supabase는 Project Settings → General의 Region, R2는 버킷 Settings의 Location, Vercel은 프로젝트 Settings → Functions의 Region.
+   Vercel은 접속한 사람과 가까운 곳에서도 중계하므로 그 사실도 함께 적는다. Google Cloud는 2026-12-31 배포 기록에서
+   도쿄(`asia-northeast1`)로 확인했다. 서버를 옮기면 고친다.
 1. **개발자 계정:** Play Console 개인 계정 등록(등록비, 신원 확인).
 2. **게시:** 2번 초안을 공개 URL에 올린다(PDF 불가, 지역 제한 없음). GitHub Pages를 쓰면 이 저장소의 `docs/`를
    통째로 공개하지 말고 방침 페이지만 따로 둔다.
@@ -196,4 +209,5 @@ Dodoripyo (이하 "개발자")은 안드로이드 앱 **도돌이표**의 개인
 - [User Data 정책](https://support.google.com/googleplay/android-developer/answer/10144311)
 - [데이터 보안 양식](https://support.google.com/googleplay/android-developer/answer/10787469)
 - [개인 계정의 테스트 요건](https://support.google.com/googleplay/android-developer/answer/14151465)
+- [개인정보 보호법 제28조의8](https://www.law.go.kr/법령/개인정보보호법/제28조의8): 국외 이전 때 방침에 공개할 항목
 - [자동 백업](https://developer.android.com/identity/data/autobackup)
