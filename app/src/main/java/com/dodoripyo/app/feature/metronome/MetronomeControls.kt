@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,24 +25,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.BpmInputDialog
+import com.dodoripyo.app.core.designsystem.BpmSlider
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.TempoMarkingButton
 import com.dodoripyo.app.core.designsystem.neonGlow
-import com.dodoripyo.app.domain.model.MetronomeSettings
-import kotlin.math.roundToInt
 
 @Composable
 internal fun MetronomeHeader(
@@ -119,40 +114,6 @@ internal fun BpmDisplay(uiState: MetronomeUiState, isCompact: Boolean, onBpmChan
     }
 }
 
-/** 지금 BPM의 빠르기말. 누르면 빠르기말로 BPM을 맞추는 시트가 열린다. [onSelect]가 없으면 글자만 보여 준다. */
-@Composable
-private fun TempoMarkingButton(text: String, selected: TempoMarking, onSelect: ((Int) -> Unit)?) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    if (isOpen && onSelect != null) TempoMarkingSheet(selected, onSelect) { isOpen = false }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(DodoRadius.button))
-            .clickable(
-                enabled = onSelect != null,
-                onClickLabel = stringResource(R.string.tempo_sheet_title),
-                role = Role.Button
-            ) { isOpen = true }
-            .heightIn(min = if (onSelect != null) DodoSpacing.xLarge else 0.dp)
-            .padding(horizontal = DodoSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (onSelect != null) {
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
 @Composable
 internal fun BpmControls(bpm: Int, onBpmChange: (Int) -> Unit, onBpmStep: (Int) -> Unit) {
     Row(
@@ -162,14 +123,7 @@ internal fun BpmControls(bpm: Int, onBpmChange: (Int) -> Unit, onBpmStep: (Int) 
     ) {
         CircleButton(size = 44.dp, onClick = { onBpmStep(-5) }) { Text(stringResource(R.string.metronome_minus_5)) }
         CircleButton(size = 44.dp, onClick = { onBpmStep(-1) }) { Text(stringResource(R.string.metronome_minus_1)) }
-        val description = stringResource(R.string.metronome_bpm_unit)
-        Slider(
-            value = bpm.toFloat(),
-            onValueChange = { onBpmChange(it.roundToInt()) },
-            valueRange = MetronomeSettings.MIN_BPM.toFloat()..MetronomeSettings.MAX_BPM.toFloat(),
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.weight(1f).semantics { contentDescription = description }
-        )
+        BpmSlider(bpm, onBpmChange, Modifier.weight(1f))
         CircleButton(size = 44.dp, onClick = { onBpmStep(1) }) { Text(stringResource(R.string.metronome_plus_1)) }
         CircleButton(size = 44.dp, onClick = { onBpmStep(5) }) { Text(stringResource(R.string.metronome_plus_5)) }
     }

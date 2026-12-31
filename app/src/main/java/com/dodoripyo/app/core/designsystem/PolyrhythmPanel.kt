@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.metronome
+package com.dodoripyo.app.core.designsystem
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -41,15 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.BpmInputDialog
-import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoRadius
-import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.SoundSheet
-import com.dodoripyo.app.core.designsystem.iconRes
-import com.dodoripyo.app.core.designsystem.labelRes
-import com.dodoripyo.app.core.designsystem.neonGlow
-import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Polyrhythm
 import com.dodoripyo.app.domain.model.PolyrhythmLine
@@ -167,20 +158,18 @@ internal fun PolyrhythmBpm(polyrhythm: Polyrhythm, isCountIn: Boolean, onBpmChan
     }
 }
 
-/** 줄마다 횟수, 켜고 끄기, 소리, 음량. */
+/** 줄마다 횟수, 켜고 끄기, 소리, 음량. 카드 안에 넣어 쓴다. */
 @Composable
-internal fun PolyrhythmLinesCard(
+internal fun PolyrhythmLinesRows(
     polyrhythm: Polyrhythm,
     onUpperChange: (PolyrhythmLine) -> Unit,
     onLowerChange: (PolyrhythmLine) -> Unit,
     onUpperSoundChange: (ClickSound) -> Unit,
     onLowerSoundChange: (ClickSound) -> Unit
 ) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        LineSettings(R.string.poly_upper, polyrhythm.upper, onUpperChange, onUpperSoundChange)
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        LineSettings(R.string.poly_lower, polyrhythm.lower, onLowerChange, onLowerSoundChange)
-    }
+    LineSettings(R.string.poly_upper, polyrhythm.upper, onUpperChange, onUpperSoundChange)
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+    LineSettings(R.string.poly_lower, polyrhythm.lower, onLowerChange, onLowerSoundChange)
 }
 
 @Composable

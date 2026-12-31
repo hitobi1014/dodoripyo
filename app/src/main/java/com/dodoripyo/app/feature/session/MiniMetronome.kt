@@ -26,123 +26,140 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.BeatBoxes
 import com.dodoripyo.app.core.designsystem.BpmInputDialog
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.MeterAndRhythm
-import com.dodoripyo.app.core.designsystem.SectionPlayer
-import com.dodoripyo.app.core.designsystem.SectionTurnOnButton
 import com.dodoripyo.app.core.designsystem.numberText
-import com.dodoripyo.app.domain.model.Rhythm
 
-/** 박 칸, − BPM + 재생, 박자와 리듬 칸. 접으면 제목 줄에 BPM과 재생 버튼만 남는다. */
+/**
+ * 박 칸, − BPM + 재생, 박자와 리듬 칸. 접으면 제목 줄에 BPM과 재생 버튼만 남는다.
+ * [onOpenPanel]은 모든 설정이 있는 [MetronomePanel]로 늘린다.
+ */
 @Composable
 internal fun MiniMetronome(
     state: MiniMetronomeState,
     isSongItem: Boolean,
     isExpanded: Boolean,
     onExpandToggle: () -> Unit,
-    onBpmStep: (Int) -> Unit,
-    onBpmSet: (Int) -> Unit,
-    onToggle: () -> Unit,
-    onBeatTap: (Int) -> Unit,
-    onMeterChange: (Int, Int) -> Unit,
-    onRhythmChange: (Rhythm) -> Unit,
-    onSectionsOnChange: (Boolean) -> Unit,
-    onSectionSelect: (Int) -> Unit
+    onOpenPanel: () -> Unit,
+    actions: SessionMetronomeActions,
+    modifier: Modifier = Modifier
 ) {
-    val settings = state.settings
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
-            verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
+    DodoCard(modifier = modifier.fillMaxWidth()) {
+        MetronomeHeaderRow(
+            title = stringResource(R.string.session_metronome),
+            caption = metronomeCaption(state, isSongItem, isExpanded),
+            isPlaying = state.isPlaying,
+            onToggle = actions::onToggle
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = stringResource(R.string.session_metronome), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    text = when {
-                        !isExpanded -> stringResource(R.string.session_bpm, state.bpm)
-                        isSongItem -> stringResource(R.string.session_metronome_song)
-                        else -> stringResource(R.string.session_metronome_item)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+            IconButton(onClick = onOpenPanel) {
+                Icon(
+                    painterResource(R.drawable.ic_tune),
+                    stringResource(R.string.session_metronome_open_settings),
+                    tint = MaterialTheme.colorScheme.primary
                 )
-                FilledIconButton(
-                    onClick = onToggle,
-                    modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(DodoRadius.button)
-                ) {
-                    Icon(
-                        painterResource(if (state.isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
-                        stringResource(
-                            if (state.isPlaying) {
-                                R.string.session_metronome_stop
-                            } else {
-                                R.string.session_metronome_play
-                            }
-                        )
-                    )
-                }
-                IconButton(onClick = onExpandToggle) {
-                    Icon(
-                        painterResource(R.drawable.ic_expand),
-                        stringResource(
-                            if (isExpanded) {
-                                R.string.session_metronome_collapse
-                            } else {
-                                R.string.session_metronome_expand
-                            }
-                        ),
-                        modifier = Modifier.rotate(if (isExpanded) 180f else 0f)
-                    )
-                }
             }
-            if (!isExpanded) return@Column
-            BeatBoxes(
-                accents = settings.resolvedAccents(),
-                current = state.beat.takeIf { state.isPlaying },
-                onTap = onBeatTap,
-                height = 36.dp
-            )
-            val sections = state.sections
-            if (sections.isActive) {
-                SectionPlayer(
-                    playback = sections,
-                    beatUnit = settings.beatUnit,
-                    onSelect = onSectionSelect,
-                    onTurnOff = { onSectionsOnChange(false) }
+            IconButton(onClick = onExpandToggle) {
+                Icon(
+                    painterResource(R.drawable.ic_expand),
+                    stringResource(
+                        if (isExpanded) R.string.session_metronome_collapse else R.string.session_metronome_expand
+                    ),
+                    modifier = Modifier.rotate(if (isExpanded) 180f else 0f)
                 )
-            } else {
-                BpmStepper(settings.bpm, onBpmStep, onBpmSet)
-                if (sections.sections.isNotEmpty()) {
-                    SectionTurnOnButton(sections.sections.size, onClick = { onSectionsOnChange(true) })
-                }
             }
-            MeterAndRhythm(
-                beatsPerBar = settings.beatsPerBar,
-                beatUnit = settings.beatUnit,
-                rhythm = state.rhythm,
-                onMeterChange = onMeterChange,
-                onRhythmChange = onRhythmChange.takeUnless { state.sections.isActive },
-                isCompact = true
-            )
         }
+        MetronomeBody(state, progress = 0f, isMiniExpanded = isExpanded, actions = actions)
     }
 }
 
-/** −5 −1 BPM +1 +5. BPM을 누르면 직접 입력한다. */
+/** 제목과 상태, 재생 버튼. 오른쪽 [buttons]만 미니와 펼친 화면이 다르다. */
 @Composable
-private fun BpmStepper(bpm: Int, onBpmStep: (Int) -> Unit, onBpmSet: (Int) -> Unit) {
+internal fun MetronomeHeaderRow(
+    title: String,
+    caption: String,
+    isPlaying: Boolean,
+    onToggle: () -> Unit,
+    buttons: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = DodoSpacing.card, end = DodoSpacing.tiny, top = DodoSpacing.card),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = DodoSpacing.small)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        FilledIconButton(
+            onClick = onToggle,
+            modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(DodoRadius.button)
+        ) {
+            Icon(
+                painterResource(if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
+                stringResource(if (isPlaying) R.string.session_metronome_stop else R.string.session_metronome_play)
+            )
+        }
+        buttons()
+    }
+}
+
+/** 어디에 저장되는 설정인지와, 미니에서 바꿀 수 없는 것 중 켜 둔 것. */
+@Composable
+internal fun metronomeCaption(state: MiniMetronomeState, isSongItem: Boolean, isExpanded: Boolean): String {
+    val trainer = state.aids.trainer
+    return listOfNotNull(
+        when {
+            !isExpanded -> stringResource(R.string.session_bpm, state.bpm)
+            state.isPolyrhythm -> null
+            isSongItem -> stringResource(R.string.session_metronome_song)
+            else -> stringResource(R.string.session_metronome_item)
+        },
+        when {
+            state.isPolyrhythm -> stringResource(
+                R.string.session_metronome_poly,
+                state.polyrhythm.upper.count,
+                state.polyrhythm.lower.count
+            )
+
+            trainer.isOn && !state.sections.isActive -> stringResource(
+                R.string.session_metronome_trainer,
+                trainer.startBpm,
+                trainer.targetBpm
+            )
+
+            else -> null
+        },
+        when {
+            state.isCountIn -> stringResource(R.string.metronome_counting_in)
+            state.aids.countInBars > 0 -> stringResource(R.string.session_metronome_count_in, state.aids.countInBars)
+            else -> null
+        }
+    ).joinToString(" · ")
+}
+
+/** −5 −1 BPM +1 +5. BPM을 누르면 직접 입력한다. [progress]만큼 숫자가 커진다. */
+@Composable
+internal fun BpmStepper(bpm: Int, progress: Float, onBpmStep: (Int) -> Unit, onBpmSet: (Int) -> Unit) {
     var isEditing by rememberSaveable { mutableStateOf(false) }
     if (isEditing) {
         BpmInputDialog(
@@ -170,7 +187,14 @@ private fun BpmStepper(bpm: Int, onBpmStep: (Int) -> Unit, onBpmSet: (Int) -> Un
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.Bottom
         ) {
-            Text(text = numberText(bpm.toString()), style = MaterialTheme.typography.headlineMedium)
+            val style = MaterialTheme.typography.headlineMedium
+            Text(
+                text = numberText(bpm.toString()),
+                style = style.copy(
+                    fontSize = lerp(style.fontSize, 36.sp, progress),
+                    lineHeight = lerp(style.lineHeight, 44.sp, progress)
+                )
+            )
             Text(
                 text = stringResource(R.string.session_bpm_unit),
                 style = MaterialTheme.typography.bodySmall,

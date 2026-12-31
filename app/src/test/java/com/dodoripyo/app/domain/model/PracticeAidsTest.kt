@@ -17,4 +17,14 @@ class PracticeAidsTest {
 
         assertEquals(PracticeAids(2, TempoTrainer(startBpm = 200, targetBpm = 200, step = 1, everyBars = 32)), aids)
     }
+
+    @Test
+    fun `지금 BPM에서 시작하고 목표가 낮으면 20을 올려 잡는다`() {
+        val trainer = TempoTrainer(startBpm = 80, targetBpm = 120)
+
+        assertEquals(100 to 120, trainer.startingAt(100).let { it.startBpm to it.targetBpm })
+        assertEquals(130 to 150, trainer.startingAt(130).let { it.startBpm to it.targetBpm })
+        // 가장 빠른 속도를 넘지 않는다.
+        assertEquals(295 to 300, trainer.startingAt(295).let { it.startBpm to it.targetBpm })
+    }
 }

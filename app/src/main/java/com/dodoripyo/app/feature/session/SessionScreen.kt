@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +36,23 @@ fun SessionScreen(
     viewModel: SessionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 SessionEffect.Close -> onClose()
+
                 is SessionEffect.OpenSummary -> onOpenSummary(effect.resumeOnContinue)
+
+                is SessionEffect.SavedToSong -> {
+                    val message = if (effect.hasSections) {
+                        R.string.metronome_saved_sections_song
+                    } else {
+                        R.string.metronome_saved_to_song
+                    }
+                    Toast.makeText(context, resources.getString(message, effect.title), Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -82,7 +97,7 @@ fun SessionScreen(
                 }
             }
         } else {
-            ItemPager(uiState, viewModel, Modifier.weight(1f))
+            PracticeArea(uiState, viewModel, Modifier.weight(1f))
         }
         if (entry != null) {
             SessionBottomBar(

@@ -1,9 +1,8 @@
-package com.dodoripyo.app.feature.metronome
+package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,21 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
-import com.dodoripyo.app.core.designsystem.Caption
-import com.dodoripyo.app.core.designsystem.DodoCard
-import com.dodoripyo.app.core.designsystem.DodoMenuRow
-import com.dodoripyo.app.core.designsystem.DodoRadius
-import com.dodoripyo.app.core.designsystem.DodoSettingRow
-import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.DodoValueText
-import com.dodoripyo.app.core.designsystem.PickerSheet
-import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.TempoTrainer
 
-/** 예비 박과 템포 올리기. */
+/** 예비 박과 템포 올리기 줄. 카드 안에 넣어 쓴다. */
 @Composable
-internal fun PracticeAidsCard(
+internal fun PracticeAidsRows(
     aids: PracticeAids,
     /** 구간 재생 중에는 템포 올리기를 쓰지 않는다. */
     isTrainerPaused: Boolean,
@@ -48,18 +38,16 @@ internal fun PracticeAidsCard(
 ) {
     var isTrainerOpen by rememberSaveable { mutableStateOf(false) }
     val trainer = aids.trainer
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
-        CountInRow(aids.countInBars, onCountInChange)
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        DodoSettingRow(stringResource(R.string.metronome_trainer), Modifier.clickable { isTrainerOpen = true }) {
-            DodoValueText(
-                when {
-                    !trainer.isOn -> stringResource(R.string.metronome_off)
-                    isTrainerPaused -> stringResource(R.string.metronome_trainer_paused)
-                    else -> stringResource(R.string.metronome_trainer_range, trainer.startBpm, trainer.targetBpm)
-                }
-            )
-        }
+    CountInRow(aids.countInBars, onCountInChange)
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+    DodoSettingRow(stringResource(R.string.metronome_trainer), Modifier.clickable { isTrainerOpen = true }) {
+        DodoValueText(
+            when {
+                !trainer.isOn -> stringResource(R.string.metronome_off)
+                isTrainerPaused -> stringResource(R.string.metronome_trainer_paused)
+                else -> stringResource(R.string.metronome_trainer_range, trainer.startBpm, trainer.targetBpm)
+            }
+        )
     }
     if (isTrainerOpen) {
         TrainerSheet(trainer, onTrainerChange) { isTrainerOpen = false }

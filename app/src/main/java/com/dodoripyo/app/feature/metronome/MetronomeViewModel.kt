@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.core.audio.MetronomeEngine
 import com.dodoripyo.app.core.audio.MetronomeEngineState
+import com.dodoripyo.app.core.common.TapTempo
 import com.dodoripyo.app.data.repository.SettingsRepository
 import com.dodoripyo.app.data.repository.SongRepository
 import com.dodoripyo.app.domain.model.ClickSound

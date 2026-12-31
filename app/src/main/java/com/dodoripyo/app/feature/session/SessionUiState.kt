@@ -3,6 +3,8 @@ package com.dodoripyo.app.feature.session
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.MetronomeSettings
+import com.dodoripyo.app.domain.model.Polyrhythm
+import com.dodoripyo.app.domain.model.PracticeAids
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.RecentRecord
 import com.dodoripyo.app.domain.model.Rhythm
@@ -49,16 +51,28 @@ data class MiniMetronomeState(
     /** 지금 들리는 박(0부터). */
     val beat: Int? = null,
     /** 곡 항목의 구간. */
-    val sections: SectionPlayback = SectionPlayback()
+    val sections: SectionPlayback = SectionPlayback(),
+    val isCountIn: Boolean = false,
+    /** 예비 박과, 이 항목에서만 쓰는 템포 올리기. */
+    val aids: PracticeAids = PracticeAids(),
+    val isPolyrhythm: Boolean = false,
+    val polyrhythm: Polyrhythm = Polyrhythm(),
+    /** 폴리리듬 윗줄의 지금 칸. 아랫줄은 [beat]다. */
+    val upperBeat: Int? = null,
+    /** 곡 항목이라 지금 설정을 곡에 저장할 수 있는지. */
+    val canSaveToSong: Boolean = false
 ) {
     private val playingSection: TempoSection? get() = sections.current.takeIf { sections.isActive }
 
-    val bpm: Int get() = playingSection?.bpm ?: settings.bpm
+    val bpm: Int get() = if (isPolyrhythm) polyrhythm.bpm else playingSection?.bpm ?: settings.bpm
     val rhythm: Rhythm get() = playingSection?.rhythm ?: settings.rhythm
 }
 
 sealed interface SessionEffect {
     data object Close : SessionEffect
+
+    /** 메트로놈 설정을 곡에 저장했다. 구간이 있는 곡이면 BPM과 리듬은 빠진다. */
+    data class SavedToSong(val title: String, val hasSections: Boolean) : SessionEffect
 
     /** [resumeOnContinue]는 요약에서 계속 연습할 때 일시정지를 풀지 여부. */
     data class OpenSummary(val resumeOnContinue: Boolean) : SessionEffect

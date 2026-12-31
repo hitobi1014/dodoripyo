@@ -2,13 +2,12 @@ package com.dodoripyo.app.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dodoripyo.app.core.audio.ClickPreviewPlayer
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
 import com.dodoripyo.app.data.repository.SessionRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
-import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PracticeItem
-import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.service.SessionMetronome
 import com.dodoripyo.app.service.SessionNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -47,6 +46,7 @@ class SessionViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val notifier: SessionNotifier,
     private val metronome: SessionMetronome,
+    private val previewPlayer: ClickPreviewPlayer,
     private val time: Clock
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
@@ -84,10 +84,26 @@ class SessionViewModel @Inject constructor(
         .distinctUntilChanged()
         .mapLatest { itemId -> itemId?.let { repository.recentRecords(it) }.orEmpty() }
 
-    private val miniMetronome = combine(metronome.state, metronome.currentBeat) { state, beat ->
-        // 메트로놈 탭에서 켠 폴리리듬은 이 항목의 메트로놈이 아니다.
-        val isPlaying = state.isPlaying && !state.isPolyrhythmPlaying
-        MiniMetronomeState(state.settings, isPlaying, beat, state.sections)
+    private val miniMetronome = combine(
+        metronome.state,
+        metronome.currentBeat,
+        metronome.currentUpperBeat,
+        metronome.options,
+        settingsRepository.practiceAids
+    ) { state, beat, upperBeat, options, aids ->
+        MiniMetronomeState(
+            settings = state.settings,
+            // 메트로놈 탭에서 켠 폴리리듬은 이 항목의 메트로놈이 아니다.
+            isPlaying = state.isPlaying && state.isPolyrhythmPlaying == options.isPolyrhythm,
+            beat = beat,
+            sections = state.sections,
+            isCountIn = state.isCountIn,
+            aids = aids.copy(trainer = options.trainer),
+            isPolyrhythm = options.isPolyrhythm,
+            polyrhythm = state.polyrhythm,
+            upperBeat = upperBeat,
+            canSaveToSong = options.song != null
+        )
     }
 
     private val base: Flow<SessionUiState> = combine(
@@ -124,6 +140,15 @@ class SessionViewModel @Inject constructor(
 
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
+
+    /** 미니 메트로놈과 펼친 메트로놈의 조작. */
+    internal val metronomeActions = SessionMetronomeActions(
+        scope = viewModelScope,
+        metronome = metronome,
+        previewPlayer = previewPlayer,
+        currentEntryId = { uiState.value.currentEntry?.id },
+        onSavedToSong = { effectChannel.send(SessionEffect.SavedToSong(it.title, it.sections.isNotEmpty())) }
+    )
 
     init {
         // 항목이 바뀌면 그 항목의 메트로놈 설정을 불러온다.
@@ -166,31 +191,6 @@ class SessionViewModel @Inject constructor(
         val entryId = uiState.value.currentEntry?.id
         if (bpm != null && entryId != null) metronome.remember(entryId)
         repository.setDone(setId, isDone, bpm = bpm)
-    }
-
-    fun onMetronomeToggle() = edit {
-        val entryId = uiState.value.currentEntry?.id
-        if (!metronome.isPlaying && entryId != null) metronome.remember(entryId)
-        metronome.toggle()
-    }
-
-    fun onBpmStep(delta: Int) = editMetronome { it.copy(bpm = it.bpm + delta) }
-
-    fun onBpmSet(bpm: Int) = editMetronome { it.copy(bpm = bpm) }
-
-    fun onBeatTap(beat: Int) = editMetronome { it.withAccentTapped(beat) }
-
-    fun onTimeSignatureChange(beats: Int, unit: Int) = editMetronome { it.withTimeSignature(beats, unit) }
-
-    fun onRhythmChange(rhythm: Rhythm) = editMetronome { it.copy(rhythm = rhythm) }
-
-    fun onSectionsOnChange(isOn: Boolean) = metronome.setSectionsOn(isOn)
-
-    fun onSectionSelect(index: Int) = metronome.startFromSection(index)
-
-    private fun editMetronome(transform: (MetronomeSettings) -> MetronomeSettings) = edit {
-        val entryId = uiState.value.currentEntry?.id ?: return@edit
-        metronome.update(entryId, transform)
     }
 
     fun onStartSetTimer(setId: String) = edit { repository.startSetTimer(setId) }
@@ -286,6 +286,8 @@ class SessionViewModel @Inject constructor(
             repository.discard()
         }
     }
+
+    override fun onCleared() = previewPlayer.stop()
 
     private fun edit(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

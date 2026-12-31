@@ -471,6 +471,15 @@
     <string name="session_metronome_expand">미니 메트로놈 펼치기</string>
     <string name="session_metronome_collapse">미니 메트로놈 접기</string>
     <string name="session_metronome_stop">메트로놈 정지</string>
+    <string name="session_metronome_open_settings">메트로놈 설정 모두 열기</string>
+    <string name="session_metronome_close_settings">메트로놈 작게 줄이기</string>
+    <string name="session_metronome_panel_title">%1$s · 세트 %2$d/%3$d</string>
+    <string name="session_metronome_poly">폴리리듬 %1$d:%2$d</string>
+    <string name="session_metronome_trainer">템포 %1$d → %2$d</string>
+    <string name="session_metronome_count_in">예비 %1$d마디</string>
+    <string name="session_metronome_rest">휴식 %1$s</string>
+    <string name="session_metronome_upper_bpm">윗줄은 %1$d</string>
+    <string name="session_metronome_save_to_song">이 곡에 저장</string>
     <string name="session_last_time">지난번: %1$s</string>
     <string name="session_previous_reps">%1$s회</string>
     <string name="summary_title">오늘 연습 끝</string>
