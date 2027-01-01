@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.common.matchesSearch
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.NewInstrument
 
 /**
  * 악기군별 목록에서 악기를 고르는 창. 내 악기를 누르면 [onSelect], 목록의 새 악기나 직접 등록은 [onAdd]로 알리고 닫는다.
@@ -49,16 +50,17 @@ fun InstrumentPickerSheet(
     title: String,
     mine: List<Instrument>,
     selectedId: String?,
-    onAdd: (name: String, color: Int) -> Unit,
+    onAdd: (NewInstrument) -> Unit,
     onSelect: (id: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val keyNames = instrumentKeyNames()
     var customName by rememberSaveable { mutableStateOf<String?>(null) }
     customName?.let { name ->
         InstrumentDialog(
             instrument = null,
-            onSave = { saved, color ->
-                onAdd(saved, color)
+            onSave = { saved, color, key ->
+                onAdd(NewInstrument(saved, color, key, keyByName = instrumentKeyOf(saved, keyNames)))
                 onDismiss()
             },
             onDismiss = { customName = null },
@@ -73,7 +75,7 @@ fun InstrumentPickerSheet(
             mine = mine,
             selectedId = selectedId,
             onAdd = { name ->
-                onAdd(name, nextInstrumentColor(mine).toArgb())
+                onAdd(NewInstrument(name, nextInstrumentColor(mine).toArgb(), instrumentKeyOf(name, keyNames)))
                 onDismiss()
             },
             onSelect = { id ->

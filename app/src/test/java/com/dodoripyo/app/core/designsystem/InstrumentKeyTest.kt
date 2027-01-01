@@ -1,5 +1,6 @@
-package com.dodoripyo.app.feature.tuner
+package com.dodoripyo.app.core.designsystem
 
+import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.InstrumentKey
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -34,10 +35,12 @@ class InstrumentKeyTest {
             setOf("클라리넷", "베이스 클라리넷", "소프라노 색소폰", "테너 색소폰", "트럼펫", "코넷", "플뤼겔호른"),
             byKey[InstrumentKey.B_FLAT]?.toSet()
         )
-        assertEquals(setOf("알토 색소폰", "바리톤 색소폰"), byKey[InstrumentKey.E_FLAT]?.toSet())
+        assertEquals(setOf("알토 색소폰", "바리톤 색소폰", "Eb 클라리넷", "Eb 트럼펫"), byKey[InstrumentKey.E_FLAT]?.toSet())
         assertEquals(setOf("잉글리시 호른", "호른"), byKey[InstrumentKey.F]?.toSet())
+        assertEquals(setOf("A 클라리넷"), byKey[InstrumentKey.A]?.toSet())
+        assertEquals(setOf("알토 플루트"), byKey[InstrumentKey.G]?.toSet())
         assertEquals(
-            setOf("플루트", "피콜로", "오보에", "바순", "리코더", "트롬본", "베이스 트롬본", "유포늄", "튜바"),
+            setOf("플루트", "피콜로", "오보에", "바순", "리코더", "C 트럼펫", "트롬본", "베이스 트롬본", "유포늄", "튜바"),
             byKey[InstrumentKey.C]?.toSet()
         )
     }
@@ -47,5 +50,14 @@ class InstrumentKeyTest {
         assertEquals(InstrumentKey.C, keyOf(null))
         assertEquals(InstrumentKey.C, keyOf("내 악기"))
         assertEquals(InstrumentKey.B_FLAT, keyOf(" 트럼펫 "))
+    }
+
+    @Test
+    fun `저장한 조가 이름보다 먼저다`() {
+        val trumpet = Instrument("id", "트럼펫", 0)
+
+        assertEquals(InstrumentKey.B_FLAT, trumpet.keyOr(names))
+        assertEquals(InstrumentKey.C, trumpet.copy(key = InstrumentKey.C).keyOr(names))
+        assertEquals(InstrumentKey.C, null.keyOr(names))
     }
 }

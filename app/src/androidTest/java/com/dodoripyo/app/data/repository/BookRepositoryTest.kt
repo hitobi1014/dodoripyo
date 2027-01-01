@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BookRepositoryTest : DaoTest() {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val sessions by lazy { SessionRepository(db, Clock.systemUTC()) }
+    private val sessions by lazy { SessionRepository(db, Clock.systemUTC(), emptySettings) }
 
     private fun TestScope.repository(): BookRepository {
         val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {

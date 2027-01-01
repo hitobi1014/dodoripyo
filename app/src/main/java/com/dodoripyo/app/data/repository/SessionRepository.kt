@@ -54,7 +54,11 @@ private const val RECENT_RECORD_LIMIT = 5
  * 진행 중 세션. 한 번에 하나만 있으며 모든 변경을 바로 DB에 쓴다.
  * [now]는 테스트에서 시각을 정하려고 받는다.
  */
-class SessionRepository @Inject constructor(private val database: AppDatabase, private val time: Clock) {
+class SessionRepository @Inject constructor(
+    private val database: AppDatabase,
+    private val time: Clock,
+    private val settingsRepository: SettingsRepository
+) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeActive(): Flow<ActiveSession?> = database.practiceSessionDao().observeInProgress()
         .map { it?.id }
@@ -125,9 +129,11 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
      * 세션을 시작하고 id를 돌려준다. 이미 진행 중이면 새로 만들지 않고 그 id를 돌려준다.
      * [routineId]가 있으면 루틴의 항목과 목표를 복사하고, 없으면 빈 세션이다.
      */
-    suspend fun start(instrumentId: String, routineId: String? = null, now: Long = time.millis()): String =
-        database.withTransaction {
+    suspend fun start(instrumentId: String, routineId: String? = null, now: Long = time.millis()): String {
+        var isNew = false
+        val sessionId = database.withTransaction {
             database.practiceSessionDao().findInProgress()?.let { return@withTransaction it.id }
+            isNew = true
             val id = UUID.randomUUID().toString()
             database.practiceSessionDao().insert(
                 PracticeSessionEntity(
@@ -148,6 +154,10 @@ class SessionRepository @Inject constructor(private val database: AppDatabase, p
             database.activeSessionStateDao().upsert(state(id, SessionClock(now, now), now))
             id
         }
+        // 튜너 탭은 새로 연습하는 악기의 조를 따른다.
+        if (isNew) settingsRepository.clearTunerKey()
+        return sessionId
+    }
 
     private suspend fun copyRoutine(routineId: String, sessionId: String, now: Long) {
         database.routineItemDao().observeByRoutine(routineId).first()

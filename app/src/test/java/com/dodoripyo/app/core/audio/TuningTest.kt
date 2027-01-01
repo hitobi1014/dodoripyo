@@ -1,4 +1,4 @@
-package com.dodoripyo.app.feature.tuner
+package com.dodoripyo.app.core.audio
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

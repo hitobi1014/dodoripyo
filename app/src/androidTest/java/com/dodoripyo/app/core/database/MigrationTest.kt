@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.migration.MIGRATION_10_11
 import com.dodoripyo.app.core.database.migration.MIGRATION_11_12
+import com.dodoripyo.app.core.database.migration.MIGRATION_12_13
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
@@ -236,6 +237,22 @@ class MigrationTest {
         }
     }
 
+    /** 있던 악기의 조는 비어 있다. */
+    @Test
+    fun migrate12To13AddsInstrumentKey() {
+        helper.createDatabase(NAME, 12).use {
+            it.execSQL("INSERT INTO instrument (id, name, color, updated_at) VALUES ('i', '트럼펫', 1, 5)")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 13, true, MIGRATION_12_13).use { db ->
+            db.query("SELECT name, instrument_key FROM instrument").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("트럼펫", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+        }
+    }
+
     /** 자동 백업으로 옛 버전 DB가 복원돼도 앱과 같은 방식으로 열리고 기록이 남는다. */
     @Test
     fun oldestDatabaseOpensWithAllMigrations() {
@@ -259,7 +276,8 @@ class MigrationTest {
                 MIGRATION_8_9,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
-                MIGRATION_11_12
+                MIGRATION_11_12,
+                MIGRATION_12_13
             )
             .build()
         try {

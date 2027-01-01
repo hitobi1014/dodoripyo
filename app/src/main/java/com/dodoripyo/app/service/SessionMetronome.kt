@@ -57,6 +57,9 @@ class SessionMetronome @Inject constructor(
     val currentUpperBeat get() = engine.currentUpperBeat
     val beatCount get() = engine.beatCount
 
+    /** 실제로 들린 클릭의 수. */
+    val clickCount get() = engine.clickCount
+
     /**
      * 메트로놈이 울리는 중일 때의 BPM. 세트 기록에 남긴다. 구간 재생 중이면 1구간의 BPM이다.
      * 폴리리듬은 두 줄의 빠르기가 달라 목표 BPM과 비교할 수 없으므로 남기지 않는다.

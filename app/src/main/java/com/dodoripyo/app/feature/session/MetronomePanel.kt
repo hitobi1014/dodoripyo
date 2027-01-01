@@ -98,7 +98,7 @@ internal fun MetronomePanel(
 }
 
 @Composable
-private fun panelTitle(entry: SessionEntry, session: ActiveSession): String {
+internal fun panelTitle(entry: SessionEntry, session: ActiveSession): String {
     if (entry.sets.isEmpty()) return entry.name
     val current = session.setToComplete?.let { set -> entry.sets.firstOrNull { it.id == set.id } }
     val group = entry.sets.filter { it.chapterId == (current ?: entry.sets.last()).chapterId }
@@ -109,7 +109,7 @@ private fun panelTitle(entry: SessionEntry, session: ActiveSession): String {
 
 /** 덮인 휴식 배너와 세트 타이머 대신 남은 시간을 알려 준다. */
 @Composable
-private fun timerCaption(session: ActiveSession, now: Long): String? {
+internal fun timerCaption(session: ActiveSession, now: Long): String? {
     val clock = session.clock
     return when {
         clock.phase(now) == SessionPhase.RESTING -> stringResource(

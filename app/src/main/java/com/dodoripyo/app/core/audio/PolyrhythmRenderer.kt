@@ -7,7 +7,9 @@ class PolyrhythmRenderer(
     private val sequencer: PolyrhythmSequencer,
     private val live: LiveMetronome,
     private val clips: ClickClips,
-    private val events: BeatEventQueue
+    private val events: BeatEventQueue,
+    /** 소리가 난 때. */
+    private val clicks: BeatEventQueue = BeatEventQueue()
 ) : ClickRenderer {
     private var framesFilled = 0L
     private var untilNextClick = 0
@@ -46,6 +48,7 @@ class PolyrhythmRenderer(
                 if (sequencer.isCountIn) clips.get(rhythm.lower.sound, level) else clipOf(rhythm.lower, level)
             )
         }
+        clicks.offer(framesFilled, lowerSlot)
         events.offer(framesFilled, lowerSlot, rhythm.bpm, sequencer.isCountIn, upperBeat = upperSlot)
     }
 

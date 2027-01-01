@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.dodoripyo.app.core.database.migration.MIGRATION_10_11
 import com.dodoripyo.app.core.database.migration.MIGRATION_11_12
+import com.dodoripyo.app.core.database.migration.MIGRATION_12_13
 import com.dodoripyo.app.core.database.migration.MIGRATION_1_2
 import com.dodoripyo.app.core.database.migration.MIGRATION_2_3
 import com.dodoripyo.app.core.database.migration.MIGRATION_3_4
@@ -41,7 +42,8 @@ object DatabaseModule {
                 MIGRATION_8_9,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
-                MIGRATION_11_12
+                MIGRATION_11_12,
+                MIGRATION_12_13
             )
             .build()
 }

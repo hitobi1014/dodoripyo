@@ -16,7 +16,9 @@ import com.dodoripyo.app.core.database.session
 import com.dodoripyo.app.core.database.sessionItem
 import com.dodoripyo.app.core.database.song
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.InstrumentUsage
+import com.dodoripyo.app.domain.model.NewInstrument
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -40,6 +42,8 @@ class InstrumentRepositoryTest : DaoTest() {
         return InstrumentRepository(db, SettingsRepository(dataStore))
     }
 
+    private val trumpet = NewInstrument("트럼펫", 1, InstrumentKey.B_FLAT)
+
     private suspend fun InstrumentRepository.defaultId() = observeDefaultInstrumentId().first()
 
     private suspend fun InstrumentRepository.names() = observeInstruments().first().map { it.name }
@@ -49,9 +53,48 @@ class InstrumentRepositoryTest : DaoTest() {
         val repository = repository()
         val id = repository.add(" 피아노 ", 1)
 
-        repository.update(id, "그랜드 피아노", 2)
+        repository.update(id, "그랜드 피아노", 2, InstrumentKey.C)
 
-        assertEquals(listOf(Instrument(id, "그랜드 피아노", 2)), repository.observeInstruments().first())
+        assertEquals(listOf(Instrument(id, "그랜드 피아노", 2, InstrumentKey.C)), repository.observeInstruments().first())
+    }
+
+    @Test
+    fun sameNameWithAnotherKeyIsAnotherInstrument() = runTest {
+        val repository = repository()
+        val bFlat = repository.addOrRestore(trumpet)
+
+        assertEquals(bFlat, repository.addOrRestore(trumpet))
+        repository.addOrRestore(trumpet.copy(key = InstrumentKey.C, keyByName = InstrumentKey.B_FLAT))
+
+        val keys = repository.observeInstruments().first().map { it.key }
+        assertEquals(setOf(InstrumentKey.B_FLAT, InstrumentKey.C), keys.toSet())
+    }
+
+    @Test
+    fun instrumentWithoutKeyIsFoundByKeyOfItsName() = runTest {
+        val repository = repository()
+        val old = repository.add("트럼펫", 1)
+
+        assertEquals(old, repository.addOrRestore(trumpet))
+    }
+
+    @Test
+    fun tunerKeyPickedByHandIsForgottenWhenDefaultOrItsKeyChanges() = runTest {
+        val settings = emptySettings
+        val repository = InstrumentRepository(db, settings)
+        val first = repository.add("트럼펫", 1, InstrumentKey.B_FLAT)
+        val second = repository.add("호른", 2, InstrumentKey.F)
+        suspend fun pickedAfter(change: suspend () -> Unit): InstrumentKey? {
+            settings.setTunerKey(InstrumentKey.G)
+            change()
+            return settings.settings.first().tunerKey
+        }
+
+        assertEquals(InstrumentKey.G, pickedAfter { repository.update(second, "호른", 2, InstrumentKey.B_FLAT) })
+        assertEquals(InstrumentKey.G, pickedAfter { repository.update(first, "내 트럼펫", 3, InstrumentKey.B_FLAT) })
+        assertEquals(null, pickedAfter { repository.update(first, "내 트럼펫", 3, InstrumentKey.C) })
+        assertEquals(InstrumentKey.G, pickedAfter { repository.setDefault(first) })
+        assertEquals(null, pickedAfter { repository.setDefault(second) })
     }
 
     @Test

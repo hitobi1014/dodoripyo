@@ -42,6 +42,7 @@ import com.dodoripyo.app.core.database.entity.SetLogEntity
 import com.dodoripyo.app.core.database.entity.SongEntity
 import com.dodoripyo.app.core.database.entity.SongFolderEntity
 import com.dodoripyo.app.core.database.entity.SongFolderItemEntity
+import com.dodoripyo.app.domain.model.InstrumentKey
 
 /**
  * 모든 테이블을 한 트랜잭션에서 비우고 [tables]로 채운다. 중간에 실패하면 원래 데이터가 남는다.
@@ -142,7 +143,8 @@ internal fun InstrumentEntity.toBackup() = BackupInstrument(
     name = name,
     color = color,
     archivedAt = archivedAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    key = key?.name
 )
 
 internal fun SongEntity.toBackup() = BackupSong(
@@ -338,7 +340,8 @@ private fun BackupInstrument.toEntity() = InstrumentEntity(
     name = name,
     color = color,
     archivedAt = archivedAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    key = InstrumentKey.entries.firstOrNull { it.name == key }
 )
 
 private fun BackupSong.toEntity() = SongEntity(

@@ -40,6 +40,7 @@ import com.dodoripyo.app.core.designsystem.InstrumentPickerSheet
 import com.dodoripyo.app.core.designsystem.SelectDot
 import com.dodoripyo.app.core.designsystem.SelectValue
 import com.dodoripyo.app.core.designsystem.instrumentColor
+import com.dodoripyo.app.domain.model.NewInstrument
 
 @Composable
 fun ProfileScreen(
@@ -66,7 +67,7 @@ internal fun ProfileContent(
     onOpenInstruments: () -> Unit,
     onOpenOrchestra: () -> Unit,
     onDefaultChange: (String) -> Unit,
-    onDefaultAdd: (name: String, color: Int) -> Unit
+    onDefaultAdd: (NewInstrument) -> Unit
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     if (isPicking) {
@@ -135,6 +136,6 @@ private fun InstrumentSection(uiState: ProfileUiState, onOpenInstruments: () -> 
 @Composable
 private fun ProfileEmptyPreview() {
     DODORIPYOTheme {
-        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {}, {}, { _, _ -> })
+        ProfileContent(profileUiState(emptyList(), emptyList(), null, emptyList()), {}, {}, {}, {}, {})
     }
 }

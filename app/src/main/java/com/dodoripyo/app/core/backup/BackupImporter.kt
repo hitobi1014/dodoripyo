@@ -76,7 +76,8 @@ class BackupImporter @Inject constructor(
             isMiniMetronomeExpanded = backup.miniMetronomeExpanded,
             homeIcon = LevelIcon.entries.firstOrNull { it.name == backup.homeIcon },
             reminder = with(backup.reminder) { PracticeReminder(on, reminderTime(minuteOfDay), reminderDays(days)) },
-            tunerKey = InstrumentKey.entries.firstOrNull { it.name == backup.tunerKey }
+            tunerKey = InstrumentKey.entries.firstOrNull { it.name == backup.tunerKey },
+            isSessionTunerOn = backup.sessionTunerOn
         )
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,
