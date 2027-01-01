@@ -4,7 +4,8 @@
 > 서버 국가와 문의 이메일은 MINJUN이 2027-01-01에 확인했다. 게시하는 날 아래를 다시 본다.
 >
 > - [ ] 시행일을 게시하는 날로 맞추기 (2번 맨 끝)
-> - [ ] 공개 페이지(waypoint 저장소 `frontend/public/dodoripyo/privacy/index.html`)와 2번 본문이 같은지 확인
+> - [ ] Notion 공개 페이지와 2번 본문이 같은지 확인
+> - [ ] Notion에서 게시한 주소를 `app/src/main/res/values/strings.xml`의 `privacy_policy_url`에 넣기 (지금은 비어 있어 앱에 "준비 중"으로 보임)
 
 ## 1. 앱의 권한과 데이터 흐름
 
@@ -210,9 +211,9 @@ Dodoripyo(이하 "개발자")는 안드로이드 앱 **도돌이표**의 개인�
    - R2: APAC 위치 힌트. Cloudflare는 힌트를 [보장하지 않으며](https://developers.cloudflare.com/r2/reference/data-location/) 국가도 밝히지 않는다.
      MINJUN 결정(2027-01-01): 버킷을 그대로 쓰고 "아시아 태평양(APAC)"으로 적는다.
 1. **개발자 계정:** Play Console 개인 계정 등록(등록비, 신원 확인).
-2. **게시:** 2번 본문을 `https://www.waypointlog.dev/dodoripyo/privacy`에 올린다(PDF 불가, 지역 제한 없음).
-   waypoint 저장소의 정적 페이지라 main에 머지하면 게시된다. 본문을 고치면 두 곳을 함께 고친다.
-3. **앱 연결:** `res/values/strings.xml`의 `privacy_policy_url`이 위 주소다. 페이지가 열리는 것을 본 뒤 출시 빌드를 만든다.
+2. **게시:** 2번 본문을 옮긴 Notion 페이지를 웹에 게시한다(MINJUN 결정, 2027-01-01). 방문자에게 편집 권한을 주지 않는다.
+   본문을 고치면 이 문서와 Notion을 함께 고친다. 게시를 끄거나 주소를 바꾸면 앱과 Play Console의 링크가 끊긴다.
+3. **앱 연결:** `res/values/strings.xml`의 `privacy_policy_url`에 게시한 주소를 넣고 다시 빌드한다.
 4. **Play Console:** 3번 표대로 입력한다.
 5. **비공개 테스트:** 2023-11-13 이후 만든 개인 계정은 테스터 12명 이상이 14일 연속 참여해야 프로덕션을 신청할 수 있다.
 
