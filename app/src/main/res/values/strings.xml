@@ -242,7 +242,7 @@
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="settings_privacy">개인정보처리방침</string>
     <!-- 개인정보처리방침 공개 주소. 비어 있으면 설정에 "준비 중"으로 보인다. -->
-    <string name="privacy_policy_url" translatable="false"></string>
+    <string name="privacy_policy_url" translatable="false">https://www.waypointlog.dev/dodoripyo/privacy</string>
     <string name="feedback_title">의견 보내기</string>
     <string name="feedback_type_bug">잘 안 돼요</string>
     <string name="feedback_type_improvement">이러면 좋겠어요</string>
