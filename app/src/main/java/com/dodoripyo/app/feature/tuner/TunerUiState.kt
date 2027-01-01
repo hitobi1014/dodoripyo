@@ -1,6 +1,7 @@
 package com.dodoripyo.app.feature.tuner
 
 import com.dodoripyo.app.core.audio.Note
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.NoteNaming
 import kotlin.math.roundToInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,9 +49,13 @@ data class TunerUiState(
     val permission: MicPermission = MicPermission.UNKNOWN,
     val micFailed: Boolean = false,
     val frequency: Double? = null,
+    /** 실제로 나는 음(실음). */
     val note: Note? = null,
     val naming: NoteNaming = NoteNaming.LETTER,
     val a4Hz: Int = 440,
+    /** 직접 고른 악기의 조. null이면 기본 악기의 이름으로 정한다. */
+    val selectedKey: InstrumentKey? = null,
+    val defaultInstrumentName: String? = null,
     /** 음이 잠시 머물러 맞은 횟수. 늘어날 때 한 번 축하한다. */
     val inTuneCount: Int = 0
 ) {

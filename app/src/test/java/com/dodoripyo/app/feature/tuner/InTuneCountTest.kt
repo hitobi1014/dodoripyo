@@ -10,8 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class InTuneCountTest {
-    private fun a(cents: Double) = Note(step = 5, isSharp = false, octave = 4, cents = cents)
-    private val e = Note(step = 2, isSharp = false, octave = 4, cents = 0.0)
+    private fun a(cents: Double) = Note(midi = 69, cents = cents)
+    private val e = Note(midi = 64, cents = 0.0)
 
     /** 음마다 머문 시간(ms)대로 흘려보내고 센 횟수를 모은다. */
     private suspend fun counts(vararg held: Pair<Note?, Long>): List<Int> = flow {

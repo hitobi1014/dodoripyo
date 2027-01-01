@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.dodoripyo.app.core.audio.NoteMapper
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
+import com.dodoripyo.app.domain.model.InstrumentKey
 
 private fun reading(frequency: Double) = TunerUiState(
     permission = MicPermission.GRANTED,
@@ -24,6 +25,10 @@ private fun PreviewOf(uiState: TunerUiState) {
 @Preview(showBackground = true, backgroundColor = 0xFF0E1012)
 @Composable
 private fun TunerInTunePreview() = PreviewOf(reading(440.5))
+
+@Preview(showBackground = true, backgroundColor = 0xFF0E1012)
+@Composable
+private fun TunerTrumpetPreview() = PreviewOf(reading(467.0).copy(selectedKey = InstrumentKey.B_FLAT))
 
 @Preview(showBackground = true, backgroundColor = 0xFF0E1012)
 @Composable

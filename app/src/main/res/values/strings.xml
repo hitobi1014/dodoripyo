@@ -866,7 +866,16 @@
     <string name="tuner_in_tune">맞았어요</string>
     <string name="tuner_low">조금 낮아요</string>
     <string name="tuner_high">조금 높아요</string>
-    <string name="tuner_chromatic">크로매틱</string>
+    <string name="tuner_key">악기 조</string>
+    <string name="tuner_key_hint">내 악기로 도(C)를 불었을 때 실제로 나는 음이에요.</string>
+    <string name="tuner_key_c">C 악기</string>
+    <string name="tuner_key_b_flat">Bb 악기</string>
+    <string name="tuner_key_e_flat">Eb 악기</string>
+    <string name="tuner_key_f">F 악기</string>
+    <string name="tuner_key_a">A 악기</string>
+    <string name="tuner_key_g">G 악기</string>
+    <string name="tuner_concert">실음 %1$s</string>
+    <string name="tuner_reference_written">내 악기로 %1$s</string>
     <string name="tuner_no_note">–</string>
     <string name="tuner_no_frequency">– Hz · – 센트</string>
     <string name="tuner_reference">기준음 A4</string>
@@ -884,6 +893,40 @@
     <string name="tuner_a4_down">기준음 1Hz 낮추기</string>
     <string name="tuner_a4_up">기준음 1Hz 올리기</string>
     <string name="tuner_play_reference">기준음 듣기</string>
+
+    <!-- 조마다의 악기. 선택 창에 보여 주고, 기본 악기의 이름과 같으면 그 조로 시작한다. 없는 악기는 C다. -->
+    <string-array name="tuner_key_names_c">
+        <item>피아노</item>
+        <item>플루트</item>
+        <item>오보에</item>
+        <item>현악기</item>
+        <item>트롬본</item>
+        <item>유포늄</item>
+        <item>튜바</item>
+    </string-array>
+    <string-array name="tuner_key_names_b_flat">
+        <item>트럼펫</item>
+        <item>코넷</item>
+        <item>플뤼겔호른</item>
+        <item>클라리넷</item>
+        <item>베이스 클라리넷</item>
+        <item>소프라노 색소폰</item>
+        <item>테너 색소폰</item>
+    </string-array>
+    <string-array name="tuner_key_names_e_flat">
+        <item>알토 색소폰</item>
+        <item>바리톤 색소폰</item>
+    </string-array>
+    <string-array name="tuner_key_names_f">
+        <item>호른</item>
+        <item>잉글리시 호른</item>
+    </string-array>
+    <string-array name="tuner_key_names_a">
+        <item>A 클라리넷</item>
+    </string-array>
+    <string-array name="tuner_key_names_g">
+        <item>알토 플루트</item>
+    </string-array>
 
     <!-- 음 이름. C부터 B까지 순서를 바꾸지 않는다. -->
     <string-array name="note_names_letter">

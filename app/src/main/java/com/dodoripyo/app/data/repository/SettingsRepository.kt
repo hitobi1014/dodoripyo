@@ -17,6 +17,7 @@ import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
 import com.dodoripyo.app.domain.model.Guide
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
@@ -106,6 +107,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             if (songId == null) it.remove(METRONOME_SONG_ID) else it[METRONOME_SONG_ID] = songId
             it[A4_HZ] = app.a4Hz.coerceIn(A4_HZ_RANGE)
             it[NOTE_NAMING] = app.noteNaming.name
+            val tunerKey = app.tunerKey
+            if (tunerKey == null) it.remove(TUNER_KEY) else it[TUNER_KEY] = tunerKey.name
             it[DEFAULT_SOUND] = app.defaultSound.name
             it[VOLUME] = app.volume.coerceIn(0f, 1f)
             it[ACCENT_COLOR] = app.accent.name
@@ -132,6 +135,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun setA4Hz(hz: Int) = set(A4_HZ, hz.coerceIn(A4_HZ_RANGE))
 
     suspend fun setNoteNaming(naming: NoteNaming) = set(NOTE_NAMING, naming.name)
+
+    suspend fun setTunerKey(key: InstrumentKey) = set(TUNER_KEY, key.name)
 
     suspend fun setDefaultSound(sound: ClickSound) = set(DEFAULT_SOUND, sound.name)
 
@@ -282,6 +287,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             defaultInstrumentId = this[DEFAULT_INSTRUMENT_ID],
             a4Hz = this[A4_HZ]?.coerceIn(A4_HZ_RANGE) ?: defaults.a4Hz,
             noteNaming = enumOr(this[NOTE_NAMING], defaults.noteNaming),
+            tunerKey = InstrumentKey.entries.firstOrNull { it.name == this[TUNER_KEY] },
             defaultSound = enumOr(this[DEFAULT_SOUND], defaults.defaultSound),
             volume = this[VOLUME] ?: defaults.volume,
             accent = enumOr(this[ACCENT_COLOR], defaults.accent),
@@ -318,6 +324,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val DEFAULT_INSTRUMENT_ID = stringPreferencesKey("default_instrument_id")
         val A4_HZ = intPreferencesKey("a4_hz")
         val NOTE_NAMING = stringPreferencesKey("note_naming")
+        val TUNER_KEY = stringPreferencesKey("tuner_key")
         val DEFAULT_SOUND = stringPreferencesKey("default_sound")
         val VOLUME = floatPreferencesKey("volume")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
