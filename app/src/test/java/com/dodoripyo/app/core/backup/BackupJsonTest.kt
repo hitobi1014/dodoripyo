@@ -187,6 +187,7 @@ class BackupJsonTest {
             metronomeBpmBasis = "DOTTED",
             metronomeSongId = "song",
             homeIcon = "HARP",
+            tunerKey = "B_FLAT",
             reminder = BackupReminder(on = true, minuteOfDay = 1170, days = listOf(1, 3))
         )
     )

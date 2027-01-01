@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.NoteMapper
 import com.dodoripyo.app.core.audio.ReferenceTonePlayer
 import com.dodoripyo.app.core.audio.TunerEngine
+import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.SettingsRepository
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.NoteNaming
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -24,7 +26,8 @@ import kotlinx.coroutines.launch
 class TunerViewModel @Inject constructor(
     private val engine: TunerEngine,
     private val tonePlayer: ReferenceTonePlayer,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    instrumentRepository: InstrumentRepository
 ) : ViewModel() {
     private val permission = MutableStateFlow(MicPermission.UNKNOWN)
     private val effectChannel = Channel<TunerEffect>(Channel.BUFFERED)
@@ -33,19 +36,27 @@ class TunerViewModel @Inject constructor(
     private var isVisible = false
     private var hasRequested = false
 
+    private val defaultInstrumentName = combine(
+        instrumentRepository.observeInstruments(),
+        instrumentRepository.observeDefaultInstrumentId()
+    ) { instruments, id -> instruments.firstOrNull { it.id == id }?.name }
+
     private val reading = combine(
         permission,
         engine.reading,
         engine.failed,
-        settingsRepository.settings
-    ) { permission, reading, failed, settings ->
+        settingsRepository.settings,
+        defaultInstrumentName
+    ) { permission, reading, failed, settings, instrumentName ->
         TunerUiState(
             permission = permission,
             micFailed = failed,
             frequency = reading?.frequency,
             note = reading?.let { NoteMapper.map(it.frequency, settings.a4Hz.toDouble()) },
             naming = settings.noteNaming,
-            a4Hz = settings.a4Hz
+            a4Hz = settings.a4Hz,
+            selectedKey = settings.tunerKey,
+            defaultInstrumentName = instrumentName
         )
     }
 
@@ -96,6 +107,10 @@ class TunerViewModel @Inject constructor(
 
     fun onNamingChange(naming: NoteNaming) {
         viewModelScope.launch { settingsRepository.setNoteNaming(naming) }
+    }
+
+    fun onKeyChange(key: InstrumentKey) {
+        viewModelScope.launch { settingsRepository.setTunerKey(key) }
     }
 
     fun onA4Step(delta: Int) {

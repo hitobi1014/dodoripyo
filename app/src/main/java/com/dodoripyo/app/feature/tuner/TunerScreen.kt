@@ -37,10 +37,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.DodoSelectButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.HapticScope
 import com.dodoripyo.app.core.designsystem.LocalHapticScope
 import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.NoteNaming
 
 private const val MIC = Manifest.permission.RECORD_AUDIO
@@ -52,7 +54,8 @@ internal data class TunerActions(
     val onRetry: () -> Unit = {},
     val onA4Step: (Int) -> Unit = {},
     val onPlayReference: () -> Unit = {},
-    val onNamingChange: (NoteNaming) -> Unit = {}
+    val onNamingChange: (NoteNaming) -> Unit = {},
+    val onKeyChange: (InstrumentKey) -> Unit = {}
 )
 
 @Composable
@@ -84,7 +87,8 @@ fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
                 onRetry = viewModel::onRetry,
                 onA4Step = viewModel::onA4Step,
                 onPlayReference = viewModel::onPlayReference,
-                onNamingChange = viewModel::onNamingChange
+                onNamingChange = viewModel::onNamingChange,
+                onKeyChange = viewModel::onKeyChange
             )
         )
     }
@@ -92,6 +96,7 @@ fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
 
 @Composable
 internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
+    val key = uiState.instrumentKey()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,15 +111,17 @@ internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = stringResource(R.string.tab_tuner), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                text = stringResource(R.string.tuner_chromatic),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            DodoSelectButton(
+                title = stringResource(R.string.tuner_key),
+                selected = key,
+                options = instrumentKeyOptions(),
+                onSelect = actions.onKeyChange,
+                hint = stringResource(R.string.tuner_key_hint)
             )
         }
         when (uiState.permission) {
             MicPermission.GRANTED -> if (uiState.isListening) {
-                ReadingCard(uiState)
+                ReadingCard(uiState, key)
             } else {
                 MicNotice(R.string.tuner_mic_failed, R.string.tuner_retry, actions.onRetry)
             }
@@ -128,7 +135,7 @@ internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
             MicPermission.BLOCKED ->
                 MicNotice(R.string.tuner_mic_blocked, R.string.tuner_open_settings, actions.onOpenSettings)
         }
-        TunerSettingsCard(uiState, actions)
+        TunerSettingsCard(uiState, key, actions)
         Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium)) {
             Icon(
                 painterResource(R.drawable.ic_mic),

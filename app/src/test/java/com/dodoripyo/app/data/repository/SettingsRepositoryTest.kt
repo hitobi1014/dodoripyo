@@ -9,6 +9,7 @@ import com.dodoripyo.app.domain.model.AccentColor
 import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
@@ -96,6 +97,7 @@ class SettingsRepositoryTest {
         repository.setDefaultInstrumentId("flute")
         repository.setA4Hz(442)
         repository.setNoteNaming(NoteNaming.SOLFEGE)
+        repository.setTunerKey(InstrumentKey.B_FLAT)
         repository.setDefaultSound(ClickSound.WOOD)
         repository.setVolume(0.5f)
         repository.setAccent(AccentColor.CORAL)
@@ -108,6 +110,7 @@ class SettingsRepositoryTest {
             defaultInstrumentId = "flute",
             a4Hz = 442,
             noteNaming = NoteNaming.SOLFEGE,
+            tunerKey = InstrumentKey.B_FLAT,
             defaultSound = ClickSound.WOOD,
             volume = 0.5f,
             accent = AccentColor.CORAL,

@@ -41,7 +41,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 11 → 12: 교재 섹션과 세트마다의 챕터가 생겼다. 예전 교재는 섹션이 없고, 세트의 챕터는 항목의 값을 따른다.
     11 to { root -> root },
     // 12 → 13: 연습마다 하나이던 항목 메모가 이력이 되었다. DB의 11 → 12 변환과 같게 옮긴다.
-    12 to ::moveItemMemosToNotes
+    12 to ::moveItemMemosToNotes,
+    // 13 → 14: 튜너에서 고른 악기의 조가 생겼다. 기본값(기본 악기를 따라감)이 있어 손댈 것이 없다.
+    13 to { root -> root }
 )
 
 private fun moveItemMemosToNotes(root: JsonObject): JsonObject {

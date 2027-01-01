@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -38,8 +39,11 @@ private val DotSize = 12.dp
 private val OptionMinHeight = 52.dp
 private val SmallIcon = 18.dp
 
-/** 고를 수 있는 값 하나. [dot]이 있으면 이름 앞에 색 점을, 비어 있는 색이면 빈 동그라미를 그린다. */
-data class SelectOption<T>(val value: T, val label: String, val dot: SelectDot? = null)
+/**
+ * 고를 수 있는 값 하나. [dot]이 있으면 이름 앞에 색 점을, 비어 있는 색이면 빈 동그라미를 그린다.
+ * [description]은 선택 창에서 이름 아래에 적는 설명이다.
+ */
+data class SelectOption<T>(val value: T, val label: String, val dot: SelectDot? = null, val description: String? = null)
 
 /** 이름 앞의 점. [color]가 null이면 테두리만 그린다. */
 data class SelectDot(val color: Color?)
@@ -99,7 +103,7 @@ fun SelectValue(label: String, dot: SelectDot? = null) {
 
 /**
  * 목록 위나 제목 옆에 두는 작은 선택 버튼. 기본값이 아닌 것을 고르면 [isActive]로 켜진 것을 알린다.
- * [title]은 열리는 창의 제목이다.
+ * [title]은 열리는 창의 제목이고 [hint]는 그 아래 설명이다.
  */
 @Composable
 fun <T> DodoSelectButton(
@@ -109,7 +113,8 @@ fun <T> DodoSelectButton(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
-    @DrawableRes icon: Int? = null
+    @DrawableRes icon: Int? = null,
+    hint: String? = null
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -139,7 +144,7 @@ fun <T> DodoSelectButton(
             ExpandIcon()
         }
     }
-    if (isOpen) DodoSelectSheet(title, selected, options, onSelect) { isOpen = false }
+    if (isOpen) DodoSelectSheet(title, selected, options, onSelect, hint) { isOpen = false }
 }
 
 /** 아래에서 올라오는 선택 창. 고르면 바로 닫힌다. */
@@ -149,11 +154,18 @@ fun <T> DodoSelectSheet(
     selected: T,
     options: List<SelectOption<T>>,
     onSelect: (T) -> Unit,
+    hint: String? = null,
     onDismiss: () -> Unit
 ) {
     PickerSheet(title, onDismiss) {
+        hint?.let { Caption(it) }
         options.forEach { option ->
-            SelectOptionRow(option.label, isSelected = option.value == selected, dot = option.dot) {
+            SelectOptionRow(
+                label = option.label,
+                isSelected = option.value == selected,
+                dot = option.dot,
+                description = option.description
+            ) {
                 onSelect(option.value)
                 onDismiss()
             }
@@ -163,7 +175,13 @@ fun <T> DodoSelectSheet(
 
 /** 선택 창의 한 줄. 고른 줄은 옅은 강조 바탕과 테두리, 체크로 표시한다. */
 @Composable
-fun SelectOptionRow(label: String, isSelected: Boolean, dot: SelectDot? = null, onClick: () -> Unit) {
+fun SelectOptionRow(
+    label: String,
+    isSelected: Boolean,
+    dot: SelectDot? = null,
+    description: String? = null,
+    onClick: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         selected = isSelected,
@@ -180,11 +198,13 @@ fun SelectOptionRow(label: String, isSelected: Boolean, dot: SelectDot? = null, 
             verticalAlignment = Alignment.CenterVertically
         ) {
             dot?.let { OptionDot(it) }
-            Text(
-                text = label,
-                style = if (isSelected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f).padding(vertical = DodoSpacing.small)) {
+                Text(
+                    text = label,
+                    style = if (isSelected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+                )
+                description?.let { Caption(it) }
+            }
             if (isSelected) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(20.dp))
             }

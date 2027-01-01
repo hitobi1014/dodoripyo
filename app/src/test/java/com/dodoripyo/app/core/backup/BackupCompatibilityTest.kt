@@ -148,6 +148,17 @@ class BackupCompatibilityTest {
     }
 
     @Test
+    fun `13 형식 파일을 읽으면 메모 이력은 그대로고 튜너의 조는 기본 악기를 따라간다`() {
+        val result = parse(sample("format-13.json"))
+
+        assertTrue(result.toString(), result is ParseResult.Valid)
+        val data = (result as ParseResult.Valid).data
+        assertEquals("손목 힘 빼기", data.tables.itemNotes.single().body)
+        assertEquals(442, data.settings.a4Hz)
+        assertEquals(null, data.settings.tunerKey)
+    }
+
+    @Test
     fun `모르는 필드가 있어도 읽는다`() {
         val withExtra = sample("format-1.json")
             .replaceFirst("\"formatVersion\":1", "\"formatVersion\":1,\"futureField\":{\"a\":[1,2]}")

@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.audio
 
+import com.dodoripyo.app.domain.model.InstrumentKey
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -51,6 +52,33 @@ class NoteMapperTest {
     fun `기준음을 442로 바꾸면 센트가 바뀐다`() {
         assertEquals(-7.85, NoteMapper.map(440.0, 442.0).cents, 0.01)
         assertEquals(0.0, NoteMapper.map(442.0, 442.0).cents, 0.001)
+    }
+
+    @Test
+    fun `검은건반은 악보에 자주 나오는 이름으로 적는다`() {
+        val names = (60..71).map { noteName(Note(it, cents = 0.0), letters) }
+
+        assertEquals(listOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"), names)
+    }
+
+    @Test
+    fun `이조 악기의 음으로 바꿔도 센트는 그대로다`() {
+        fun written(frequency: Double, key: InstrumentKey) =
+            noteName(NoteMapper.map(frequency, 440.0).transposed(key.semitones), letters)
+
+        // 실음 Bb를 Bb 악기는 C, 실음 Eb를 Bb 악기는 F로 분다.
+        assertEquals("C", written(466.16, InstrumentKey.B_FLAT))
+        assertEquals("F", written(311.13, InstrumentKey.B_FLAT))
+        assertEquals("G", written(261.63, InstrumentKey.F))
+        assertEquals("C", written(349.23, InstrumentKey.F))
+        assertEquals("C", written(311.13, InstrumentKey.E_FLAT))
+        assertEquals("C", written(440.0, InstrumentKey.A))
+        assertEquals("C", written(392.0, InstrumentKey.G))
+        assertEquals("A", written(440.0, InstrumentKey.C))
+        assertEquals("B", noteName(Note.A4.transposed(InstrumentKey.B_FLAT.semitones), letters))
+
+        val concert = NoteMapper.map(467.0, 440.0)
+        assertEquals(concert.cents, concert.transposed(InstrumentKey.B_FLAT.semitones).cents, 0.0)
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.dodoripyo.app.domain.model.AppSettings
 import com.dodoripyo.app.domain.model.AppTab
 import com.dodoripyo.app.domain.model.BpmBasis
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.NoteNaming
 import com.dodoripyo.app.domain.model.Polyrhythm
@@ -74,7 +75,8 @@ class BackupImporter @Inject constructor(
             lastTab = enumOr(backup.lastTab, defaults.lastTab),
             isMiniMetronomeExpanded = backup.miniMetronomeExpanded,
             homeIcon = LevelIcon.entries.firstOrNull { it.name == backup.homeIcon },
-            reminder = with(backup.reminder) { PracticeReminder(on, reminderTime(minuteOfDay), reminderDays(days)) }
+            reminder = with(backup.reminder) { PracticeReminder(on, reminderTime(minuteOfDay), reminderDays(days)) },
+            tunerKey = InstrumentKey.entries.firstOrNull { it.name == backup.tunerKey }
         )
         val metronome = MetronomeSettings(
             bpm = backup.metronomeBpm,

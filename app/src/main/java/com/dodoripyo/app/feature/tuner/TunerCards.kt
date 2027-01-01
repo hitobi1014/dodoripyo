@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.audio.Note
 import com.dodoripyo.app.core.audio.noteName
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoMenuRow
@@ -45,14 +47,15 @@ import com.dodoripyo.app.core.designsystem.OffPitch
 import com.dodoripyo.app.core.designsystem.PretendardFontFamily
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.A4_HZ_RANGE
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.NoteNaming
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** 상태 문구, 음 이름, Hz와 센트, 바늘 게이지. 소리가 없어도 높이가 변하지 않는다. */
+/** 상태 문구, [key] 악기로 부른 음 이름, 실음, Hz와 센트, 바늘 게이지. 소리가 없어도 높이가 변하지 않는다. */
 @Composable
-internal fun ReadingCard(uiState: TunerUiState) {
+internal fun ReadingCard(uiState: TunerUiState, key: InstrumentKey) {
     val note = uiState.note
     val frequency = uiState.frequency
     val tuning = uiState.tuning
@@ -85,7 +88,8 @@ internal fun ReadingCard(uiState: TunerUiState) {
                     scaleY = scale
                 }
             )
-            NoteText(note, uiState.naming)
+            NoteText(note?.transposed(key.semitones), uiState.naming, showsOctave = key == InstrumentKey.C)
+            if (key != InstrumentKey.C) ConcertNote(note, uiState.naming)
             Text(
                 text = if (note != null && frequency != null) {
                     numberText(stringResource(R.string.tuner_frequency_cents, frequency, note.cents.roundToInt()))
@@ -118,10 +122,27 @@ private fun rememberInTuneJoy(count: Int): () -> Float {
 }
 
 @Composable
-private fun NoteText(note: Note?, naming: NoteNaming) {
-    val names = stringArrayResource(
-        if (naming == NoteNaming.SOLFEGE) R.array.note_names_solfege else R.array.note_names_letter
+private fun noteNames(naming: NoteNaming): List<String> = stringArrayResource(
+    if (naming == NoteNaming.SOLFEGE) R.array.note_names_solfege else R.array.note_names_letter
+).toList()
+
+/** 이조 악기를 부는 동안 참고할 실제 음. 악보의 옥타브는 악기마다 달라 옥타브는 여기에만 적는다. */
+@Composable
+private fun ConcertNote(note: Note?, naming: NoteNaming) {
+    val name = note?.let { noteName(it, noteNames(naming)) + it.octave } ?: stringResource(R.string.tuner_no_note)
+    Text(
+        text = numberText(stringResource(R.string.tuner_concert, name)),
+        style = MaterialTheme.typography.titleMedium,
+        color = if (note == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(DodoRadius.button))
+            .padding(horizontal = DodoSpacing.medium, vertical = DodoSpacing.tiny)
     )
+}
+
+@Composable
+private fun NoteText(note: Note?, naming: NoteNaming, showsOctave: Boolean) {
+    val names = noteNames(naming)
     val large = MaterialTheme.typography.displayMedium
     // 숫자용 글꼴에는 한글이 없다.
     val style = if (naming == NoteNaming.SOLFEGE) large.copy(fontFamily = PretendardFontFamily) else large
@@ -132,13 +153,13 @@ private fun NoteText(note: Note?, naming: NoteNaming) {
         contentAlignment = Alignment.Center,
         contentKey = { it?.copy(cents = 0.0) },
         label = "note"
-    ) { shown -> NoteName(shown, names.toList(), style) }
+    ) { shown -> NoteName(shown, names, style, showsOctave) }
 }
 
 private const val NOTE_MS = 100
 
 @Composable
-private fun NoteName(note: Note?, names: List<String>, style: TextStyle) {
+private fun NoteName(note: Note?, names: List<String>, style: TextStyle, showsOctave: Boolean) {
     Row {
         Text(
             text = note?.let { noteName(it, names) } ?: stringResource(R.string.tuner_no_note),
@@ -146,7 +167,7 @@ private fun NoteName(note: Note?, names: List<String>, style: TextStyle) {
             color = if (note == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
-        if (note != null) {
+        if (note != null && showsOctave) {
             Text(
                 text = numberText(note.octave.toString()),
                 style = MaterialTheme.typography.headlineMedium,
@@ -172,7 +193,7 @@ internal fun MicNotice(message: Int, action: Int, onAction: () -> Unit) {
 
 /** 기준음 A4 조절과 재생, 음 이름 표기. */
 @Composable
-internal fun TunerSettingsCard(uiState: TunerUiState, actions: TunerActions) {
+internal fun TunerSettingsCard(uiState: TunerUiState, key: InstrumentKey, actions: TunerActions) {
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(
@@ -180,11 +201,13 @@ internal fun TunerSettingsCard(uiState: TunerUiState, actions: TunerActions) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)
             ) {
-                Text(
-                    text = stringResource(R.string.tuner_reference),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.tuner_reference), style = MaterialTheme.typography.bodyMedium)
+                    if (key != InstrumentKey.C) {
+                        val written = noteName(Note.A4.transposed(key.semitones), noteNames(uiState.naming))
+                        Caption(stringResource(R.string.tuner_reference_written, written))
+                    }
+                }
                 StepButton(R.string.tuner_minus, R.string.tuner_a4_down, uiState.a4Hz > A4_HZ_RANGE.first) {
                     actions.onA4Step(-1)
                 }

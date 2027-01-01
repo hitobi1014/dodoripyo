@@ -93,6 +93,7 @@ class BackupExporter @Inject constructor(
                 sectionLoop = aids.loopSections,
                 polyrhythm = settingsRepository.polyrhythm.first().toBackup(),
                 homeIcon = app.homeIcon?.name,
+                tunerKey = app.tunerKey?.name,
                 reminder = app.reminder.toBackup()
             )
         )
