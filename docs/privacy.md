@@ -4,7 +4,6 @@
 > 서버 국가와 문의 이메일은 MINJUN이 2027-01-01에 확인했다. 게시하는 날 아래를 다시 본다.
 >
 > - [ ] 시행일을 게시하는 날로 맞추기 (2번 맨 끝)
-> - [ ] R2 사진 저장 위치: 지금 버킷은 APAC 위치 힌트라 국가가 정해지지 않는다. 버킷을 옮기면 5항을 고친다
 > - [ ] 공개 페이지(waypoint 저장소 `frontend/public/dodoripyo/privacy/index.html`)와 2번 본문이 같은지 확인
 
 ## 1. 앱의 권한과 데이터 흐름
@@ -120,7 +119,7 @@ Dodoripyo(이하 "개발자")는 안드로이드 앱 **도돌이표**의 개인�
 | Vercel Inc. (privacy@vercel.com) | 접속 중계 | 의견과 함께 보내는 정보 전체 | 접속한 곳과 가까운 국가. 한국에서는 주로 대한민국이며, 상황에 따라 일본 등 [Vercel 서버가 있는 다른 국가](https://vercel.com/docs/regions)를 거칠 수 있음 |
 | Google LLC, Google Cloud (policies.google.com/privacy) | 의견을 받는 서버 운영 | 의견과 함께 보내는 정보 전체 | 일본 (도쿄) |
 | Supabase Pte. Ltd. (privacy@supabase.com) | 데이터베이스 보관 | 의견 내용, 이메일 주소, 앱·기기 정보, IP 암호값 | 일본 (도쿄) |
-| Cloudflare, Inc., R2 (dpo@cloudflare.com) | 사진 보관 | 사진 | 아시아 태평양 지역. 이 지역을 우선해 저장하지만 Cloudflare가 국가를 정해 두지는 않음 |
+| Cloudflare, Inc., R2 (dpo@cloudflare.com) | 사진 보관 | 사진 | 아시아 태평양(APAC) |
 
 - **이전 시기와 방법:** [보내기]를 누를 때 HTTPS로 전송
 - **보관 기간:** 4번과 같습니다.
@@ -209,7 +208,7 @@ Dodoripyo(이하 "개발자")는 안드로이드 앱 **도돌이표**의 개인�
    - Vercel: Functions 리전은 `ap-northeast-1`이지만 Waypoint는 Functions를 쓰지 않고 `vercel.json`의 rewrite로 중계만 한다.
      실제로 거치는 곳은 접속한 사람과 가까운 리전이라 그렇게 적었다 ([Vercel 리전](https://vercel.com/docs/regions)).
    - R2: APAC 위치 힌트. Cloudflare는 힌트를 [보장하지 않으며](https://developers.cloudflare.com/r2/reference/data-location/) 국가도 밝히지 않는다.
-     국가가 정해지는 방법은 `us` 관할로 버킷을 새로 만드는 것이다. 만든 버킷의 관할은 바꿀 수 없다.
+     MINJUN 결정(2027-01-01): 버킷을 그대로 쓰고 "아시아 태평양(APAC)"으로 적는다.
 1. **개발자 계정:** Play Console 개인 계정 등록(등록비, 신원 확인).
 2. **게시:** 2번 본문을 `https://www.waypointlog.dev/dodoripyo/privacy`에 올린다(PDF 불가, 지역 제한 없음).
    waypoint 저장소의 정적 페이지라 main에 머지하면 게시된다. 본문을 고치면 두 곳을 함께 고친다.
