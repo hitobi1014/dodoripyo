@@ -1,6 +1,7 @@
 package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -11,6 +12,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -29,7 +31,8 @@ fun DodoButton(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     // 번짐이 버튼 크기와 맞게 최소 높이를 터치 영역과 같이 둔다.
-    val sized = modifier.heightIn(min = DodoSpacing.xLarge)
+    val source = remember { MutableInteractionSource() }
+    val sized = modifier.pressScale(source).heightIn(min = DodoSpacing.xLarge)
     val isPrimary = enabled && colors.containerColor == accent
     Button(
         onClick = onClick,
@@ -37,6 +40,7 @@ fun DodoButton(
         enabled = enabled,
         shape = ButtonShape,
         colors = colors,
+        interactionSource = source,
         content = content
     )
 }
@@ -52,14 +56,16 @@ fun DodoOutlinedButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = DodoSpacing.xLarge),
+        modifier = modifier.pressScale(source).heightIn(min = DodoSpacing.xLarge),
         enabled = enabled,
         shape = ButtonShape,
         border = BorderStroke(1.dp, if (enabled) color else colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
         contentPadding = contentPadding,
+        interactionSource = source,
         content = content
     )
 }

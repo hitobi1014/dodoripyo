@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.HapticScope
+import com.dodoripyo.app.core.designsystem.LocalHapticScope
 import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
 import com.dodoripyo.app.domain.model.NoteNaming
 
@@ -71,17 +74,20 @@ fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
         viewModel.onScreenStart(granted, showRationale())
         onStopOrDispose { viewModel.onScreenStop() }
     }
-    TunerContent(
-        uiState = uiState,
-        actions = TunerActions(
-            onRequestPermission = viewModel::onRequestPermission,
-            onOpenSettings = { context.openAppSettings() },
-            onRetry = viewModel::onRetry,
-            onA4Step = viewModel::onA4Step,
-            onPlayReference = viewModel::onPlayReference,
-            onNamingChange = viewModel::onNamingChange
+    // 진동 소리가 마이크에 들어가므로 이 화면에서는 진동하지 않는다.
+    CompositionLocalProvider(LocalHapticScope provides HapticScope.NONE) {
+        TunerContent(
+            uiState = uiState,
+            actions = TunerActions(
+                onRequestPermission = viewModel::onRequestPermission,
+                onOpenSettings = { context.openAppSettings() },
+                onRetry = viewModel::onRetry,
+                onA4Step = viewModel::onA4Step,
+                onPlayReference = viewModel::onPlayReference,
+                onNamingChange = viewModel::onNamingChange
+            )
         )
-    )
+    }
 }
 
 @Composable

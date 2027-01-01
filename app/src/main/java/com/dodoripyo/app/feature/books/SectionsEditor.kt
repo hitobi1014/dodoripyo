@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.books
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,16 +41,21 @@ import com.dodoripyo.app.core.designsystem.DodoSwitch
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
+import com.dodoripyo.app.core.designsystem.rememberToggleHaptic
 import java.util.UUID
 
 /** 섹션으로 나눌지 고르는 줄. */
 @Composable
 internal fun SplitCard(isSplit: Boolean, onChange: (Boolean) -> Unit) {
+    val onTap = rememberToggleHaptic(isSplit)
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(value = isSplit, role = Role.Switch, onValueChange = onChange)
+                .toggleable(value = isSplit, role = Role.Switch) {
+                    onTap()
+                    onChange(it)
+                }
                 .padding(DodoSpacing.card),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.card),
             verticalAlignment = Alignment.CenterVertically
@@ -121,9 +125,9 @@ internal fun SectionsEditor(uiState: BookEditUiState, onChange: (List<SectionFor
 
 @Composable
 private fun SectionRow(section: SectionForm, modifier: Modifier, handle: @Composable () -> Unit, onClick: () -> Unit) {
-    DodoCard(modifier = modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.clickable(onClick = onClick).height(REORDER_ROW_HEIGHT).padding(end = DodoSpacing.card),
+            modifier = Modifier.height(REORDER_ROW_HEIGHT).padding(end = DodoSpacing.card),
             verticalAlignment = Alignment.CenterVertically
         ) {
             handle()

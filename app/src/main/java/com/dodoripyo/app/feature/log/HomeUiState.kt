@@ -50,8 +50,15 @@ data class HomeUiState(
     val grass: List<GrassDay> = emptyList(),
     /** 잔디에 적용한 악기. null이면 전체. */
     val grassInstrumentId: String? = null,
-    val recent: List<RecordSummary> = emptyList()
+    val recent: List<RecordSummary> = emptyList(),
+    /** 모든 악기를 합친 오늘. */
+    val todayGrass: GrassDay? = null,
+    /** 저장하고 처음 왔을 때만 있다. 화면이 보여 준 뒤에는 사라진다. */
+    val celebration: HomeCelebration? = null
 ) {
+    val seen: HomeSeen?
+        get() = todayGrass?.let { HomeSeen(today, it.minutes, it.level, streak) }
+
     val selectedId: String?
         get() = pickedId?.takeIf { id -> instruments.any { it.id == id } }
             ?: defaultId
@@ -95,6 +102,7 @@ fun homeUiState(data: HomeData, pickedId: String?, grassInstrumentId: String?, c
         streak = StreakCalculator(clock).streak(sessions, data.streakMinMinutes),
         grass = GrassCalculator(clock).days(sessions, dayCount, filter),
         grassInstrumentId = filter,
+        todayGrass = GrassCalculator(clock).days(sessions, 1).last(),
         recent = summaries(data.records.take(RECENT_COUNT), data.instruments + data.archivedInstruments, clock)
     )
 }

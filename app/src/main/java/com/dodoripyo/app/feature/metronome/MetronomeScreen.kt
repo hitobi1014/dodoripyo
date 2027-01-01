@@ -26,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.BeatBoxes
+import com.dodoripyo.app.core.designsystem.BeatSwing
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.CountInRow
 import com.dodoripyo.app.core.designsystem.DodoCard
@@ -117,7 +118,16 @@ fun MetronomeScreen(onCreateSong: () -> Unit, viewModel: MetronomeViewModel = hi
 
 @Composable
 private fun BasicMetronome(uiState: MetronomeUiState, viewModel: MetronomeViewModel, onTogglePlay: () -> Unit) {
-    BeatBoxes(uiState.settings.resolvedAccents(), uiState.currentBeat, viewModel::onBeatTap)
+    Column {
+        BeatBoxes(
+            accents = uiState.settings.resolvedAccents(),
+            current = uiState.currentBeat,
+            onTap = viewModel::onBeatTap,
+            beatCount = uiState.beatCount,
+            beatMs = uiState.beatMs
+        )
+        BeatSwing(uiState.currentBeat != null, uiState.beatCount, uiState.beatMs)
+    }
     // 구간이 있는 곡은 보여 줄 것이 많다. 안내 문구를 빼고 숫자를 줄여 박자와 리듬까지 한 화면에 담는다.
     val isCompact = uiState.sections.sections.isNotEmpty()
     if (!isCompact || (uiState.isCountIn && !uiState.sections.isActive)) {

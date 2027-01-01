@@ -1,8 +1,8 @@
 package com.dodoripyo.app.feature.metronome
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,8 +40,13 @@ import com.dodoripyo.app.core.designsystem.BpmSlider
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.PlayStopIcon
+import com.dodoripyo.app.core.designsystem.RollingNumber
 import com.dodoripyo.app.core.designsystem.TempoMarkingButton
 import com.dodoripyo.app.core.designsystem.neonGlow
+import com.dodoripyo.app.core.designsystem.pressScale
+import com.dodoripyo.app.core.designsystem.rememberTapRing
+import com.dodoripyo.app.core.designsystem.tapRing
 
 @Composable
 internal fun MetronomeHeader(
@@ -92,8 +99,8 @@ internal fun BpmDisplay(uiState: MetronomeUiState, isCompact: Boolean, onBpmChan
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // 구간 재생 중에는 구간이 정한 속도를 보여 주기만 한다.
         val isLocked = uiState.sections.isActive
-        Text(
-            text = uiState.bpm.toString(),
+        RollingNumber(
+            value = uiState.bpm,
             style = if (isCompact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
             modifier = Modifier.clickable(
                 enabled = !isLocked,
@@ -138,15 +145,22 @@ internal fun TransportControls(
     /** 없으면 버튼 없이 재생 버튼만 가운데에 남긴다. */
     onSaveToSong: (() -> Unit)?
 ) {
+    val ring = rememberTapRing()
     Row(
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CircleButton(size = 72.dp, onClick = {
-            onTapTempo?.invoke()
-        }, enabled = onTapTempo != null) { Text(stringResource(R.string.metronome_tap)) }
+        CircleButton(
+            size = 72.dp,
+            onClick = {
+                ring.play()
+                onTapTempo?.invoke()
+            },
+            modifier = Modifier.tapRing(ring),
+            enabled = onTapTempo != null
+        ) { Text(stringResource(R.string.metronome_tap)) }
         PlayButton(
-            iconRes = if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play,
+            isPlaying = isPlaying,
             description = stringResource(if (isPlaying) R.string.metronome_stop else R.string.metronome_play),
             onClick = onTogglePlay
         )
@@ -161,26 +175,38 @@ internal fun TransportControls(
 }
 
 @Composable
-private fun PlayButton(@DrawableRes iconRes: Int, description: String, onClick: () -> Unit) {
+private fun PlayButton(isPlaying: Boolean, description: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(96.dp).neonGlow(MaterialTheme.colorScheme.primary),
+        modifier = Modifier
+            .pressScale(source)
+            .size(96.dp)
+            .neonGlow(MaterialTheme.colorScheme.primary)
+            .semantics { contentDescription = description },
+        interactionSource = source,
         shape = RoundedCornerShape(DodoRadius.button),
         color = MaterialTheme.colorScheme.primary
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(iconRes), contentDescription = description, Modifier.size(40.dp))
+            PlayStopIcon(isPlaying, 40.dp)
         }
     }
 }
 
 @Composable
-private fun CircleButton(size: Dp, onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+private fun CircleButton(
+    size: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(size),
+        modifier = modifier.size(size),
         shape = RoundedCornerShape(DodoRadius.button),
         color = colors.surface,
         contentColor = if (enabled) colors.onSurface else colors.outline,

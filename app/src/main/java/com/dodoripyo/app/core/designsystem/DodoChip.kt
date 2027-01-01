@@ -1,8 +1,10 @@
 package com.dodoripyo.app.core.designsystem
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,15 +42,36 @@ fun DodoChip(
     dot: Color? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val onTap = rememberToggleHaptic(isSelected)
+    val container by animateColorAsState(
+        if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
+        DodoMotion.quick(),
+        label = "chip"
+    )
+    val ink by animateColorAsState(
+        if (isSelected) colors.primary else colors.onSurface,
+        DodoMotion.quick(),
+        label = "chipInk"
+    )
+    val border by animateColorAsState(
+        if (isSelected) colors.primary else colors.outline,
+        DodoMotion.quick(),
+        label = "chipBorder"
+    )
     Surface(
         selected = isSelected,
-        onClick = onClick,
-        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        onClick = {
+            onTap()
+            onClick()
+        },
+        modifier = modifier.pressScale(source).alpha(if (enabled) 1f else DISABLED_ALPHA),
         enabled = enabled,
         shape = RoundedCornerShape(DodoRadius.button),
-        color = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (isSelected) colors.primary else colors.onSurface,
-        border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outline)
+        color = container,
+        contentColor = ink,
+        border = BorderStroke(1.dp, border),
+        interactionSource = source
     ) {
         Row(
             modifier = Modifier.heightIn(min = ChipHeight).padding(horizontal = DodoSpacing.medium),

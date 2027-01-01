@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,11 +43,9 @@ private val DotSize = 12.dp
 internal fun LevelCard(uiState: ProfileUiState, onOpenOrchestra: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val level = uiState.level
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onOpenOrchestra, modifier = Modifier.fillMaxWidth(), role = Role.Button) {
         Column(
-            modifier = Modifier
-                .clickable(role = Role.Button, onClick = onOpenOrchestra)
-                .padding(DodoSpacing.card),
+            modifier = Modifier.padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.medium)
         ) {
             Row(

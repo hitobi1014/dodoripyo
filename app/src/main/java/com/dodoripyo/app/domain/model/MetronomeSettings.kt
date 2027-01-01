@@ -18,6 +18,9 @@ data class MetronomeSettings(
     /** [bpm]으로 칠 때의 클릭 BPM. 오디오 스레드에서도 부른다. */
     fun clickBpmFor(bpm: Int): Int = if (beatUnit == 8 && bpmBasis == BpmBasis.DOTTED) bpm * 3 else bpm
 
+    /** [bpm]으로 칠 때 박 하나의 길이(ms). */
+    fun beatMsFor(bpm: Int): Int = 60_000 / clickBpmFor(bpm)
+
     /** [beat](0부터)의 세기. 오디오 스레드에서도 부르므로 할당하지 않는다. */
     fun accent(beat: Int): BeatAccent =
         if (accents.size == beatsPerBar) accents[beat] else meterAccent(beat, beatsPerBar, beatUnit)

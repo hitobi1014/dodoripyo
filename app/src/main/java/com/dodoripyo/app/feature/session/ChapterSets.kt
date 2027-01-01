@@ -35,10 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoHaptic
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSheet
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.core.designsystem.rememberDodoHaptics
 import com.dodoripyo.app.domain.model.BookChapter
 import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.SessionEntry
@@ -55,6 +57,7 @@ internal fun ChapterHeader(
     val colors = MaterialTheme.colorScheme
     val chapterId = sets.first().chapterId
     val isDone = sets.all { it.isDone }
+    val haptics = rememberDodoHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -82,7 +85,13 @@ internal fun ChapterHeader(
         IconButton(onClick = { actions.onAddSet(chapterId) }) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.session_set_add_cd))
         }
-        IconButton(onClick = { actions.onCompleteAll(chapterId) }, enabled = !isDone) {
+        IconButton(
+            onClick = {
+                haptics.perform(DodoHaptic.COMPLETE)
+                actions.onCompleteAll(chapterId)
+            },
+            enabled = !isDone
+        ) {
             Icon(
                 painterResource(R.drawable.ic_done_all),
                 contentDescription = stringResource(R.string.session_complete_all),

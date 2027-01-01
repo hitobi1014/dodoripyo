@@ -35,7 +35,8 @@ import com.dodoripyo.app.core.designsystem.BpmInputDialog
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
-import com.dodoripyo.app.core.designsystem.numberText
+import com.dodoripyo.app.core.designsystem.PlayStopIcon
+import com.dodoripyo.app.core.designsystem.RollingNumber
 
 /**
  * 박 칸, − BPM + 재생, 박자와 리듬 칸. 접으면 제목 줄에 BPM과 재생 버튼만 남는다.
@@ -109,16 +110,14 @@ internal fun MetronomeHeaderRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        val description = stringResource(
+            if (isPlaying) R.string.session_metronome_stop else R.string.session_metronome_play
+        )
         FilledIconButton(
             onClick = onToggle,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = description },
             shape = RoundedCornerShape(DodoRadius.button)
-        ) {
-            Icon(
-                painterResource(if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
-                stringResource(if (isPlaying) R.string.session_metronome_stop else R.string.session_metronome_play)
-            )
-        }
+        ) { PlayStopIcon(isPlaying) }
         buttons()
     }
 }
@@ -188,8 +187,8 @@ internal fun BpmStepper(bpm: Int, progress: Float, onBpmStep: (Int) -> Unit, onB
             verticalAlignment = Alignment.Bottom
         ) {
             val style = MaterialTheme.typography.headlineMedium
-            Text(
-                text = numberText(bpm.toString()),
+            RollingNumber(
+                value = bpm,
                 style = style.copy(
                     fontSize = lerp(style.fontSize, 36.sp, progress),
                     lineHeight = lerp(style.lineHeight, 44.sp, progress)

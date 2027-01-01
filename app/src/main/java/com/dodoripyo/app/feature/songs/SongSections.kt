@@ -39,6 +39,7 @@ import com.dodoripyo.app.core.designsystem.REORDER_ROW_HEIGHT
 import com.dodoripyo.app.core.designsystem.ReorderableColumn
 import com.dodoripyo.app.core.designsystem.RhythmGlyph
 import com.dodoripyo.app.core.designsystem.RhythmGrid
+import com.dodoripyo.app.core.designsystem.rememberToggleHaptic
 import com.dodoripyo.app.core.designsystem.rhythmName
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.TempoSection
@@ -49,10 +50,12 @@ import com.dodoripyo.app.domain.model.startBar
 internal fun SongSectionsEditor(form: SongForm, onChange: (SongForm) -> Unit) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        val onTap = rememberToggleHaptic(form.isSectionsOn)
         DodoCard(modifier = Modifier.fillMaxWidth()) {
             DodoSettingRow(
                 label = stringResource(R.string.song_sections),
                 modifier = Modifier.toggleable(form.isSectionsOn, role = Role.Switch) {
+                    onTap()
                     onChange(form.withSectionsOn(it))
                 }
             ) {

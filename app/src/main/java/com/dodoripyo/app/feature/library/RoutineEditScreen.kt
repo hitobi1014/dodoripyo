@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -149,9 +148,9 @@ private fun EntryCard(
     onRemove: () -> Unit
 ) {
     val summary = itemSummary(PracticeItem("", "", entry.name, entry.type, entry.targets))
-    DodoCard(modifier = modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.clickable(onClick = onClick).height(REORDER_ROW_HEIGHT),
+            modifier = Modifier.height(REORDER_ROW_HEIGHT),
             verticalAlignment = Alignment.CenterVertically
         ) {
             handle()

@@ -68,6 +68,8 @@ data class MiniMetronomeState(
     val polyrhythm: Polyrhythm = Polyrhythm(),
     /** 폴리리듬 윗줄의 지금 칸. 아랫줄은 [beat]다. */
     val upperBeat: Int? = null,
+    /** 들린 박의 순번. 박 칸의 움직임은 이 값이 바뀔 때 시작한다. */
+    val beatCount: Long = 0,
     /** 곡 항목이라 지금 설정을 곡에 저장할 수 있는지. */
     val canSaveToSong: Boolean = false
 ) {

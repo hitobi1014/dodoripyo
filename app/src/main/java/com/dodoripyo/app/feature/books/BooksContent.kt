@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.books
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import com.dodoripyo.app.core.designsystem.HeadingButton
 import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.chapterText
+import com.dodoripyo.app.core.designsystem.listMotion
 import com.dodoripyo.app.domain.model.Book
 import com.dodoripyo.app.domain.model.ChapterRef
 
@@ -66,7 +66,9 @@ fun BooksContent(onAddBook: () -> Unit, onOpenBook: (String) -> Unit, viewModel:
                     )
                 }
             }
-            items(uiState.books, key = { it.id }) { book -> BookCard(book) { onOpenBook(book.id) } }
+            items(uiState.books, key = { it.id }) { book ->
+                Box(listMotion()) { BookCard(book) { onOpenBook(book.id) } }
+            }
         }
         if (!uiState.isShowingArchived) {
             DodoFloatingButton(
@@ -80,9 +82,9 @@ fun BooksContent(onAddBook: () -> Unit, onOpenBook: (String) -> Unit, viewModel:
 
 @Composable
 private fun BookCard(book: Book, onClick: () -> Unit) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(DodoSpacing.card),
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
         ) {
             Text(text = book.title, style = MaterialTheme.typography.titleSmall)

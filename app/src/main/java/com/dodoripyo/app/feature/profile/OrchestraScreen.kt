@@ -94,11 +94,10 @@ internal fun OrchestraContent(uiState: OrchestraUiState, onHomeIconChange: (Leve
 /** 모두 모인 뒤 맨 위에 열리는 합주 무대. */
 @Composable
 private fun StageCard(concert: OrchestraSeat, today: LocalDate, onClick: () -> Unit) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), role = Role.Button) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
                 .padding(DodoSpacing.card),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)

@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.log
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -143,9 +142,9 @@ private fun SummaryCard(uiState: SessionDetailUiState) {
 
 @Composable
 private fun ItemCard(item: PracticedItem, onClick: () -> Unit) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
+            modifier = Modifier.padding(DodoSpacing.card),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {

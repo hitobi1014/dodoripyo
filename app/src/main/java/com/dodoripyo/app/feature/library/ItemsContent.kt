@@ -35,15 +35,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoFloatingButton
+import com.dodoripyo.app.core.designsystem.DodoMotion
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.HeadingButton
 import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.ScrollToTopOnSearch
+import com.dodoripyo.app.core.designsystem.foldMotion
 import com.dodoripyo.app.core.designsystem.itemSummary
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ItemGroup
@@ -83,15 +86,20 @@ fun ItemsContent(
             if (!uiState.isLoading && uiState.groups.isEmpty()) {
                 item { Muted(stringResource(R.string.items_empty_filtered)) }
             }
+            // 찾는 동안에는 결과가 바로 보이게 한다.
+            val isMoving = uiState.query.isBlank()
             uiState.groups.forEach { group ->
                 val isCollapsed = group.category.id in uiState.collapsedIds
                 item(key = "c-${group.category.id}") {
-                    CategoryHeader(group, isCollapsed) { viewModel.onToggleCategory(group.category.id) }
+                    // 접는 동안 사라지는 줄 위로 아래 카드가 올라온다.
+                    Box(foldMotion(isMoving).zIndex(1f)) {
+                        CategoryHeader(group, isCollapsed) { viewModel.onToggleCategory(group.category.id) }
+                    }
                 }
                 if (isCollapsed) return@forEach
                 if (group.items.isEmpty()) {
                     item(key = "e-${group.category.id}") {
-                        GroupRow(isLast = true) {
+                        GroupRow(isLast = true, modifier = foldMotion(isMoving)) {
                             Box(Modifier.padding(DodoSpacing.card)) { Muted(stringResource(R.string.picker_empty)) }
                         }
                     }
@@ -100,7 +108,7 @@ fun ItemsContent(
                     // 곡과 교재 항목은 여기서 고치지 않고 곡이나 교재를 연다.
                     val songId = item.songId
                     val bookId = item.bookId
-                    GroupRow(isLast = index == group.items.lastIndex) {
+                    GroupRow(isLast = index == group.items.lastIndex, modifier = foldMotion(isMoving)) {
                         ItemRow(item) {
                             when {
                                 songId != null -> onOpenSong(songId)
@@ -125,7 +133,7 @@ fun ItemsContent(
 private fun CategoryHeader(group: ItemGroup, isCollapsed: Boolean, onToggle: () -> Unit) {
     val state = stringResource(if (isCollapsed) R.string.items_collapsed else R.string.items_expanded)
     val colors = MaterialTheme.colorScheme
-    val turn by animateFloatAsState(if (isCollapsed) 0f else 180f, label = "category")
+    val turn by animateFloatAsState(if (isCollapsed) 0f else 180f, DodoMotion.expand(), label = "category")
     Row(
         modifier = Modifier
             .padding(top = DodoSpacing.medium)
@@ -167,9 +175,9 @@ private fun CategoryHeader(group: ItemGroup, isCollapsed: Boolean, onToggle: () 
 
 /** 카테고리 카드의 한 칸. 이어 붙여 카드 하나로 보인다. */
 @Composable
-private fun GroupRow(isLast: Boolean, content: @Composable () -> Unit) {
+private fun GroupRow(isLast: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(cardSegment(isFirst = false, isLast = isLast))
             .background(MaterialTheme.colorScheme.surface)

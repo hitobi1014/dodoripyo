@@ -25,11 +25,16 @@ data class MetronomeUiState(
     val isPolyrhythm: Boolean = false,
     val polyrhythm: Polyrhythm = Polyrhythm(),
     /** 폴리리듬 윗줄의 지금 칸. 아랫줄은 [currentBeat]다. */
-    val currentUpperBeat: Int? = null
+    val currentUpperBeat: Int? = null,
+    /** 들린 박의 순번. 박 칸의 움직임은 이 값이 바뀔 때 시작한다. */
+    val beatCount: Long = 0
 ) {
     /** 지금 울리는(정지 중이면 처음 울릴) 속도와 리듬. */
     val bpm: Int get() = playingSection?.bpm ?: settings.bpm
     val rhythm: Rhythm get() = playingSection?.rhythm ?: settings.rhythm
+
+    /** 지금 울리는 박 하나의 길이(ms). */
+    val beatMs: Int get() = settings.beatMsFor(bpm)
 
     val tempoMarking: TempoMarking get() = TempoMarking.of(bpm)
 

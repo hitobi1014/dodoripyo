@@ -18,11 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import com.dodoripyo.app.R
+import kotlin.math.PI
+import kotlin.math.sin
 
 private const val DAYS_PER_WEEK = 7
 private val CellShape = RoundedCornerShape(DodoRadius.bar)
@@ -30,12 +36,24 @@ private val CellShape = RoundedCornerShape(DodoRadius.bar)
 /** 잔디 한 칸. [level]은 0~4다. */
 data class GrassCell(val level: Int, val description: String)
 
+/** 마지막 칸이 [fromLevel]의 색에서 지금 색으로 진해지며 한 번 튀어 오른다. [progress]는 0에서 1로 간다. */
+class GrassPop(val fromLevel: Int, val progress: () -> Float)
+
+private const val POP_SCALE = 0.45f
+
 /**
  * 한 열이 한 주인 잔디. [cells]는 오래된 날부터이며 첫 칸이 주의 첫날이다.
  * 처음에는 최근 [visibleColumns]주가 보이고 옆으로 넘기면 앞의 주가 나온다.
+ * [lastCellPop]이 있으면 마지막 칸(오늘)이 그대로 움직인다.
  */
 @Composable
-fun GrassGrid(cells: List<GrassCell>, onClick: (Int) -> Unit, modifier: Modifier = Modifier, visibleColumns: Int = 15) {
+fun GrassGrid(
+    cells: List<GrassCell>,
+    onClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    visibleColumns: Int = 15,
+    lastCellPop: GrassPop? = null
+) {
     BoxWithConstraints(modifier = modifier) {
         // 반올림으로 폭을 넘으면 다음 열이 잘려 보이므로 픽셀에서 내림한다.
         val gapPx = with(LocalDensity.current) { DodoSpacing.tiny.roundToPx() }
@@ -54,11 +72,21 @@ fun GrassGrid(cells: List<GrassCell>, onClick: (Int) -> Unit, modifier: Modifier
                 Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                     week.forEach { index ->
                         val cell = cells[index]
+                        val pop = lastCellPop.takeIf { index == cells.lastIndex }
                         Box(
                             modifier = Modifier
                                 .size(size)
+                                .zIndex(if (pop == null) 0f else 1f)
+                                .graphicsLayer {
+                                    val scale = 1f + POP_SCALE * sin((pop?.progress() ?: 0f) * PI.toFloat())
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
                                 .clip(CellShape)
-                                .background(colors[cell.level])
+                                .drawBehind {
+                                    val color = colors[cell.level]
+                                    drawRect(pop?.let { lerp(colors[it.fromLevel], color, it.progress()) } ?: color)
+                                }
                                 .clickable { onClick(index) }
                                 .semantics { contentDescription = cell.description }
                         )

@@ -53,6 +53,11 @@ class MetronomeEngine @Inject constructor() {
     /** 폴리리듬 윗줄에서 들리는 칸(0부터). 아랫줄은 [currentBeat]다. */
     val currentUpperBeat: StateFlow<Int?> = _currentUpperBeat.asStateFlow()
 
+    private val _beatCount = MutableStateFlow(0L)
+
+    /** 이번 재생에서 들린 박의 순번. [currentBeat]가 같은 값이어도 새 박마다 바뀐다. */
+    val beatCount: StateFlow<Long> = _beatCount.asStateFlow()
+
     private val live = LiveMetronome()
 
     // 화면 동기화 스레드가 BPM을 올릴 때도 쓴다. start/stop의 락을 함께 쓰면 정지할 때 서로 기다린다.
@@ -236,6 +241,7 @@ class MetronomeEngine @Inject constructor() {
             if (beat != BeatEventQueue.NONE && running.get()) {
                 _currentBeat.value = beat
                 _currentUpperBeat.value = events.audibleUpperBeat.takeIf { it != BeatEventQueue.NONE }
+                _beatCount.value = events.audibleCount
                 publish(events)
             }
             val observed = _currentBeat.subscriptionCount.value > 0

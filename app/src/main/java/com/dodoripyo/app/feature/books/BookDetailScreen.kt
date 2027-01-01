@@ -1,7 +1,8 @@
 package com.dodoripyo.app.feature.books
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
@@ -40,11 +42,14 @@ import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoCheck
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
+import com.dodoripyo.app.core.designsystem.DodoMotion
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.XpBar
 import com.dodoripyo.app.core.designsystem.chapterText
+import com.dodoripyo.app.core.designsystem.foldMotion
+import com.dodoripyo.app.core.designsystem.rememberToggleHaptic
 import com.dodoripyo.app.domain.model.Book
 import com.dodoripyo.app.domain.model.BookChapter
 import com.dodoripyo.app.domain.model.BookSection
@@ -87,8 +92,11 @@ fun BookDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: Bo
         book.sections.forEach { section ->
             val isOpen = section.id in openSections
             item(key = section.id) {
-                SectionHeader(section, isOpen) {
-                    openSections = if (isOpen) openSections - section.id else openSections + section.id
+                // 접는 동안 사라지는 번호 위로 아래 섹션이 올라온다.
+                Box(foldMotion().zIndex(1f)) {
+                    SectionHeader(section, isOpen) {
+                        openSections = if (isOpen) openSections - section.id else openSections + section.id
+                    }
                 }
             }
             if (isOpen) {
@@ -105,6 +113,7 @@ private fun LazyListScope.chapterRows(
     onRename: (String) -> Unit
 ) = items(chapters, key = { it.id }) { chapter ->
     ChapterRow(
+        modifier = foldMotion(),
         chapter = chapter,
         isCurrent = chapter.id == currentId,
         onDoneChange = { viewModel.onChapterDone(chapter.id, it) },
@@ -117,11 +126,11 @@ private fun LazyListScope.chapterRows(
 internal fun SectionHeader(section: BookSection, isOpen: Boolean, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val state = stringResource(if (isOpen) R.string.items_expanded else R.string.items_collapsed)
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    val turn by animateFloatAsState(if (isOpen) 180f else 0f, DodoMotion.expand(), label = "section")
+    DodoCard(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
                 .semantics { stateDescription = state }
                 .padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)
@@ -145,7 +154,7 @@ internal fun SectionHeader(section: BookSection, isOpen: Boolean, onToggle: () -
                 Icon(
                     painterResource(R.drawable.ic_expand),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp).rotate(if (isOpen) 180f else 0f)
+                    modifier = Modifier.size(24.dp).rotate(turn)
                 )
             }
             if (section.chapters.isNotEmpty()) {
@@ -200,17 +209,22 @@ private fun SummaryCard(book: Book, onAddChapters: () -> Unit) {
 
 @Composable
 private fun ChapterRow(
+    modifier: Modifier,
     chapter: BookChapter,
     isCurrent: Boolean,
     onDoneChange: (Boolean) -> Unit,
     onRename: () -> Unit
 ) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    val onTap = rememberToggleHaptic(chapter.isDone)
+    DodoCard(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .toggleable(value = chapter.isDone, role = Role.Checkbox, onValueChange = onDoneChange)
+                    .toggleable(value = chapter.isDone, role = Role.Checkbox) {
+                        onTap()
+                        onDoneChange(it)
+                    }
                     .padding(DodoSpacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
                 verticalAlignment = Alignment.CenterVertically

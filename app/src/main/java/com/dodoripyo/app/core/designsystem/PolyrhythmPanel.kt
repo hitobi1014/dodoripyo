@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.model.ClickSound
@@ -136,8 +135,8 @@ internal fun PolyrhythmBpm(polyrhythm: Polyrhythm, isCountIn: Boolean, onBpmChan
         )
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = polyrhythm.bpm.toString(),
+        RollingNumber(
+            value = polyrhythm.bpm,
             style = MaterialTheme.typography.displayLarge,
             modifier = Modifier.clickable(onClickLabel = stringResource(R.string.metronome_bpm_input_title)) {
                 isEditing = true
@@ -186,10 +185,9 @@ private fun LineSettings(
                 enabled = line.count > PolyrhythmLine.COUNT_RANGE.first
             ) { onChange(line.copy(count = line.count - 1)) }
             val countDescription = stringResource(R.string.poly_count_description, name, line.count)
-            Text(
-                text = numberText(line.count.toString()),
+            RollingNumber(
+                value = line.count,
                 style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
                 modifier = Modifier.width(DodoSpacing.xLarge).semantics { contentDescription = countDescription }
             )
             CountButton(

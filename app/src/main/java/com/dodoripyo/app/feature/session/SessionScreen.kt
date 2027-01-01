@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,9 @@ fun SessionScreen(
         onResult = viewModel::onNotificationPermissionResult
     )
 
+    // 위쪽 탭의 밑줄이 화면을 미는 손가락을 따라가도록 헤더와 함께 쓴다.
+    val pagerState = rememberPagerState(initialPage = session.clock.currentIndex) { session.entries.size }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,6 +79,7 @@ fun SessionScreen(
             session = session,
             now = uiState.now,
             instrumentName = uiState.instrumentName,
+            pagerPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
             actions = HeaderActions(
                 onCollapse = onCollapse,
                 onPauseToggle = viewModel::onPauseToggle,
@@ -105,7 +110,7 @@ fun SessionScreen(
                     }
                 }
             } else {
-                PracticeArea(uiState, viewModel, Modifier.weight(1f))
+                PracticeArea(uiState, viewModel, pagerState, Modifier.weight(1f))
             }
             if (entry != null) {
                 SessionBottomBar(

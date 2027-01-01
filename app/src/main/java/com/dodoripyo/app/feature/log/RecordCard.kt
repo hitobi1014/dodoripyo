@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.log
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,9 +35,9 @@ internal fun RecentRecordCard(record: RecordSummary, today: LocalDate, showsDate
     if (record.itemNames.size > SHOWN_NAMES) {
         names = stringResource(R.string.log_more_items, names, record.itemNames.size - SHOWN_NAMES)
     }
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
+            modifier = Modifier.padding(DodoSpacing.card),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {

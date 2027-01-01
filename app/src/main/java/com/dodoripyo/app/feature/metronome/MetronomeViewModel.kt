@@ -79,6 +79,8 @@ class MetronomeViewModel @Inject constructor(
         state.copy(aids = aids)
     }.combine(engine.currentUpperBeat) { state, upperBeat ->
         state.copy(currentUpperBeat = upperBeat)
+    }.combine(engine.beatCount) { state, count ->
+        state.copy(beatCount = count)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),

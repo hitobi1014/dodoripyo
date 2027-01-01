@@ -2,6 +2,7 @@ package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -23,12 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.dodoripyo.app.R
 
 private val TrackWidth = 48.dp
 private val TrackHeight = 28.dp
@@ -46,11 +44,18 @@ fun DodoSwitch(
     enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
-    val track by animateColorAsState(if (checked) colors.primaryContainer else colors.surfaceVariant, label = "track")
-    val border by animateColorAsState(if (checked) colors.primary else colors.outline, label = "border")
-    val thumb by animateColorAsState(if (checked) colors.primary else colors.onSurfaceVariant, label = "thumb")
+    val quick = DodoMotion.quick<Color>()
+    val track by animateColorAsState(
+        if (checked) colors.primaryContainer else colors.surfaceVariant,
+        quick,
+        label = "track"
+    )
+    val border by animateColorAsState(if (checked) colors.primary else colors.outline, quick, label = "border")
+    val thumb by animateColorAsState(if (checked) colors.primary else colors.onSurfaceVariant, quick, label = "thumb")
+    val onTap = rememberToggleHaptic(checked)
     val offset by animateDpAsState(
         if (checked) TrackWidth - ThumbSize - ThumbGap else ThumbGap,
+        DodoMotion.quick(),
         label = "thumbOffset"
     )
     val toggle = if (onCheckedChange == null) {
@@ -62,7 +67,10 @@ fun DodoSwitch(
             role = Role.Switch,
             interactionSource = null,
             indication = null,
-            onValueChange = onCheckedChange
+            onValueChange = {
+                onTap()
+                onCheckedChange(it)
+            }
         )
     }
     Box(modifier = modifier.then(toggle).alpha(if (enabled) 1f else DISABLED_ALPHA)) {
@@ -101,19 +109,21 @@ private fun BarLine(width: Dp, color: Color) {
 @Composable
 fun DodoCheck(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val look = if (checked) {
-        Modifier.background(colors.primary, CircleShape)
-    } else {
-        Modifier.border(2.dp, colors.outline, CircleShape)
-    }
-    Box(modifier = modifier.size(CheckSize).then(look), contentAlignment = Alignment.Center) {
-        if (checked) {
-            Icon(
-                painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = colors.onPrimary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
+    val fill by animateColorAsState(
+        if (checked) colors.primary else colors.primary.copy(alpha = 0f),
+        DodoMotion.quick(),
+        label = "checkFill"
+    )
+    val border by animateColorAsState(
+        if (checked) colors.primary else colors.outline,
+        DodoMotion.quick(),
+        label = "checkBorder"
+    )
+    val drawn = animateFloatAsState(if (checked) 1f else 0f, DodoMotion.base(), label = "checkMark")
+    Box(
+        modifier = modifier.size(CheckSize).background(fill, CircleShape).border(2.dp, border, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        CheckMark({ drawn.value }, colors.onPrimary, Modifier.size(16.dp))
     }
 }
