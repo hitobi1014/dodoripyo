@@ -95,11 +95,10 @@ class SessionViewModel @Inject constructor(
 
     private val miniMetronome = combine(
         metronome.state,
-        metronome.currentBeat,
-        metronome.currentUpperBeat,
+        combine(metronome.currentBeat, metronome.currentUpperBeat, metronome.beatCount, ::Triple),
         metronome.options,
         settingsRepository.practiceAids
-    ) { state, beat, upperBeat, options, aids ->
+    ) { state, (beat, upperBeat, beatCount), options, aids ->
         MiniMetronomeState(
             settings = state.settings,
             // 메트로놈 탭에서 켠 폴리리듬은 이 항목의 메트로놈이 아니다.
@@ -111,6 +110,7 @@ class SessionViewModel @Inject constructor(
             isPolyrhythm = options.isPolyrhythm,
             polyrhythm = state.polyrhythm,
             upperBeat = upperBeat,
+            beatCount = beatCount,
             canSaveToSong = options.song != null
         )
     }

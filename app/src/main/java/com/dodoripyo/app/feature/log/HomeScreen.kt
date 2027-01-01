@@ -74,6 +74,7 @@ fun HomeScreen(
     LaunchedEffect(uiState.isLoading) {
         if (!uiState.isLoading) onLoaded()
     }
+    LaunchedEffect(uiState.seen) { uiState.seen?.let(viewModel::onShown) }
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -129,7 +130,7 @@ internal fun HomeContent(uiState: HomeUiState, actions: HomeActions) {
             InstrumentCard(uiState, actions)
             if (uiState.hasRecords) {
                 uiState.character?.let { CharacterCard(it, uiState.today, uiState.hasActiveSession) }
-                StreakCard(uiState.streak)
+                StreakCard(uiState.streak, uiState.celebration?.streakFrom)
                 GrassCard(uiState, actions.onGrassFilter) { actions.onOpenList(uiState.grassInstrumentId, it) }
             } else {
                 EmptyCard()

@@ -1,5 +1,14 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,9 +28,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoMotion
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.Sand
@@ -214,15 +231,47 @@ internal fun CategoryChip(name: String, isSong: Boolean) {
     )
 }
 
-/** 쉬는 동안의 남은 시간. */
+/**
+ * 쉬는 동안의 남은 시간. 펼쳐지며 나오고, 끝나면 접힌다. 바탕은 저장된 끝 시각으로 계산한 남은 시간만큼만 칠한다.
+ * 접히는 동안에도 간격이 남지 않게 위 여백을 안에 둔다.
+ */
 @Composable
-internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, onSkip: () -> Unit) {
-    if (clock.phase(now) != SessionPhase.RESTING) return
+internal fun RestBanner(clock: SessionClock, now: Long, restSeconds: Int, onExtend: () -> Unit, onSkip: () -> Unit) {
+    val isResting = clock.phase(now) == SessionPhase.RESTING
+    AnimatedVisibility(
+        visible = isResting,
+        enter = expandVertically(DodoMotion.expand()) + fadeIn(DodoMotion.expand()),
+        exit = shrinkVertically(DodoMotion.expand()) + fadeOut(DodoMotion.expand())
+    ) {
+        // 건너뛰어 접히는 동안에는 마지막으로 보이던 시간을 둔다.
+        val shown = remember { longArrayOf(0L) }
+        if (isResting) shown[0] = clock.restRemainingMs(now)
+        RestContent(shown[0], restSeconds, onExtend, onSkip, Modifier.padding(top = DodoSpacing.medium))
+    }
+}
+
+@Composable
+private fun RestContent(
+    remainingMs: Long,
+    restSeconds: Int,
+    onExtend: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier
+) {
     val colors = MaterialTheme.colorScheme
+    // 화면을 다시 그리는 사이를 이어 준다.
+    val left = animateFloatAsState(
+        restFraction(remainingMs, restSeconds),
+        tween(REST_TICK_MS, easing = LinearEasing),
+        label = "rest"
+    )
+    val track = colors.primaryContainer.copy(alpha = 0.4f)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .background(colors.primaryContainer, RoundedCornerShape(DodoRadius.card))
+            .clip(RoundedCornerShape(DodoRadius.card))
+            .background(track)
+            .drawBehind { drawRect(colors.primaryContainer, size = Size(size.width * left.value, size.height)) }
             .padding(horizontal = DodoSpacing.card, vertical = DodoSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),
         verticalAlignment = Alignment.CenterVertically
@@ -234,10 +283,12 @@ internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, on
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onPrimaryContainer
             )
+            val seconds = remainingSeconds(remainingMs)
             Text(
-                text = numberText(formatTime(remainingSeconds(clock.restRemainingMs(now)))),
+                text = numberText(formatTime(seconds)),
                 style = MaterialTheme.typography.titleLarge,
-                color = colors.onPrimaryContainer
+                color = colors.onPrimaryContainer,
+                modifier = Modifier.popOnLastSeconds(seconds)
             )
         }
         DodoButton(
@@ -255,4 +306,33 @@ internal fun RestBanner(clock: SessionClock, now: Long, onExtend: () -> Unit, on
             )
         ) { Text(stringResource(R.string.session_skip_rest)) }
     }
+}
+
+/** 마지막 3초는 1초마다 한 번 커졌다 돌아온다. */
+@Composable
+private fun Modifier.popOnLastSeconds(seconds: Int): Modifier {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(seconds) {
+        if (seconds in 1..LAST_SECONDS) {
+            scale.snapTo(LAST_SECOND_SCALE)
+            scale.animateTo(1f, DodoMotion.expand())
+        }
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+        transformOrigin = TransformOrigin(0f, 0.5f)
+    }
+}
+
+private const val LAST_SECONDS = 3
+private const val LAST_SECOND_SCALE = 1.2f
+
+/** 연습 화면이 시각을 다시 읽는 간격. */
+private const val REST_TICK_MS = 250
+
+/** 휴식이 얼마나 남았는지(0~1). 휴식을 늘려 처음보다 길어지면 가득 찬 것으로 본다. */
+internal fun restFraction(remainingMs: Long, restSeconds: Int): Float {
+    val total = restSeconds * 1000L
+    return if (total <= 0) 1f else (remainingMs.toFloat() / total).coerceIn(0f, 1f)
 }

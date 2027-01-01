@@ -1,5 +1,11 @@
 package com.dodoripyo.app.feature.tuner
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,12 +20,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
@@ -36,7 +46,9 @@ import com.dodoripyo.app.core.designsystem.PretendardFontFamily
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.A4_HZ_RANGE
 import com.dodoripyo.app.domain.model.NoteNaming
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** 상태 문구, 음 이름, Hz와 센트, 바늘 게이지. 소리가 없어도 높이가 변하지 않는다. */
 @Composable
@@ -44,6 +56,7 @@ internal fun ReadingCard(uiState: TunerUiState) {
     val note = uiState.note
     val frequency = uiState.frequency
     val tuning = uiState.tuning
+    val joy = rememberInTuneJoy(uiState.inTuneCount)
     DodoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
@@ -64,6 +77,12 @@ internal fun ReadingCard(uiState: TunerUiState) {
                     Tuning.IN_TUNE -> MaterialTheme.colorScheme.primary
                     Tuning.LOW, Tuning.HIGH -> OffPitch
                     null -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.graphicsLayer {
+                    // 커졌다가 제자리로 돌아온다.
+                    val scale = 1f + STATUS_POP * sin(joy() * PI.toFloat())
+                    scaleX = scale
+                    scaleY = scale
                 }
             )
             NoteText(note, uiState.naming)
@@ -76,9 +95,26 @@ internal fun ReadingCard(uiState: TunerUiState) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            TunerGauge(cents = note?.cents?.toFloat(), isInTune = tuning == Tuning.IN_TUNE)
+            TunerGauge(cents = note?.cents?.toFloat(), isInTune = tuning == Tuning.IN_TUNE, joy = joy)
         }
     }
+}
+
+private const val JOY_MS = 400
+private const val STATUS_POP = 0.15f
+
+/** 음이 맞아 [count]가 늘면 0에서 1까지 한 번 간다. 화면을 열 때는 움직이지 않는다. */
+@Composable
+private fun rememberInTuneJoy(count: Int): () -> Float {
+    val joy = remember { Animatable(1f) }
+    val seen = remember { intArrayOf(count) }
+    LaunchedEffect(count) {
+        if (count <= seen[0]) return@LaunchedEffect
+        seen[0] = count
+        joy.snapTo(0f)
+        joy.animateTo(1f, tween(JOY_MS))
+    }
+    return { joy.value }
 }
 
 @Composable
@@ -87,11 +123,26 @@ private fun NoteText(note: Note?, naming: NoteNaming) {
         if (naming == NoteNaming.SOLFEGE) R.array.note_names_solfege else R.array.note_names_letter
     )
     val large = MaterialTheme.typography.displayMedium
+    // 숫자용 글꼴에는 한글이 없다.
+    val style = if (naming == NoteNaming.SOLFEGE) large.copy(fontFamily = PretendardFontFamily) else large
+    // 음이 바뀌면 앞 이름과 겹쳐 바뀐다. 센트만 달라질 때는 그대로다.
+    AnimatedContent(
+        targetState = note,
+        transitionSpec = { fadeIn(tween(NOTE_MS)) togetherWith fadeOut(tween(NOTE_MS)) using null },
+        contentAlignment = Alignment.Center,
+        contentKey = { it?.copy(cents = 0.0) },
+        label = "note"
+    ) { shown -> NoteName(shown, names.toList(), style) }
+}
+
+private const val NOTE_MS = 100
+
+@Composable
+private fun NoteName(note: Note?, names: List<String>, style: TextStyle) {
     Row {
         Text(
-            text = note?.let { noteName(it, names.toList()) } ?: stringResource(R.string.tuner_no_note),
-            // 숫자용 글꼴에는 한글이 없다.
-            style = if (naming == NoteNaming.SOLFEGE) large.copy(fontFamily = PretendardFontFamily) else large,
+            text = note?.let { noteName(it, names) } ?: stringResource(R.string.tuner_no_note),
+            style = style,
             color = if (note == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )

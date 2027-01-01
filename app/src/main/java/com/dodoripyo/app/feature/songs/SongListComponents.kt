@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.songs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,9 +120,9 @@ internal fun SongCard(
     onToggleFavorite: (() -> Unit)?,
     folders: List<String> = emptyList()
 ) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.clickable(onClick = onClick).padding(DodoSpacing.card),
+            modifier = Modifier.padding(DodoSpacing.card),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)) {

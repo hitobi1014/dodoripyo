@@ -55,6 +55,7 @@ class SessionMetronome @Inject constructor(
     val state get() = engine.state
     val currentBeat get() = engine.currentBeat
     val currentUpperBeat get() = engine.currentUpperBeat
+    val beatCount get() = engine.beatCount
 
     /**
      * 메트로놈이 울리는 중일 때의 BPM. 세트 기록에 남긴다. 구간 재생 중이면 1구간의 BPM이다.

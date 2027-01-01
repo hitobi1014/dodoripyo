@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +37,10 @@ fun LicensesScreen(onBack: () -> Unit) {
         DodoTopBar(stringResource(R.string.settings_licenses), stringResource(R.string.back), onBack)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
             items(OPEN_SOURCES) { source ->
-                DodoCard(modifier = Modifier.fillMaxWidth().clickable { openedIndex = OPEN_SOURCES.indexOf(source) }) {
+                DodoCard(
+                    onClick = { openedIndex = OPEN_SOURCES.indexOf(source) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(modifier = Modifier.padding(DodoSpacing.card)) {
                         Text(text = stringResource(source.name), style = MaterialTheme.typography.titleSmall)
                         Text(

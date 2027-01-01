@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -60,10 +59,9 @@ internal fun CategoryCard(
     leading: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit
 ) {
-    DodoCard(modifier = modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .clickable(enabled = onClick != null) { onClick?.invoke() }
                 .height(REORDER_ROW_HEIGHT)
                 .padding(start = if (leading == null) DodoSpacing.card else DodoSpacing.tiny, end = DodoSpacing.card),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small),

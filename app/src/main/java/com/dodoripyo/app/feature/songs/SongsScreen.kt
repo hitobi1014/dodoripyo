@@ -34,6 +34,7 @@ import com.dodoripyo.app.core.designsystem.ListHeading
 import com.dodoripyo.app.core.designsystem.ScrollToTopOnSearch
 import com.dodoripyo.app.core.designsystem.SongSectionTitle
 import com.dodoripyo.app.core.designsystem.coachTarget
+import com.dodoripyo.app.core.designsystem.listMotion
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -138,21 +139,26 @@ fun SongsScreen(
                     }
                 }
                 // 즐겨찾기가 없으면 제목 없이 늘어놓는다.
+                val isMoving = filter.query.isBlank()
                 val hasFavorites = uiState.sections.any { it.isFavorite }
                 uiState.sections.forEach { section ->
                     if (hasFavorites) {
-                        item(key = "s-${section.isFavorite}") { SongSectionTitle(section.isFavorite) }
+                        item(key = "s-${section.isFavorite}") {
+                            Box(listMotion(isMoving)) { SongSectionTitle(section.isFavorite) }
+                        }
                     }
                     items(section.songs, key = { it.id }) { song ->
                         val isArchived = song.archivedAt != null
-                        SongCard(
-                            song = song,
-                            // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
-                            onClick = { if (isArchived) onEditSong(song.id) else viewModel.onSongSelect(song) },
-                            onEdit = { onEditSong(song.id) },
-                            onToggleFavorite = { viewModel.onToggleFavorite(song) }.takeUnless { isArchived },
-                            folders = uiState.folderNames[song.id].orEmpty()
-                        )
+                        Box(listMotion(isMoving)) {
+                            SongCard(
+                                song = song,
+                                // 보관한 곡은 눌러도 적용하지 않고 편집 화면(보관 취소)을 연다.
+                                onClick = { if (isArchived) onEditSong(song.id) else viewModel.onSongSelect(song) },
+                                onEdit = { onEditSong(song.id) },
+                                onToggleFavorite = { viewModel.onToggleFavorite(song) }.takeUnless { isArchived },
+                                folders = uiState.folderNames[song.id].orEmpty()
+                            )
+                        }
                     }
                 }
             }

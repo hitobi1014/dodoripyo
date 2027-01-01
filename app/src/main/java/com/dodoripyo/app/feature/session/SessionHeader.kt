@@ -1,5 +1,6 @@
 package com.dodoripyo.app.feature.session
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -50,14 +52,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.CheckMark
+import com.dodoripyo.app.core.designsystem.DodoMotion
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoRadius
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.numberText
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.SessionEntry
+import kotlin.math.roundToInt
 
 private val TabHeight = 48.dp
 private val TabMaxWidth = 200.dp
@@ -76,14 +83,21 @@ internal class HeaderActions(
 
 /** 화면 위쪽. 첫 줄은 접기, 항목 탭, 몇 번째 항목인지(누르면 목록). 둘째 줄은 시간, 끝낸 세트, 종료. */
 @Composable
-internal fun SessionHeader(session: ActiveSession, now: Long, instrumentName: String, actions: HeaderActions) {
+internal fun SessionHeader(
+    session: ActiveSession,
+    now: Long,
+    instrumentName: String,
+    /** 지금 보이는 쪽. 미는 동안에는 두 항목 사이의 값이다. */
+    pagerPosition: () -> Float,
+    actions: HeaderActions
+) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
         Row(modifier = Modifier.fillMaxWidth().height(TabHeight), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = actions.onCollapse, modifier = Modifier.padding(start = DodoSpacing.tiny)) {
                 Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.session_collapse))
             }
-            EntryTabs(session, actions.onSelectEntry, Modifier.weight(1f))
+            EntryTabs(session, pagerPosition, actions.onSelectEntry, Modifier.weight(1f))
             if (session.entries.isNotEmpty()) ItemCount(session, actions.onOpenItems)
         }
         HorizontalDivider(color = colors.outlineVariant)
@@ -105,23 +119,42 @@ internal fun SessionHeader(session: ActiveSession, now: Long, instrumentName: St
 
 /** 항목 이름 탭. 지금 항목이 늘 보이게 따라 굴러가고, 더 있는 쪽의 끝을 흐린다. */
 @Composable
-private fun EntryTabs(session: ActiveSession, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun EntryTabs(session: ActiveSession, pagerPosition: () -> Float, onSelect: (Int) -> Unit, modifier: Modifier) {
     val scroll = rememberScrollState()
     val currentIndex = session.clock.currentIndex
     val currentId = session.entries.getOrNull(currentIndex)?.id
-    // 탭마다의 왼쪽 끝.
-    val starts = remember { mutableStateMapOf<String, Int>() }
-    val target = currentId?.let { starts[it] }
+    // 탭마다의 왼쪽 끝과 너비.
+    val bounds = remember { mutableStateMapOf<String, TabBounds>() }
+    val target = currentId?.let { bounds[it] }?.start
     // 앞 항목의 끝을 조금 남겨, 되돌아갈 항목이 있음을 보인다.
     val peek = with(LocalDensity.current) { PeekWidth.roundToPx() }
     LaunchedEffect(target) { if (target != null) scroll.animateScrollTo((target - peek).coerceAtLeast(0)) }
-    Row(modifier = modifier.fillMaxHeight().fadingEdges(scroll).horizontalScroll(scroll)) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .fadingEdges(scroll)
+            .horizontalScroll(scroll)
+            .drawBehind {
+                // 화면을 미는 만큼 밑줄도 옆 탭으로 가고 길이가 바뀐다.
+                val tabs = session.entries.map { bounds[it.id] ?: return@drawBehind }
+                val under = tabUnderline(tabs, pagerPosition()) ?: return@drawBehind
+                val line = 3.dp.toPx()
+                drawRect(
+                    color = accent,
+                    topLeft = Offset(under.start.toFloat(), size.height - line),
+                    size = Size(under.width.toFloat(), line)
+                )
+            }
+    ) {
         session.entries.forEachIndexed { index, entry ->
             EntryTab(
                 entry = entry,
                 isCurrent = index == currentIndex,
                 onClick = { onSelect(index) },
-                modifier = Modifier.onGloballyPositioned { starts[entry.id] = it.positionInParent().x.toInt() }
+                modifier = Modifier.onGloballyPositioned {
+                    bounds[entry.id] = TabBounds(it.positionInParent().x.toInt(), it.size.width)
+                }
             )
         }
     }
@@ -131,32 +164,19 @@ private fun EntryTabs(session: ActiveSession, onSelect: (Int) -> Unit, modifier:
 private fun EntryTab(entry: SessionEntry, isCurrent: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val color = if (isCurrent) colors.onSurface else colors.onSurfaceVariant
-    val accent = colors.primary
+    val done = animateFloatAsState(if (entry.isAllDone) 1f else 0f, DodoMotion.base(), label = "tabDone")
     val doneText = stringResource(R.string.session_tab_done, entry.name)
     Box(
         modifier = modifier
             .fillMaxHeight()
             .selectable(selected = isCurrent, role = Role.Tab, onClick = onClick)
             .semantics { if (entry.isAllDone) contentDescription = doneText }
-            .drawBehind {
-                if (!isCurrent) return@drawBehind
-                val line = 3.dp.toPx()
-                drawRect(accent, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
-            }
     ) {
         Row(
             modifier = Modifier.align(Alignment.Center).padding(horizontal = DodoSpacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (entry.isAllDone) {
-                Icon(
-                    painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            CheckMark({ done.value }, colors.primary, Modifier.unfoldWidth(DodoSpacing.tiny) { done.value }.size(16.dp))
             Text(
                 text = entry.name,
                 style = MaterialTheme.typography.titleSmall,
@@ -167,6 +187,25 @@ private fun EntryTab(entry: SessionEntry, isCurrent: Boolean, onClick: () -> Uni
             )
         }
     }
+}
+
+/** [fraction]만큼만 자리를 차지한다. 다 펼쳐지면 뒤에 [gap]만큼 띄운다. */
+private fun Modifier.unfoldWidth(gap: Dp, fraction: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val width = ((placeable.width + gap.toPx()) * fraction()).roundToInt()
+    layout(width, placeable.height) { placeable.place(0, 0) }
+}
+
+internal data class TabBounds(val start: Int, val width: Int)
+
+/** [position]번째(사이면 소수) 탭 아래에 그을 밑줄. */
+internal fun tabUnderline(tabs: List<TabBounds>, position: Float): TabBounds? {
+    if (tabs.isEmpty()) return null
+    val at = position.coerceIn(0f, tabs.lastIndex.toFloat())
+    val from = tabs[at.toInt()]
+    val to = tabs[(at.toInt() + 1).coerceAtMost(tabs.lastIndex)]
+    val fraction = at - at.toInt()
+    return TabBounds(lerp(from.start, to.start, fraction), lerp(from.width, to.width, fraction))
 }
 
 private fun Modifier.fadingEdges(scroll: ScrollState): Modifier =

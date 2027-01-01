@@ -31,10 +31,11 @@ private const val MAX_CENTS = 50f
 
 /**
  * ±50센트 바늘 게이지. 가운데 ±10센트가 맞은 구간이다.
+ * 음이 맞아 [joy]가 0에서 1로 가는 동안 가운데 구간이 한 번 번진다.
  * [cents]가 null이면 바늘을 그리지 않는다. 맞으면 accent와 번짐, 어긋나면 offPitch 색이다.
  */
 @Composable
-internal fun TunerGauge(cents: Float?, isInTune: Boolean, modifier: Modifier = Modifier) {
+internal fun TunerGauge(cents: Float?, isInTune: Boolean, modifier: Modifier = Modifier, joy: () -> Float = { 1f }) {
     val position by animateFloatAsState(
         targetValue = (cents ?: 0f).coerceIn(-MAX_CENTS, MAX_CENTS),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -50,6 +51,16 @@ internal fun TunerGauge(cents: Float?, isInTune: Boolean, modifier: Modifier = M
             fun x(value: Float) = center.x + half * value / MAX_CENTS
             bar(colors.surfaceVariant, x(-MAX_CENTS), x(MAX_CENTS), 4.dp)
             val zone = IN_TUNE_CENTS.toFloat()
+            val spread = joy()
+            if (spread < 1f) {
+                val grow = 1f + spread
+                bar(
+                    colors.primary.copy(alpha = 0.6f * (1f - spread)),
+                    x(-zone * grow),
+                    x(zone * grow),
+                    12.dp * (1f + spread * 3)
+                )
+            }
             bar(colors.primaryContainer, x(-zone), x(zone), 12.dp)
             needle(colors.primary, center.x, 2.dp, 48.dp)
             if (cents != null) {

@@ -20,6 +20,9 @@ class BeatEventQueue(private val capacity: Int = 64) {
     private var read = 0L
     private var audibleBeat = NONE
 
+    /** 지금까지 들린 박의 수. 한 마디가 한 박이면 [beatAt]의 값이 그대로여서 새 박인지는 이것으로 안다. */
+    val audibleCount: Long get() = read
+
     /** 마지막으로 [beatAt]이 돌려준 박의 BPM. */
     var audibleBpm = 0
         private set

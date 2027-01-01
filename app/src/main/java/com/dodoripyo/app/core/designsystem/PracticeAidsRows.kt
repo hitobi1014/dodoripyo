@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.model.PracticeAids
@@ -72,9 +71,13 @@ internal fun CountInRow(bars: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun TrainerSheet(trainer: TempoTrainer, onChange: (TempoTrainer) -> Unit, onDismiss: () -> Unit) {
     PickerSheet(stringResource(R.string.metronome_trainer), onDismiss) {
+        val onTap = rememberToggleHaptic(trainer.isOn)
         DodoSettingRow(
             label = stringResource(R.string.metronome_trainer_use),
-            modifier = Modifier.clickable { onChange(trainer.copy(isOn = !trainer.isOn)) }
+            modifier = Modifier.clickable {
+                onTap()
+                onChange(trainer.copy(isOn = !trainer.isOn))
+            }
         ) {
             DodoSwitch(checked = trainer.isOn, onCheckedChange = { onChange(trainer.copy(isOn = it)) })
         }
@@ -104,12 +107,7 @@ private fun Stepper(label: Int, value: Int, steps: List<Int>, onChange: (Int) ->
             verticalAlignment = Alignment.CenterVertically
         ) {
             steps.forEach { StepButton(name, -it) { onChange(value - it) } }
-            Text(
-                text = numberText(value.toString()),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(56.dp)
-            )
+            RollingNumber(value, MaterialTheme.typography.titleLarge, Modifier.width(56.dp))
             steps.reversed().forEach { StepButton(name, it) { onChange(value + it) } }
         }
     }

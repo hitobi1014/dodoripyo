@@ -1,6 +1,5 @@
 package com.dodoripyo.app.feature.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.FavoriteButton
 import com.dodoripyo.app.core.designsystem.InstrumentChips
 import com.dodoripyo.app.core.designsystem.SheetAction
+import com.dodoripyo.app.core.designsystem.listMotion
 import com.dodoripyo.app.domain.model.Routine
 import com.dodoripyo.app.domain.model.estimatedSeconds
 
@@ -111,21 +111,24 @@ fun RoutinesContent(
                             section.isFavorite -> stringResource(R.string.routines_favorites)
                             else -> section.folder ?: stringResource(R.string.routines_no_folder)
                         }
-                        Text(text = title, style = MaterialTheme.typography.titleSmall)
+                        Text(text = title, style = MaterialTheme.typography.titleSmall, modifier = listMotion())
                     }
                 }
                 section.routines.forEach { routine ->
                     item(key = routine.id) {
                         val copyName = stringResource(R.string.routine_copy_name, routine.name)
-                        RoutineCard(
-                            routine = routine,
-                            instrumentName = uiState.instruments.firstOrNull { it.id == routine.instrumentId }?.name,
-                            onClick = { onEditRoutine(routine.id) },
-                            onToggleFavorite = { viewModel.onToggleFavorite(routine.id, !routine.favorite) },
-                            onDuplicate = { viewModel.onDuplicate(routine.id, copyName) },
-                            onArchive = { archivingId = routine.id },
-                            onStart = { startingId = routine.id }
-                        )
+                        val instrumentName = uiState.instruments.firstOrNull { it.id == routine.instrumentId }?.name
+                        Box(listMotion()) {
+                            RoutineCard(
+                                routine = routine,
+                                instrumentName = instrumentName,
+                                onClick = { onEditRoutine(routine.id) },
+                                onToggleFavorite = { viewModel.onToggleFavorite(routine.id, !routine.favorite) },
+                                onDuplicate = { viewModel.onDuplicate(routine.id, copyName) },
+                                onArchive = { archivingId = routine.id },
+                                onStart = { startingId = routine.id }
+                            )
+                        }
                     }
                 }
             }
@@ -168,9 +171,9 @@ private fun RoutineCard(
             ?: stringResource(R.string.routine_no_estimate)
     ).joinToString(" · ")
 
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+    DodoCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(DodoSpacing.card),
+            modifier = Modifier.fillMaxWidth().padding(DodoSpacing.card),
             verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

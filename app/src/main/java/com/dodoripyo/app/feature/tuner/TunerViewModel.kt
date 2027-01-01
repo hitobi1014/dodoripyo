@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,7 +33,7 @@ class TunerViewModel @Inject constructor(
     private var isVisible = false
     private var hasRequested = false
 
-    val uiState: StateFlow<TunerUiState> = combine(
+    private val reading = combine(
         permission,
         engine.reading,
         engine.failed,
@@ -46,7 +47,13 @@ class TunerViewModel @Inject constructor(
             naming = settings.noteNaming,
             a4Hz = settings.a4Hz
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TunerUiState())
+    }
+
+    val uiState: StateFlow<TunerUiState> = combine(
+        reading,
+        reading.map { it.note }.inTuneCounts()
+    ) { state, count -> state.copy(inTuneCount = count) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TunerUiState())
 
     /** 화면이 보이기 시작했다. 처음이면 권한을 묻고, 허용돼 있으면 듣기 시작한다. */
     fun onScreenStart(granted: Boolean, showRationale: Boolean) {

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -26,6 +26,7 @@ import com.dodoripyo.app.domain.model.SessionEntry
 internal fun ItemPager(
     uiState: SessionUiState,
     viewModel: SessionViewModel,
+    pagerState: PagerState,
     modifier: Modifier = Modifier,
     miniMetronome: @Composable (entry: SessionEntry, isCurrent: Boolean) -> Unit
 ) {
@@ -33,7 +34,6 @@ internal fun ItemPager(
     val entries = session.entries
     if (entries.isEmpty()) return
     val currentIndex = session.clock.currentIndex.coerceIn(0, entries.lastIndex)
-    val pagerState = rememberPagerState(initialPage = currentIndex) { entries.size }
     val latestIndex by rememberUpdatedState(currentIndex)
     // 효과 안에서 쓰는 값이라 처음 그린 때의 값에 묶이지 않게 한다. (연습 중에 항목을 더하면 개수가 바뀐다.)
     val latestCount by rememberUpdatedState(entries.size)
@@ -72,25 +72,34 @@ internal fun ItemPager(
                 onRemove = { viewModel.onOpen(SessionDialog.RemoveItem(entry.id)) }
             )
             // 항목을 바꾸면 세트 목록의 상태를 새로 만든다.
+            // 휴식 배너는 접힐 때 간격까지 함께 줄도록 세트 목록과 한 묶음으로 둔다.
             key(entry.id) {
-                SetList(
-                    entry = entry,
-                    clock = session.clock,
-                    now = uiState.now,
-                    actions = SetActions(
-                        onSetDone = viewModel::onSetDone,
-                        onStartTimer = viewModel::onStartSetTimer,
-                        onCancelTimer = viewModel::onCancelSetTimer,
-                        onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
-                        onRemoveSet = viewModel::onRemoveSet,
-                        onAddSet = { viewModel.onAddSet(entry.id, it) },
-                        onRemoveLastSet = { viewModel.onRemoveLastSet(entry.id, it) },
-                        onCompleteAll = { viewModel.onCompleteAll(entry.id, it) },
-                        onPickChapters = { viewModel.onOpen(SessionDialog.Chapters(entry.id)) }
+                Column {
+                    SetList(
+                        entry = entry,
+                        clock = session.clock,
+                        now = uiState.now,
+                        actions = SetActions(
+                            onSetDone = viewModel::onSetDone,
+                            onStartTimer = viewModel::onStartSetTimer,
+                            onCancelTimer = viewModel::onCancelSetTimer,
+                            onEdit = { viewModel.onOpen(SessionDialog.EditSet(it)) },
+                            onRemoveSet = viewModel::onRemoveSet,
+                            onAddSet = { viewModel.onAddSet(entry.id, it) },
+                            onRemoveLastSet = { viewModel.onRemoveLastSet(entry.id, it) },
+                            onCompleteAll = { viewModel.onCompleteAll(entry.id, it) },
+                            onPickChapters = { viewModel.onOpen(SessionDialog.Chapters(entry.id)) }
+                        )
                     )
-                )
+                    RestBanner(
+                        clock = session.clock,
+                        now = uiState.now,
+                        restSeconds = entry.restSeconds,
+                        onExtend = viewModel::onExtendRest,
+                        onSkip = viewModel::onSkipRest
+                    )
+                }
             }
-            RestBanner(session.clock, uiState.now, viewModel::onExtendRest, viewModel::onSkipRest)
             miniMetronome(entry, isCurrent)
         }
     }

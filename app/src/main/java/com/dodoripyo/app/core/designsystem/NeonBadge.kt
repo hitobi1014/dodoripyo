@@ -1,11 +1,8 @@
 package com.dodoripyo.app.core.designsystem
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.util.lerp
 import com.dodoripyo.app.domain.progress.AchievementType
 
 /** 업적 아이콘 하나. 48×48 자리에 그린 네온관 두 가닥이다. */
@@ -35,25 +33,19 @@ private val GlowLayers = listOf(11f to 0.06f, 8f to 0.10f, 5.5f to 0.18f, 3.8f t
 fun NeonBadge(type: AchievementType, isLit: Boolean, modifier: Modifier = Modifier) =
     NeonBadge(type, if (isLit) 1f else 0f, modifier)
 
-/** 새로 얻은 업적. 네온사인을 켤 때처럼 두 번 깜빡인 뒤 켜진다. */
+/** 새로 얻은 업적. [progress]가 0에서 1로 가는 동안 네온사인을 켤 때처럼 두 번 깜빡인 뒤 켜진다. */
 @Composable
-fun NeonBadgeTurningOn(type: AchievementType, modifier: Modifier = Modifier) {
-    val light = remember { Animatable(0f) }
-    LaunchedEffect(type) {
-        light.animateTo(
-            1f,
-            keyframes {
-                durationMillis = 900
-                0f at 250
-                0.9f at 310
-                0.1f at 380
-                0.8f at 520
-                0.2f at 600
-                1f at 900
-            }
-        )
-    }
-    NeonBadge(type, light.value, modifier)
+fun NeonBadgeTurningOn(type: AchievementType, progress: () -> Float, modifier: Modifier = Modifier) =
+    NeonBadge(type, flicker(progress()), modifier)
+
+// 때와 밝기. 사이는 곧게 잇는다.
+private val Flicker = listOf(0f to 0f, 0.2f to 0f, 0.3f to 0.9f, 0.4f to 0.1f, 0.55f to 0.8f, 0.65f to 0.2f, 1f to 1f)
+
+private fun flicker(progress: Float): Float {
+    val next = Flicker.indexOfFirst { it.first >= progress }.coerceAtLeast(1)
+    val (from, dim) = Flicker[next - 1]
+    val (to, bright) = Flicker[next]
+    return lerp(dim, bright, ((progress - from) / (to - from)).coerceIn(0f, 1f))
 }
 
 @Composable

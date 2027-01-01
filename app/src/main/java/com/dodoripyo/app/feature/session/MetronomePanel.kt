@@ -49,6 +49,8 @@ import com.dodoripyo.app.core.designsystem.TempoMarking
 import com.dodoripyo.app.core.designsystem.TempoMarkingButton
 import com.dodoripyo.app.core.designsystem.chapterText
 import com.dodoripyo.app.core.designsystem.labelRes
+import com.dodoripyo.app.core.designsystem.rememberTapRing
+import com.dodoripyo.app.core.designsystem.tapRing
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.SessionEntry
 import com.dodoripyo.app.domain.model.SessionPhase
@@ -158,7 +160,9 @@ internal fun ColumnScope.MetronomeBody(
                 accents = state.settings.resolvedAccents(),
                 current = state.beat.takeIf { state.isPlaying },
                 onTap = actions::onBeatTap,
-                height = 36.dp
+                height = 36.dp,
+                beatCount = state.beatCount,
+                beatMs = state.settings.beatMsFor(state.bpm)
             )
         }
     }
@@ -214,7 +218,14 @@ private fun TempoRow(state: MiniMetronomeState, actions: SessionMetronomeActions
             TempoMarkingButton(stringResource(marking.labelRes), marking, actions::onBpmSet)
         }
         BpmSlider(state.bpm, actions::onBpmSet, Modifier.weight(1f))
-        DodoOutlinedButton(onClick = actions::onTapTempo) { Text(stringResource(R.string.metronome_tap)) }
+        val ring = rememberTapRing()
+        DodoOutlinedButton(
+            onClick = {
+                ring.play()
+                actions.onTapTempo()
+            },
+            modifier = Modifier.tapRing(ring)
+        ) { Text(stringResource(R.string.metronome_tap)) }
     }
 }
 

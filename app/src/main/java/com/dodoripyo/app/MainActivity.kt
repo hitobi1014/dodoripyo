@@ -8,10 +8,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
+import com.dodoripyo.app.core.designsystem.LocalHapticScope
 import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.navigation.DodoripyoApp
 import com.dodoripyo.app.navigation.LaunchViewModel
@@ -47,14 +49,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             val accent by themeViewModel.accent.collectAsStateWithLifecycle()
+            val hapticScope by themeViewModel.hapticScope.collectAsStateWithLifecycle()
             // 저장한 색을 읽기 전에 그리면 기본 색이 잠깐 보인다. 그동안은 창 바탕만 둔다.
             accent?.let {
                 DODORIPYOTheme(accent = it.color) {
-                    DodoripyoApp(
-                        openSessionRequests = openSessions,
-                        openHomeRequests = openHomes,
-                        launchViewModel = launchViewModel
-                    )
+                    CompositionLocalProvider(LocalHapticScope provides hapticScope) {
+                        DodoripyoApp(
+                            openSessionRequests = openSessions,
+                            openHomeRequests = openHomes,
+                            launchViewModel = launchViewModel
+                        )
+                    }
                 }
             }
         }

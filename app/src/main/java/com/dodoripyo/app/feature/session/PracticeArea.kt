@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,12 @@ private const val EXPAND_MS = 380
 
 /** 연습 항목과, 그 위로 늘어나는 메트로놈. 헤더와 하단 버튼 사이만 덮어 세트를 바로 끝낼 수 있다. */
 @Composable
-internal fun PracticeArea(uiState: SessionUiState, viewModel: SessionViewModel, modifier: Modifier = Modifier) {
+internal fun PracticeArea(
+    uiState: SessionUiState,
+    viewModel: SessionViewModel,
+    pagerState: PagerState,
+    modifier: Modifier = Modifier
+) {
     val session = uiState.session ?: return
     val current = uiState.currentEntry ?: return
     val actions = viewModel.metronomeActions
@@ -52,6 +58,7 @@ internal fun PracticeArea(uiState: SessionUiState, viewModel: SessionViewModel, 
         ItemPager(
             uiState = uiState,
             viewModel = viewModel,
+            pagerState = pagerState,
             // 덮인 항목은 화면 읽기에서도 뺀다.
             modifier = if (isPanelVisible) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()
         ) { entry, isCurrent ->

@@ -50,16 +50,26 @@ class HomeViewModel @Inject constructor(
         HomeData(records, active, archived, defaultId, routines, hasSession, streakMinutes, homeIcon)
     }
 
+    // 앱을 켠 동안만 기억한다. 새로 열었을 때는 움직이지 않는다.
+    private val seen = MutableStateFlow<HomeSeen?>(null)
+
     val uiState: StateFlow<HomeUiState> = combine(data, pickedId, grassInstrumentId) {
             data,
             picked,
             filter
         ->
         homeUiState(data, picked, filter, clock)
+    }.combine(seen) { state, seen ->
+        state.copy(celebration = state.seen?.let { homeCelebration(seen, it) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), HomeUiState())
 
     private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
+
+    /** 오늘의 값을 화면이 보여 줬다. 같은 값으로 다시 오면 움직이지 않는다. */
+    fun onShown(shown: HomeSeen) {
+        seen.value = shown
+    }
 
     fun onPickInstrument(id: String) {
         pickedId.value = id

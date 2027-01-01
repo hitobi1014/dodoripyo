@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.instruments
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +42,7 @@ import com.dodoripyo.app.core.designsystem.InstrumentPickerSheet
 import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.core.designsystem.hoursText
 import com.dodoripyo.app.core.designsystem.instrumentColor
+import com.dodoripyo.app.core.designsystem.listMotion
 import com.dodoripyo.app.domain.model.Instrument
 
 @Composable
@@ -105,7 +105,7 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
                 item { Muted(stringResource(R.string.instruments_empty)) }
             }
             items(uiState.instruments, key = { it.id }) { instrument ->
-                InstrumentRow(instrument, onClick = { editingId = instrument.id }) {
+                InstrumentRow(instrument, onClick = { editingId = instrument.id }, modifier = listMotion()) {
                     if (instrument.id == uiState.defaultInstrumentId) {
                         Muted(stringResource(R.string.instruments_default))
                     }
@@ -114,7 +114,7 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
             if (uiState.archived.isNotEmpty()) {
                 item { Muted(stringResource(R.string.instruments_archived)) }
                 items(uiState.archived, key = { it.id }) { instrument ->
-                    InstrumentRow(instrument, onClick = null) {
+                    InstrumentRow(instrument, onClick = null, modifier = listMotion()) {
                         TextButton(onClick = { viewModel.onUnarchive(instrument.id) }) {
                             Text(stringResource(R.string.instruments_unarchive))
                         }
@@ -166,11 +166,15 @@ private fun DeleteDialog(target: InstrumentDeletion, onConfirm: () -> Unit, onDi
 }
 
 @Composable
-private fun InstrumentRow(instrument: Instrument, onClick: (() -> Unit)?, trailing: @Composable () -> Unit) {
-    DodoCard(modifier = Modifier.fillMaxWidth()) {
+private fun InstrumentRow(
+    instrument: Instrument,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit
+) {
+    DodoCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .clickable(enabled = onClick != null) { onClick?.invoke() }
                 .heightIn(min = 64.dp)
                 .padding(horizontal = DodoSpacing.card),
             horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),

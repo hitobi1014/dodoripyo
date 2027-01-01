@@ -1,12 +1,11 @@
 package com.dodoripyo.app.data.repository
 
-import com.dodoripyo.app.domain.model.LevelUp
 import com.dodoripyo.app.domain.model.ManualEntry
 import com.dodoripyo.app.domain.model.PracticeRecord
 import com.dodoripyo.app.domain.model.PracticeReminder
 import com.dodoripyo.app.domain.model.SessionSavedResult
 import com.dodoripyo.app.domain.progress.AchievementStats
-import com.dodoripyo.app.domain.progress.LevelCalculator
+import com.dodoripyo.app.domain.progress.LevelGain
 import com.dodoripyo.app.domain.progress.ManualEntryError
 import com.dodoripyo.app.domain.progress.ReminderCalculator
 import com.dodoripyo.app.domain.progress.StreakCalculator
@@ -74,13 +73,13 @@ class SaveSessionUseCase @Inject constructor(
             ),
             now
         )
-        val levelUp = levelUp(totalXp(before), totalXp(after))
+        val level = LevelGain.of(totalXp(before), totalXp(after))
         return SessionSavedResult(
             gainedXp = totalXp(after) - totalXp(before),
-            levelUp = levelUp,
+            level = level,
             newAchievements = achievements,
-            canOfferHome = levelUp != null &&
-                canOfferHome(settings.homeIcon, levelUp.fromLevel, levelUp.progress.level),
+            canOfferHome = level.isLevelUp &&
+                canOfferHome(settings.homeIcon, level.before.level, level.after.level),
             reminderOffer = reminderOffer(settings.reminder, streak, after)
         )
     }
@@ -97,10 +96,4 @@ class SaveSessionUseCase @Inject constructor(
     }
 
     private fun totalXp(records: List<PracticeRecord>) = XpCalculator.totalXp(records.map { it.toSessionRecord() })
-
-    private fun levelUp(beforeXp: Int, afterXp: Int): LevelUp? {
-        val from = LevelCalculator.progress(beforeXp).level
-        val progress = LevelCalculator.progress(afterXp)
-        return if (progress.level > from) LevelUp(from, progress) else null
-    }
 }

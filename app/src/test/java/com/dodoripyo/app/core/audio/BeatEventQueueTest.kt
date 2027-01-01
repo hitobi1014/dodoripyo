@@ -22,4 +22,18 @@ class BeatEventQueueTest {
 
         assertEquals(1, queue.beatAt(10_000))
     }
+
+    @Test
+    fun `한 마디가 한 박이어도 들린 박의 수는 늘어난다`() {
+        val queue = BeatEventQueue()
+        queue.offer(frame = 0, beat = 0)
+        queue.offer(frame = 100, beat = 0)
+
+        assertEquals(0, queue.beatAt(0))
+        assertEquals(1, queue.audibleCount)
+        assertEquals(0, queue.beatAt(99))
+        assertEquals(1, queue.audibleCount)
+        assertEquals(0, queue.beatAt(100))
+        assertEquals(2, queue.audibleCount)
+    }
 }
