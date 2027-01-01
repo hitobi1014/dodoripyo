@@ -70,7 +70,9 @@ class BeatRenderer(
     private val sequencer: BeatSequencer,
     private val live: LiveMetronome,
     private val clips: ClickClips,
-    private val events: BeatEventQueue
+    private val events: BeatEventQueue,
+    /** 소리가 난 때. 박 사이의 분할도 담고, 소리 없는 박은 담지 않는다. */
+    private val clicks: BeatEventQueue = BeatEventQueue()
 ) : ClickRenderer {
     private var framesFilled = 0L
     private var untilNextClick = 0
@@ -102,6 +104,9 @@ class BeatRenderer(
                 sequencer.songBar
             )
         }
-        sequencer.level?.let { voice.start(clips.get(settings.sound, it)) }
+        sequencer.level?.let {
+            voice.start(clips.get(settings.sound, it))
+            clicks.offer(framesFilled, sequencer.beatIndex)
+        }
     }
 }

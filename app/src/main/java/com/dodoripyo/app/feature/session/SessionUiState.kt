@@ -1,6 +1,9 @@
 package com.dodoripyo.app.feature.session
 
+import com.dodoripyo.app.core.designsystem.MicPermission
+import com.dodoripyo.app.core.designsystem.PitchReading
 import com.dodoripyo.app.domain.model.ActiveSession
+import com.dodoripyo.app.domain.model.Instrument
 import com.dodoripyo.app.domain.model.ItemGroup
 import com.dodoripyo.app.domain.model.ItemNote
 import com.dodoripyo.app.domain.model.MetronomeSettings
@@ -37,7 +40,7 @@ data class SessionUiState(
     val session: ActiveSession? = null,
     /** 화면을 그리는 시각. 경과 시간은 저장한 시각과의 차이로 계산한다. */
     val now: Long = 0,
-    val instrumentName: String = "",
+    val instrument: Instrument? = null,
     val pickerGroups: List<ItemGroup> = emptyList(),
     val dialog: SessionDialog? = null,
     val shouldAskNotification: Boolean = false,
@@ -49,10 +52,19 @@ data class SessionUiState(
     /** 항목마다의 메모. 키는 연습 항목 id이고 최근 것부터다. */
     val notes: Map<String, List<ItemNote>> = emptyMap(),
     /** 세트 시트에서 최근 기록을 펼쳤을 때 보여 줄 기록. */
-    val recentRecords: List<RecentRecord> = emptyList()
+    val recentRecords: List<RecentRecord> = emptyList(),
+    val tuner: SessionTunerState = SessionTunerState()
 ) {
     val currentEntry: SessionEntry? get() = session?.let { it.entries.getOrNull(it.clock.currentIndex) }
 }
+
+/** 연습 중 튜너. */
+data class SessionTunerState(
+    val isOn: Boolean = false,
+    val permission: MicPermission = MicPermission.UNKNOWN,
+    val micFailed: Boolean = false,
+    val pitch: PitchReading = PitchReading()
+)
 
 data class MiniMetronomeState(
     val settings: MetronomeSettings = MetronomeSettings(),

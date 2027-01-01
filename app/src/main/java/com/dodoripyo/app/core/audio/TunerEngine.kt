@@ -32,19 +32,30 @@ class TunerEngine @Inject constructor() {
     private var session: AtomicBoolean? = null
     private var thread: Thread? = null
 
+    // 튜너 탭과 연습 화면이 같은 엔진을 쓴다. 화면이 바뀔 때 먼저 떠나는 쪽이 새 화면의 마이크를 끄지 않게 한다.
+    private var owner: Any? = null
+
+    /** [owner] 화면이 듣기 시작한다. 이미 듣고 있으면 넘겨받는다. */
     @Synchronized
-    fun start() {
+    fun start(owner: Any) {
+        this.owner = owner
         if (session?.get() == true) return
-        stop()
+        close()
         _failed.value = false
         val running = AtomicBoolean(true)
         session = running
         thread = Thread({ runCaptureLoop(running) }, "TunerAudio").also { it.start() }
     }
 
-    /** 돌아오기 전에 마이크를 놓는다. */
+    /** 돌아오기 전에 마이크를 놓는다. 다른 화면이 넘겨받았으면 그대로 둔다. */
     @Synchronized
-    fun stop() {
+    fun stop(owner: Any) {
+        if (this.owner !== owner) return
+        this.owner = null
+        close()
+    }
+
+    private fun close() {
         session?.set(false)
         thread?.join(STOP_JOIN_TIMEOUT_MS)
         session = null

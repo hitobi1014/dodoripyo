@@ -1,5 +1,6 @@
 package com.dodoripyo.app.core.audio
 
+import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.Rhythm
 import com.dodoripyo.app.domain.model.TempoSection
@@ -11,7 +12,8 @@ import org.junit.Test
 class BeatRendererTest {
     private val live = LiveMetronome().apply { settings = MetronomeSettings(bpm = 120, beatsPerBar = 2) }
     private val events = BeatEventQueue()
-    private val renderer = BeatRenderer(BeatSequencer(48_000), live, ClickClips(48_000), events)
+    private val clicks = BeatEventQueue()
+    private val renderer = BeatRenderer(BeatSequencer(48_000), live, ClickClips(48_000), events, clicks)
 
     private fun render(frames: Int) = ShortArray(frames).also { renderer.render(it) }
 
@@ -38,5 +40,22 @@ class BeatRendererTest {
         assertTrue(after.all { it == 0.toShort() })
         assertEquals(1, events.beatAt(100_000))
         assertEquals(1, events.audibleSongBar)
+    }
+
+    @Test
+    fun `소리가 난 때마다 클릭으로 남기고 소리 없는 박은 남기지 않는다`() {
+        live.settings = live.settings.copy(rhythm = Rhythm.EIGHTH)
+        render(48_000)
+        events.beatAt(47_999)
+        clicks.beatAt(47_999)
+        assertEquals(2, events.audibleCount)
+        assertEquals(4, clicks.audibleCount)
+
+        live.settings = live.settings.copy(rhythm = Rhythm.QUARTER, accents = List(2) { BeatAccent.MUTE })
+        render(48_000)
+        events.beatAt(95_999)
+        clicks.beatAt(95_999)
+        assertEquals(4, events.audibleCount)
+        assertEquals(4, clicks.audibleCount)
     }
 }

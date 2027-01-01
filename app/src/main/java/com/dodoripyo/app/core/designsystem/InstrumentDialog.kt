@@ -1,6 +1,7 @@
 package com.dodoripyo.app.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,12 +17,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import com.dodoripyo.app.R
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.InstrumentKey
 
-/** 악기 직접 등록([instrument]가 null)·수정 창. 새 악기는 [initialName]과 [initialColor]로 시작한다. */
+/**
+ * 악기 직접 등록([instrument]가 null)·수정 창. 새 악기는 [initialName]과 [initialColor]로 시작한다.
+ * 새 악기의 조는 직접 고르기 전까지 이름을 따르고, 모르는 이름이면 C다.
+ */
 @Composable
 fun InstrumentDialog(
     instrument: Instrument?,
-    onSave: (String, Int) -> Unit,
+    onSave: (name: String, color: Int, key: InstrumentKey) -> Unit,
     onDismiss: () -> Unit,
     isDefault: Boolean = false,
     onSetDefault: () -> Unit = {},
@@ -34,6 +39,9 @@ fun InstrumentDialog(
     var color by rememberSaveable(instrument?.id) {
         mutableIntStateOf((instrument?.let { instrumentColor(it.color) } ?: initialColor).toArgb())
     }
+    var pickedKey by rememberSaveable(instrument?.id) { mutableStateOf<InstrumentKey?>(null) }
+    val savedKey = instrument.resolvedKey()
+    val key = pickedKey ?: if (instrument == null) instrumentKeyOf(name, instrumentKeyNames()) else savedKey
     val title = if (instrument == null) R.string.instruments_custom else R.string.instruments_edit
 
     DodoDialog(
@@ -41,7 +49,7 @@ fun InstrumentDialog(
         title = stringResource(title),
         confirm = DodoDialogAction(
             text = stringResource(R.string.save),
-            onClick = { onSave(name, color) },
+            onClick = { onSave(name, color, key) },
             enabled = name.isNotBlank()
         ),
         cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss)
@@ -51,6 +59,10 @@ fun InstrumentDialog(
             onValueChange = { name = it },
             label = stringResource(R.string.instruments_name)
         )
+        Column {
+            DodoSelectRow(stringResource(R.string.tuner_key), key, instrumentKeyOptions(), { pickedKey = it })
+            Caption(stringResource(R.string.instruments_key_hint))
+        }
         ColorSwatches(
             colors = InstrumentColors,
             descriptions = InstrumentColors.indices.map {

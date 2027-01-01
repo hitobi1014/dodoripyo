@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.session
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.core.audio.ClickPreviewPlayer
+import com.dodoripyo.app.core.audio.TunerEngine
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.data.repository.ItemNoteRepository
 import com.dodoripyo.app.data.repository.PracticeItemRepository
@@ -51,6 +52,7 @@ class SessionViewModel @Inject constructor(
     private val notifier: SessionNotifier,
     private val metronome: SessionMetronome,
     private val previewPlayer: ClickPreviewPlayer,
+    tunerEngine: TunerEngine,
     private val time: Clock
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SessionDialog?>(null)
@@ -71,11 +73,11 @@ class SessionViewModel @Inject constructor(
 
     private val pickerGroups = instrumentId.flatMapLatest { itemRepository.observePickerGroups(it) }
 
-    private val instrumentName = combine(
+    private val instrument = combine(
         instrumentId,
         instrumentRepository.observeInstruments(),
         instrumentRepository.observeArchivedInstruments()
-    ) { id, active, archived -> (active + archived).firstOrNull { it.id == id }?.name.orEmpty() }
+    ) { id, active, archived -> (active + archived).firstOrNull { it.id == id } }
 
     private val currentEntry = repository.observeActive()
         .map { session -> session?.let { it.entries.getOrNull(it.clock.currentIndex) } }
@@ -115,10 +117,13 @@ class SessionViewModel @Inject constructor(
         )
     }
 
+    /** 연습 중 튜너. */
+    internal val tuner = SessionTuner(viewModelScope, tunerEngine, settingsRepository, metronome.clickCount)
+
     private val base: Flow<SessionUiState> = combine(
         repository.observeActive(),
         ticker,
-        instrumentName,
+        instrument,
         pickerGroups,
         combine(dialog, shouldAskNotification) { open, ask -> open to ask }
     ) { session, now, instrument, groups, (open, ask) ->
@@ -130,14 +135,19 @@ class SessionViewModel @Inject constructor(
         miniMetronome,
         combine(previous, notes) { record, itemNotes -> record to itemNotes },
         recentRecords,
-        settingsRepository.settings.map { it.isMiniMetronomeExpanded }.distinctUntilChanged()
-    ) { state, mini, (record, itemNotes), recent, isExpanded ->
+        combine(
+            settingsRepository.settings.map { it.isMiniMetronomeExpanded }.distinctUntilChanged(),
+            tuner.state,
+            ::Pair
+        )
+    ) { state, mini, (record, itemNotes), recent, (isExpanded, tunerState) ->
         state.copy(
             metronome = mini,
             previous = record,
             notes = itemNotes,
             recentRecords = recent,
-            isMetronomeExpandedByDefault = isExpanded
+            isMetronomeExpandedByDefault = isExpanded,
+            tuner = tunerState
         )
     }.onEach { state ->
         // 화면을 보는 동안 세트 타이머가 끝나면 바로 체크한다.
@@ -313,7 +323,10 @@ class SessionViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() = previewPlayer.stop()
+    override fun onCleared() {
+        previewPlayer.stop()
+        tuner.onScreenStop()
+    }
 
     private fun edit(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

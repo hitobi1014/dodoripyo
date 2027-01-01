@@ -10,8 +10,10 @@ data class AppSettings(
     val defaultInstrumentId: String? = null,
     val a4Hz: Int = 440,
     val noteNaming: NoteNaming = NoteNaming.LETTER,
-    /** 튜너에서 고른 악기의 조. null이면 기본 악기를 따라간다. */
+    /** 튜너 탭에서 직접 고른 악기의 조. null이면 연습 중인 악기나 기본 악기를 따라간다. */
     val tunerKey: InstrumentKey? = null,
+    /** 연습 화면의 튜너를 켜 두었는지. */
+    val isSessionTunerOn: Boolean = false,
     val defaultSound: ClickSound = ClickSound.CLICK,
     val volume: Float = 1f,
     val accent: AccentColor = AccentColor.MINT,

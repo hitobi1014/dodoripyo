@@ -167,3 +167,10 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
         db.execSQL("UPDATE session_item SET memo = NULL WHERE memo IS NOT NULL")
     }
 }
+
+/** 악기에 조를 더한다. 있던 악기는 비워 두고 이름에 맞는 조로 보여 준다. */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE instrument ADD COLUMN instrument_key TEXT")
+    }
+}

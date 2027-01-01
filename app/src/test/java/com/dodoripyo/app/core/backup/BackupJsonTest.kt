@@ -20,7 +20,8 @@ class BackupJsonTest {
                     name = "name",
                     color = 7,
                     archivedAt = 1_700_000_000_000,
-                    updatedAt = 1_700_000_000_000
+                    updatedAt = 1_700_000_000_000,
+                    key = "B_FLAT"
                 )
             ),
             songs = listOf(
@@ -188,6 +189,7 @@ class BackupJsonTest {
             metronomeSongId = "song",
             homeIcon = "HARP",
             tunerKey = "B_FLAT",
+            sessionTunerOn = true,
             reminder = BackupReminder(on = true, minuteOfDay = 1170, days = listOf(1, 3))
         )
     )

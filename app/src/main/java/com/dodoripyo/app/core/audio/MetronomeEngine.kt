@@ -58,6 +58,11 @@ class MetronomeEngine @Inject constructor() {
     /** 이번 재생에서 들린 박의 순번. [currentBeat]가 같은 값이어도 새 박마다 바뀐다. */
     val beatCount: StateFlow<Long> = _beatCount.asStateFlow()
 
+    private val _clickCount = MutableStateFlow(0L)
+
+    /** 실제로 들린 클릭의 수. 분할도 센다. 튜너가 클릭 소리를 거를 때 쓴다. */
+    val clickCount: StateFlow<Long> = _clickCount.asStateFlow()
+
     private val live = LiveMetronome()
 
     // 화면 동기화 스레드가 BPM을 올릴 때도 쓴다. start/stop의 락을 함께 쓰면 정지할 때 서로 기다린다.
@@ -200,14 +205,15 @@ class MetronomeEngine @Inject constructor() {
         }
 
         val beatEvents = BeatEventQueue()
+        val clicks = BeatEventQueue()
         val clips = clipsFor(sampleRate)
         val renderer: ClickRenderer = if (isPolyrhythm) {
-            PolyrhythmRenderer(PolyrhythmSequencer(sampleRate, countInBars), live, clips, beatEvents)
+            PolyrhythmRenderer(PolyrhythmSequencer(sampleRate, countInBars), live, clips, beatEvents, clicks)
         } else {
-            BeatRenderer(BeatSequencer(sampleRate, countInBars, plan), live, clips, beatEvents)
+            BeatRenderer(BeatSequencer(sampleRate, countInBars, plan), live, clips, beatEvents, clicks)
         }
         track.play()
-        val syncThread = Thread({ runBeatSync(running, track, sampleRate, beatEvents) }, "MetronomeBeatSync")
+        val syncThread = Thread({ runBeatSync(running, track, sampleRate, beatEvents, clicks) }, "MetronomeBeatSync")
         syncThread.start()
         // 끝까지 친 뒤에는 트랙에 남은 소리가 다 나갈 만큼 무음을 더 넣고 멈춘다.
         var framesToDrain = track.bufferSizeInFrames + chunkFrames
@@ -229,7 +235,13 @@ class MetronomeEngine @Inject constructor() {
         cachedClips?.takeIf { it.sampleRate == sampleRate } ?: ClickClips(sampleRate).also { cachedClips = it }
 
     // 버퍼에 쓴 시점이 아니라 실제로 소리가 나는 시점에 맞춰 현재 박을 내보낸다.
-    private fun runBeatSync(running: AtomicBoolean, track: AudioTrack, sampleRate: Int, events: BeatEventQueue) {
+    private fun runBeatSync(
+        running: AtomicBoolean,
+        track: AudioTrack,
+        sampleRate: Int,
+        events: BeatEventQueue,
+        clicks: BeatEventQueue
+    ) {
         val timestamp = AudioTimestamp()
         while (running.get()) {
             val played = if (track.getTimestamp(timestamp)) {
@@ -237,6 +249,8 @@ class MetronomeEngine @Inject constructor() {
             } else {
                 track.playbackHeadPosition.toLong()
             }
+            clicks.beatAt(played)
+            if (clicks.audibleCount > 0) _clickCount.value = clicks.audibleCount
             val beat = events.beatAt(played)
             if (beat != BeatEventQueue.NONE && running.get()) {
                 _currentBeat.value = beat

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dodoripyo.app.data.repository.InstrumentRepository
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.InstrumentKey
+import com.dodoripyo.app.domain.model.NewInstrument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,15 +28,15 @@ class InstrumentsViewModel @Inject constructor(private val repository: Instrumen
         InstrumentsUiState(false, instruments, archived, defaultId, deleting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), InstrumentsUiState())
 
-    /** 이미 있는 이름이면 새로 만들지 않는다. */
-    fun onAdd(name: String, color: Int) {
-        if (name.isBlank()) return
-        viewModelScope.launch { repository.addOrRestore(name, color) }
+    /** 이름과 조가 같은 악기가 있으면 새로 만들지 않는다. */
+    fun onAdd(new: NewInstrument) {
+        if (new.name.isBlank()) return
+        viewModelScope.launch { repository.addOrRestore(new) }
     }
 
-    fun onSave(id: String, name: String, color: Int) {
+    fun onSave(id: String, name: String, color: Int, key: InstrumentKey) {
         if (name.isBlank()) return
-        viewModelScope.launch { repository.update(id, name, color) }
+        viewModelScope.launch { repository.update(id, name, color, key) }
     }
 
     fun onArchive(id: String) {

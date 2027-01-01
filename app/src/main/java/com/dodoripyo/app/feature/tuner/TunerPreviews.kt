@@ -6,12 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.dodoripyo.app.core.audio.NoteMapper
 import com.dodoripyo.app.core.designsystem.DODORIPYOTheme
+import com.dodoripyo.app.core.designsystem.MicPermission
+import com.dodoripyo.app.core.designsystem.PitchReading
 import com.dodoripyo.app.domain.model.InstrumentKey
 
 private fun reading(frequency: Double) = TunerUiState(
     permission = MicPermission.GRANTED,
-    frequency = frequency,
-    note = NoteMapper.map(frequency, 440.0)
+    pitch = PitchReading(frequency, NoteMapper.map(frequency, 440.0))
 )
 
 @Composable

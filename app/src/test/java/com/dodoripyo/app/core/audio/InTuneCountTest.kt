@@ -1,7 +1,6 @@
-package com.dodoripyo.app.feature.tuner
+package com.dodoripyo.app.core.audio
 
 import app.cash.turbine.test
-import com.dodoripyo.app.core.audio.Note
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList

@@ -10,6 +10,7 @@ import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.domain.model.ActiveSession
 import com.dodoripyo.app.domain.model.BeatAccent
 import com.dodoripyo.app.domain.model.ClickSound
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
 import com.dodoripyo.app.domain.model.Rhythm
@@ -27,7 +28,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SessionRepositoryTest : DaoTest() {
-    private val repository by lazy { SessionRepository(db, Clock.systemUTC()) }
+    private val repository by lazy { SessionRepository(db, Clock.systemUTC(), emptySettings) }
 
     @Before
     fun insertRoutine() = runTest {
@@ -43,6 +44,19 @@ class SessionRepositoryTest : DaoTest() {
     private suspend fun active(): ActiveSession = requireNotNull(repository.observeActive().first())
 
     private suspend fun session(id: String) = requireNotNull(db.practiceSessionDao().observeById(id).first())
+
+    @Test
+    fun newPracticeForgetsTunerKeyPickedByHand() = runTest {
+        emptySettings.setTunerKey(InstrumentKey.F)
+
+        repository.start("instrument", now = 1_000)
+
+        assertEquals(null, emptySettings.settings.first().tunerKey)
+        // 이미 하는 중인 연습으로 돌아갈 때는 그대로 둔다.
+        emptySettings.setTunerKey(InstrumentKey.F)
+        repository.start("instrument", now = 2_000)
+        assertEquals(InstrumentKey.F, emptySettings.settings.first().tunerKey)
+    }
 
     @Test
     fun routineStartCopiesEntriesAndLaterEditsDoNotChangeThem() = runTest {
@@ -92,7 +106,7 @@ class SessionRepositoryTest : DaoTest() {
         repository.pause(now = 11_000)
 
         // 앱이 종료됐다가 한 시간 뒤에 다시 켜진 상황.
-        val restored = SessionRepository(db, Clock.systemUTC())
+        val restored = SessionRepository(db, Clock.systemUTC(), emptySettings)
         val clock = requireNotNull(restored.observeActive().first()).clock
         assertEquals(SessionPhase.PAUSED, clock.phase(3_600_000))
         assertEquals(10_000, clock.elapsedMs(3_600_000))
@@ -182,7 +196,7 @@ class SessionRepositoryTest : DaoTest() {
         assertEquals(false, active().entries[0].sets[0].isDone)
 
         // 목표 3초가 지난 뒤 앱을 다시 켠 상황.
-        SessionRepository(db, Clock.systemUTC()).completeSetTimer(now = 600_000)
+        SessionRepository(db, Clock.systemUTC(), emptySettings).completeSetTimer(now = 600_000)
 
         assertTrue(active().entries[0].sets[0].isDone)
         assertNull(active().clock.setTimerSetId)

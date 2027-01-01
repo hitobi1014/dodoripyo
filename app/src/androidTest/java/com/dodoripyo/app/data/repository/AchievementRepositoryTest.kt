@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.category
+import com.dodoripyo.app.core.database.createEmptySettings
 import com.dodoripyo.app.core.database.instrument
 import com.dodoripyo.app.core.database.practiceItem
 import com.dodoripyo.app.core.database.song
@@ -21,7 +22,7 @@ class AchievementRepositoryTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val repository = AchievementRepository(db)
-    private val sessions = SessionRepository(db, Clock.systemUTC())
+    private val sessions = SessionRepository(db, Clock.systemUTC(), createEmptySettings())
 
     @After
     fun close() = db.close()

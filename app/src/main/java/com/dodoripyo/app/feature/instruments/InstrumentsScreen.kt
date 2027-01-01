@@ -3,6 +3,7 @@ package com.dodoripyo.app.feature.instruments
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dodoripyo.app.R
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoCard
 import com.dodoripyo.app.core.designsystem.DodoDialog
 import com.dodoripyo.app.core.designsystem.DodoDialogAction
@@ -42,7 +44,9 @@ import com.dodoripyo.app.core.designsystem.InstrumentPickerSheet
 import com.dodoripyo.app.core.designsystem.color
 import com.dodoripyo.app.core.designsystem.hoursText
 import com.dodoripyo.app.core.designsystem.instrumentColor
+import com.dodoripyo.app.core.designsystem.labelRes
 import com.dodoripyo.app.core.designsystem.listMotion
+import com.dodoripyo.app.core.designsystem.resolvedKey
 import com.dodoripyo.app.domain.model.Instrument
 
 @Composable
@@ -55,8 +59,8 @@ fun InstrumentsScreen(onBack: () -> Unit, viewModel: InstrumentsViewModel = hilt
         InstrumentDialog(
             instrument = target,
             isDefault = target.id == uiState.defaultInstrumentId,
-            onSave = { name, color ->
-                viewModel.onSave(target.id, name, color)
+            onSave = { name, color, key ->
+                viewModel.onSave(target.id, name, color, key)
                 editingId = null
             },
             onSetDefault = {
@@ -181,11 +185,10 @@ private fun InstrumentRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.size(20.dp).background(instrumentColor(instrument.color), CircleShape))
-            Text(
-                text = instrument.name,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = instrument.name, style = MaterialTheme.typography.titleSmall)
+                Caption(stringResource(instrument.resolvedKey().labelRes))
+            }
             trailing()
         }
     }

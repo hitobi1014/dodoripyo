@@ -104,6 +104,7 @@ class SettingsRepositoryTest {
         repository.setStreakMinMinutes(20)
         repository.setLastTab(AppTab.TUNER)
         repository.setMiniMetronomeExpanded(false)
+        repository.setSessionTunerOn(true)
         repository.setHomeIcon(LevelIcon.VIOLIN)
 
         val expected = AppSettings(
@@ -117,6 +118,7 @@ class SettingsRepositoryTest {
             streakMinMinutes = 20,
             lastTab = AppTab.TUNER,
             isMiniMetronomeExpanded = false,
+            isSessionTunerOn = true,
             homeIcon = LevelIcon.VIOLIN
         )
         assertEquals(expected, repository.settings.first())

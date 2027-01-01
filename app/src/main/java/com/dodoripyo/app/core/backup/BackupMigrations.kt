@@ -43,7 +43,9 @@ internal val backupMigrations: Map<Int, BackupMigration> = mapOf(
     // 12 → 13: 연습마다 하나이던 항목 메모가 이력이 되었다. DB의 11 → 12 변환과 같게 옮긴다.
     12 to ::moveItemMemosToNotes,
     // 13 → 14: 튜너에서 고른 악기의 조가 생겼다. 기본값(기본 악기를 따라감)이 있어 손댈 것이 없다.
-    13 to { root -> root }
+    13 to { root -> root },
+    // 14 → 15: 악기의 조와 연습 중 튜너를 켰는지가 생겼다. 조가 없으면 이름으로 정하므로 손댈 것이 없다.
+    14 to { root -> root }
 )
 
 private fun moveItemMemosToNotes(root: JsonObject): JsonObject {

@@ -5,7 +5,9 @@ import androidx.room.withTransaction
 import com.dodoripyo.app.core.database.AppDatabase
 import com.dodoripyo.app.core.database.entity.InstrumentEntity
 import com.dodoripyo.app.domain.model.Instrument
+import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.InstrumentUsage
+import com.dodoripyo.app.domain.model.NewInstrument
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -36,25 +38,33 @@ class InstrumentRepository @Inject constructor(
             settings.defaultInstrumentId?.takeIf { id -> instruments.any { it.id == id } }
         }
 
-    suspend fun add(name: String, color: Int): String {
+    suspend fun add(name: String, color: Int, key: InstrumentKey? = null): String {
         val id = UUID.randomUUID().toString()
-        instrumentDao.insert(InstrumentEntity(id, name.trim(), color, null, System.currentTimeMillis()))
+        instrumentDao.insert(InstrumentEntity(id, name.trim(), color, null, System.currentTimeMillis(), key))
         ensureDefault()
         return id
     }
 
-    /** 같은 이름의 악기가 있으면 그것을 쓰고(보관했으면 되살린다), 없으면 만든다. 악기의 id를 돌려준다. */
-    suspend fun addOrRestore(name: String, color: Int): String {
-        val sameName: (InstrumentEntity) -> Boolean = { it.name.trim().equals(name.trim(), ignoreCase = true) }
-        instrumentDao.observeActive().first().firstOrNull(sameName)?.let { return it.id }
-        val archived = instrumentDao.observeArchived().first().firstOrNull(sameName) ?: return add(name, color)
+    /** 이름과 조가 같은 악기가 있으면 그것을 쓰고(보관했으면 되살린다), 없으면 만든다. 악기의 id를 돌려준다. */
+    suspend fun addOrRestore(new: NewInstrument): String {
+        val isSame: (InstrumentEntity) -> Boolean = {
+            it.name.trim().equals(new.name.trim(), ignoreCase = true) && (it.key ?: new.keyByName) == new.key
+        }
+        instrumentDao.observeActive().first().firstOrNull(isSame)?.let { return it.id }
+        val archived = instrumentDao.observeArchived().first().firstOrNull(isSame)
+            ?: return add(new.name, new.color, new.key)
         unarchive(archived.id)
         return archived.id
     }
 
-    suspend fun update(id: String, name: String, color: Int) {
+    suspend fun update(id: String, name: String, color: Int, key: InstrumentKey) {
         val current = instrumentDao.observeById(id).first() ?: return
-        instrumentDao.update(current.copy(name = name.trim(), color = color, updatedAt = System.currentTimeMillis()))
+        instrumentDao.update(
+            current.copy(name = name.trim(), color = color, key = key, updatedAt = System.currentTimeMillis())
+        )
+        // 기본 악기의 조를 바꾸면 튜너 탭도 그 조를 따른다.
+        val isDefault = settingsRepository.settings.first().defaultInstrumentId == id
+        if (isDefault && current.key != key) settingsRepository.clearTunerKey()
     }
 
     suspend fun archive(id: String) {
@@ -97,5 +107,5 @@ class InstrumentRepository @Inject constructor(
         settingsRepository.setDefaultInstrumentId(active.firstOrNull()?.id)
     }
 
-    private fun InstrumentEntity.toInstrument() = Instrument(id, name, color)
+    private fun InstrumentEntity.toInstrument() = Instrument(id, name, color, key)
 }

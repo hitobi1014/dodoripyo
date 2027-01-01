@@ -67,6 +67,12 @@ fun SessionScreen(
         onResult = viewModel::onNotificationPermissionResult
     )
 
+    val tunerActions = rememberSessionTunerActions(
+        tuner = viewModel.tuner,
+        state = uiState.tuner,
+        isPracticing = session.isRunning
+    )
+
     // 위쪽 탭의 밑줄이 화면을 미는 손가락을 따라가도록 헤더와 함께 쓴다.
     val pagerState = rememberPagerState(initialPage = session.clock.currentIndex) { session.entries.size }
 
@@ -78,7 +84,7 @@ fun SessionScreen(
         SessionHeader(
             session = session,
             now = uiState.now,
-            instrumentName = uiState.instrumentName,
+            instrumentName = uiState.instrument?.name.orEmpty(),
             pagerPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
             actions = HeaderActions(
                 onCollapse = onCollapse,
@@ -110,11 +116,18 @@ fun SessionScreen(
                     }
                 }
             } else {
-                PracticeArea(uiState, viewModel, pagerState, Modifier.weight(1f))
+                TunerArea(
+                    uiState = uiState,
+                    actions = tunerActions,
+                    onMetronomeToggle = { viewModel.metronomeActions.onToggle() },
+                    modifier = Modifier.weight(1f)
+                ) { PracticeArea(uiState, viewModel, pagerState, it) }
             }
             if (entry != null) {
                 SessionBottomBar(
                     session = session,
+                    isTunerOn = uiState.tuner.isOn,
+                    onTunerToggle = tunerActions.onToggle,
                     onCompleteSet = { viewModel.onSetDone(it, true) },
                     onSelectEntry = viewModel::onSelectEntry,
                     onFinish = viewModel::onFinishRequest

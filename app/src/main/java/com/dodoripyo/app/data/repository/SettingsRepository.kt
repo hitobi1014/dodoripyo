@@ -109,6 +109,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             it[NOTE_NAMING] = app.noteNaming.name
             val tunerKey = app.tunerKey
             if (tunerKey == null) it.remove(TUNER_KEY) else it[TUNER_KEY] = tunerKey.name
+            it[SESSION_TUNER_ON] = app.isSessionTunerOn
             it[DEFAULT_SOUND] = app.defaultSound.name
             it[VOLUME] = app.volume.coerceIn(0f, 1f)
             it[ACCENT_COLOR] = app.accent.name
@@ -128,8 +129,12 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         }
     }
 
+    /** 기본 악기가 바뀌면 튜너 탭에서 직접 고른 조는 잊는다. */
     suspend fun setDefaultInstrumentId(id: String?) {
-        dataStore.edit { if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id }
+        dataStore.edit {
+            if (it[DEFAULT_INSTRUMENT_ID] != id) it.remove(TUNER_KEY)
+            if (id == null) it.remove(DEFAULT_INSTRUMENT_ID) else it[DEFAULT_INSTRUMENT_ID] = id
+        }
     }
 
     suspend fun setA4Hz(hz: Int) = set(A4_HZ, hz.coerceIn(A4_HZ_RANGE))
@@ -137,6 +142,13 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun setNoteNaming(naming: NoteNaming) = set(NOTE_NAMING, naming.name)
 
     suspend fun setTunerKey(key: InstrumentKey) = set(TUNER_KEY, key.name)
+
+    /** 튜너 탭이 다시 악기의 조를 따르게 한다. */
+    suspend fun clearTunerKey() {
+        dataStore.edit { it.remove(TUNER_KEY) }
+    }
+
+    suspend fun setSessionTunerOn(isOn: Boolean) = set(SESSION_TUNER_ON, isOn)
 
     suspend fun setDefaultSound(sound: ClickSound) = set(DEFAULT_SOUND, sound.name)
 
@@ -288,6 +300,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             a4Hz = this[A4_HZ]?.coerceIn(A4_HZ_RANGE) ?: defaults.a4Hz,
             noteNaming = enumOr(this[NOTE_NAMING], defaults.noteNaming),
             tunerKey = InstrumentKey.entries.firstOrNull { it.name == this[TUNER_KEY] },
+            isSessionTunerOn = this[SESSION_TUNER_ON] ?: defaults.isSessionTunerOn,
             defaultSound = enumOr(this[DEFAULT_SOUND], defaults.defaultSound),
             volume = this[VOLUME] ?: defaults.volume,
             accent = enumOr(this[ACCENT_COLOR], defaults.accent),
@@ -325,6 +338,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val A4_HZ = intPreferencesKey("a4_hz")
         val NOTE_NAMING = stringPreferencesKey("note_naming")
         val TUNER_KEY = stringPreferencesKey("tuner_key")
+        val SESSION_TUNER_ON = booleanPreferencesKey("session_tuner_on")
         val DEFAULT_SOUND = stringPreferencesKey("default_sound")
         val VOLUME = floatPreferencesKey("volume")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")

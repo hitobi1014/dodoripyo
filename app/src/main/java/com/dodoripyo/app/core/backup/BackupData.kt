@@ -17,7 +17,7 @@ data class BackupData(
     val settings: BackupSettings
 ) {
     companion object {
-        const val FORMAT_VERSION = 14
+        const val FORMAT_VERSION = 15
     }
 }
 
@@ -74,7 +74,8 @@ data class BackupSettings(
     val polyrhythm: BackupPolyrhythm = BackupPolyrhythm(),
     val homeIcon: String? = null,
     val reminder: BackupReminder = BackupReminder(),
-    val tunerKey: String? = null
+    val tunerKey: String? = null,
+    val sessionTunerOn: Boolean = false
 )
 
 /** 연습 알림. 시각은 자정부터의 분, 요일은 월요일 1 ~ 일요일 7이다. */
@@ -108,7 +109,8 @@ data class BackupInstrument(
     val name: String,
     val color: Int,
     val archivedAt: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val key: String? = null
 )
 
 @Serializable

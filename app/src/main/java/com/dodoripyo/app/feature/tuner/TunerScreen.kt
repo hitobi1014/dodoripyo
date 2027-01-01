@@ -1,13 +1,5 @@
 package com.dodoripyo.app.feature.tuner
 
-import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,11 +31,16 @@ import com.dodoripyo.app.core.designsystem.DodoSelectButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.HapticScope
 import com.dodoripyo.app.core.designsystem.LocalHapticScope
+import com.dodoripyo.app.core.designsystem.MIC_PERMISSION
+import com.dodoripyo.app.core.designsystem.MicPermission
+import com.dodoripyo.app.core.designsystem.hasMicPermission
+import com.dodoripyo.app.core.designsystem.instrumentKeyOptions
 import com.dodoripyo.app.core.designsystem.keepScreenOnWhile
+import com.dodoripyo.app.core.designsystem.openAppSettings
+import com.dodoripyo.app.core.designsystem.resolvedKey
+import com.dodoripyo.app.core.designsystem.shouldExplainMicPermission
 import com.dodoripyo.app.domain.model.InstrumentKey
 import com.dodoripyo.app.domain.model.NoteNaming
-
-private const val MIC = Manifest.permission.RECORD_AUDIO
 
 /** 화면에서 사용자가 할 수 있는 일. */
 internal data class TunerActions(
@@ -62,19 +57,15 @@ internal data class TunerActions(
 fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val showRationale = {
-        context.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, MIC) } ?: false
-    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.onPermissionResult(it, showRationale())
+        viewModel.onPermissionResult(it, context.shouldExplainMicPermission())
     }
     LaunchedEffect(Unit) {
-        viewModel.effects.collect { launcher.launch(MIC) }
+        viewModel.effects.collect { launcher.launch(MIC_PERMISSION) }
     }
     // 화면이 보이는 동안에만 마이크를 연다. 설정에서 권한을 켜고 돌아와도 여기서 다시 확인한다.
     LifecycleStartEffect(Unit) {
-        val granted = ContextCompat.checkSelfPermission(context, MIC) == PackageManager.PERMISSION_GRANTED
-        viewModel.onScreenStart(granted, showRationale())
+        viewModel.onScreenStart(context.hasMicPermission(), context.shouldExplainMicPermission())
         onStopOrDispose { viewModel.onScreenStop() }
     }
     // 진동 소리가 마이크에 들어가므로 이 화면에서는 진동하지 않는다.
@@ -96,7 +87,7 @@ fun TunerScreen(viewModel: TunerViewModel = hiltViewModel()) {
 
 @Composable
 internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
-    val key = uiState.instrumentKey()
+    val key = uiState.selectedKey ?: uiState.instrument.resolvedKey()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -121,7 +112,7 @@ internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
         }
         when (uiState.permission) {
             MicPermission.GRANTED -> if (uiState.isListening) {
-                ReadingCard(uiState, key)
+                ReadingCard(uiState.pitch, key)
             } else {
                 MicNotice(R.string.tuner_mic_failed, R.string.tuner_retry, actions.onRetry)
             }
@@ -150,11 +141,4 @@ internal fun TunerContent(uiState: TunerUiState, actions: TunerActions) {
             )
         }
     }
-}
-
-private fun Context.findActivity(): Activity? =
-    generateSequence(this) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
-
-private fun Context.openAppSettings() {
-    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 }

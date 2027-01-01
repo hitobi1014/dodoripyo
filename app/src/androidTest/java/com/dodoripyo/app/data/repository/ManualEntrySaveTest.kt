@@ -38,7 +38,7 @@ class ManualEntrySaveTest {
     private val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file })
     private val history = HistoryRepository(db)
     private val useCase = SaveSessionUseCase(
-        SessionRepository(db, clock),
+        SessionRepository(db, clock, settings),
         history,
         AchievementRepository(db),
         settings,

@@ -94,6 +94,7 @@ class BackupExporter @Inject constructor(
                 polyrhythm = settingsRepository.polyrhythm.first().toBackup(),
                 homeIcon = app.homeIcon?.name,
                 tunerKey = app.tunerKey?.name,
+                sessionTunerOn = app.isSessionTunerOn,
                 reminder = app.reminder.toBackup()
             )
         )
