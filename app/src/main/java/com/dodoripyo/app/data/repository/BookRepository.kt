@@ -7,9 +7,11 @@ import com.dodoripyo.app.core.database.entity.BookEntity
 import com.dodoripyo.app.core.database.entity.BookSectionEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemEntity
 import com.dodoripyo.app.core.database.entity.PracticeItemType
+import com.dodoripyo.app.core.database.entity.SessionStatus
 import com.dodoripyo.app.domain.model.Book
 import com.dodoripyo.app.domain.model.BookChapter
 import com.dodoripyo.app.domain.model.BookSection
+import com.dodoripyo.app.domain.model.BookUsage
 import com.dodoripyo.app.domain.model.SectionDraft
 import java.util.UUID
 import javax.inject.Inject
@@ -73,6 +75,21 @@ class BookRepository @Inject constructor(
     suspend fun archive(id: String) = setArchivedAt(id, isArchived = true)
 
     suspend fun unarchive(id: String) = setArchivedAt(id, isArchived = false)
+
+    /** 지우기 전에 알려 줄, 이 교재로 연습한 기록. */
+    suspend fun usage(id: String) = BookUsage(bookDao.countSessions(id, SessionStatus.DONE), isPracticing(id))
+
+    /**
+     * 교재를 되돌릴 수 없게 지운다. 연습 기록은 다른 항목과 섞여 있어 시간과 세트를 그대로 남긴다.
+     * 지금 연습 중인 교재면 지우지 않고 false를 돌려준다.
+     */
+    suspend fun delete(id: String): Boolean = database.withTransaction {
+        if (isPracticing(id)) return@withTransaction false
+        bookDao.delete(id, System.currentTimeMillis())
+        true
+    }
+
+    private suspend fun isPracticing(id: String): Boolean = bookDao.countSessions(id, SessionStatus.IN_PROGRESS) > 0
 
     suspend fun setChapterDone(chapterId: String, isDone: Boolean) = updateChapter(chapterId) { chapter, now ->
         chapter.copy(doneAt = if (isDone) chapter.doneAt ?: now else null)

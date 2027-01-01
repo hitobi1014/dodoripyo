@@ -48,6 +48,7 @@ class BookEditViewModel @Inject constructor(
                     isLoading = false,
                     isArchived = book.archivedAt != null,
                     form = BookForm.from(book),
+                    savedTitle = book.title,
                     savedChapterCount = book.chapters.size,
                     savedSectionIds = book.sections.map { section -> section.id }.toSet()
                 )
@@ -72,6 +73,22 @@ class BookEditViewModel @Inject constructor(
     fun onArchive() = runAndClose { bookRepository.archive(original.id) }
 
     fun onUnarchive() = runAndClose { bookRepository.unarchive(original.id) }
+
+    /** 남을 기록을 세어 확인 창을 연다. */
+    fun onDeleteRequest() {
+        if (isWorking) return
+        viewModelScope.launch {
+            val usage = bookRepository.usage(original.id)
+            state.update { it.copy(deleting = usage) }
+        }
+    }
+
+    fun onDeleteCancel() = state.update { it.copy(deleting = null) }
+
+    fun onDeleteConfirm() {
+        onDeleteCancel()
+        runAndClose { bookRepository.delete(original.id) }
+    }
 
     // 버튼을 연달아 눌러도 한 번만 처리한다.
     private fun runAndClose(block: suspend () -> Unit) {

@@ -27,10 +27,13 @@ import com.dodoripyo.app.R
 import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
 import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoDialog
+import com.dodoripyo.app.core.designsystem.DodoDialogAction
 import com.dodoripyo.app.core.designsystem.DodoOutlinedButton
 import com.dodoripyo.app.core.designsystem.DodoSpacing
 import com.dodoripyo.app.core.designsystem.DodoTextField
 import com.dodoripyo.app.core.designsystem.InstrumentSelectRow
+import com.dodoripyo.app.domain.model.BookUsage
 import kotlinx.coroutines.Dispatchers
 
 @Composable
@@ -46,6 +49,9 @@ fun BookEditScreen(onClose: () -> Unit, viewModel: BookEditViewModel = hiltViewM
     }
     if (uiState.isLoading) return
 
+    uiState.deleting?.let {
+        DeleteDialog(uiState.savedTitle, it, viewModel::onDeleteConfirm, viewModel::onDeleteCancel)
+    }
     val form = uiState.form
     Column(
         modifier = Modifier
@@ -111,12 +117,48 @@ fun BookEditScreen(onClose: () -> Unit, viewModel: BookEditViewModel = hiltViewM
             Text(stringResource(R.string.save))
         }
         if (!uiState.isNew) {
-            DodoOutlinedButton(
-                onClick = if (uiState.isArchived) viewModel::onUnarchive else viewModel::onArchive,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Text(stringResource(if (uiState.isArchived) R.string.song_unarchive else R.string.song_archive))
+            Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+                DodoOutlinedButton(
+                    onClick = if (uiState.isArchived) viewModel::onUnarchive else viewModel::onArchive,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(if (uiState.isArchived) R.string.song_unarchive else R.string.song_archive))
+                }
+                DodoOutlinedButton(
+                    onClick = viewModel::onDeleteRequest,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.book_delete))
+                }
             }
         }
     }
+}
+
+/** 사라지는 것과 남는 것을 알리고 묻는다. 연습 중인 교재는 지울 수 없다고만 알린다. */
+@Composable
+private fun DeleteDialog(title: String, usage: BookUsage, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    if (usage.isPracticing) {
+        DodoDialog(
+            onDismiss = onDismiss,
+            title = stringResource(R.string.book_delete_practicing_title),
+            confirm = DodoDialogAction(stringResource(R.string.confirm), onDismiss),
+            icon = R.drawable.ic_timer,
+            message = stringResource(R.string.instruments_delete_practicing)
+        )
+        return
+    }
+    DodoDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.book_delete_title, title),
+        confirm = DodoDialogAction(stringResource(R.string.book_delete), onConfirm, isDanger = true),
+        cancel = DodoDialogAction(stringResource(R.string.cancel), onDismiss),
+        icon = R.drawable.ic_delete,
+        message = if (usage.recordCount == 0) {
+            stringResource(R.string.book_delete_unused)
+        } else {
+            stringResource(R.string.book_delete_message, usage.recordCount)
+        }
+    )
 }

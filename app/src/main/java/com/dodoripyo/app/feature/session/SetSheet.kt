@@ -1,7 +1,6 @@
 package com.dodoripyo.app.feature.session
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,22 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,26 +34,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dodoripyo.app.R
 import com.dodoripyo.app.core.common.MAX_DURATION_MINUTES
 import com.dodoripyo.app.core.common.parseDurationInput
 import com.dodoripyo.app.core.common.toDurationText
+import com.dodoripyo.app.core.designsystem.Caption
 import com.dodoripyo.app.core.designsystem.DodoButton
+import com.dodoripyo.app.core.designsystem.DodoCard
+import com.dodoripyo.app.core.designsystem.DodoNumberField
 import com.dodoripyo.app.core.designsystem.DodoRadius
+import com.dodoripyo.app.core.designsystem.DodoSettingRow
 import com.dodoripyo.app.core.designsystem.DodoSheet
 import com.dodoripyo.app.core.designsystem.DodoSpacing
+import com.dodoripyo.app.core.designsystem.NumberInputStyle
 import com.dodoripyo.app.core.designsystem.amountText
 import com.dodoripyo.app.core.designsystem.dayText
-import com.dodoripyo.app.core.designsystem.dodoFieldColors
-import com.dodoripyo.app.core.designsystem.rememberSelectAllField
 import com.dodoripyo.app.domain.model.ItemType
 import com.dodoripyo.app.domain.model.MetronomeSettings
 import com.dodoripyo.app.domain.model.PreviousRecord
@@ -67,12 +63,19 @@ import com.dodoripyo.app.domain.model.SessionSet
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 
 private const val MAX_REPS = 999
 private const val MAX_SECONDS = MAX_DURATION_MINUTES * 60 + 59
 private const val MINUTE = 60
-private const val FIVE_MINUTES = 300
 private const val REPS_DIGITS = 3
+private val TimeSteps = listOf(-5, -1, 1, 5)
+private val ValueHeight = 72.dp
+private val BpmFieldWidth = 104.dp
+
+/** 아이콘 버튼 안쪽의 빈 자리. 보이는 테두리를 창의 여백에 맞출 때 쓴다. */
+private val MiniButtonInset = 4.dp
+private val IconButtonInset = 12.dp
 
 /** 세트를 누르면 아래에서 올라오는 시트. 값을 고치고, 최근 기록을 보고, 세트를 지운다. */
 @Composable
@@ -128,6 +131,8 @@ private fun SetEditor(
     val bpmValue = bpm.toIntOrNull()?.takeIf { it in MetronomeSettings.MIN_BPM..MetronomeSettings.MAX_BPM }
     val bpmValid = !set.isDone || bpm.isBlank() || bpmValue != null
 
+    val save = { value?.takeIf { bpmValid }?.let { viewModel.onSetSaved(set.id, it, bpmValue, set.isDone) } }
+
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = listOfNotNull(
@@ -137,28 +142,29 @@ private fun SetEditor(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = { viewModel.onRemoveSet(set.id) }) {
-            Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
-            Text(
-                text = stringResource(R.string.session_delete_action),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = DodoSpacing.tiny)
-            )
-        }
+        MiniButton(
+            icon = R.drawable.ic_delete,
+            label = R.string.session_delete_set,
+            onClick = { viewModel.onRemoveSet(set.id) },
+            modifier = Modifier.offset(x = MiniButtonInset),
+            tint = MaterialTheme.colorScheme.error
+        )
     }
 
+    // BPM 칸이 있으면 키보드의 다음 버튼이 그리로 가고, 없으면 바로 저장한다.
+    val onDone: (() -> Unit)? = if (set.isDone) null else ({ save() })
+    val valueModifier = Modifier.onFocusChanged { focused = it.hasFocus }
     if (isReps) {
         RepsInput(
             text = text,
-            isFocused = focused,
             onTextChange = { text = it.filter(Char::isDigit).take(REPS_DIGITS).trimStart('0') },
             onStep = { delta -> text = ((text.toIntOrNull() ?: 0) + delta).coerceIn(1, MAX_REPS).toString() },
-            onFocusChange = { focused = it }
+            onDone = onDone,
+            modifier = valueModifier
         )
     } else {
         TimeInput(
             text = text,
-            isFocused = focused,
             isTooLarge = tooLarge,
             onTextChange = {
                 val result = parseDurationInput(text, it)
@@ -170,259 +176,188 @@ private fun SetEditor(
                 text = seconds.toDurationText()
                 tooLarge = false
             },
-            onFocusChange = { focused = it }
+            onDone = onDone,
+            modifier = valueModifier
         )
     }
 
-    // BPM은 끝낸 세트에만 남는다.
-    if (set.isDone) {
-        val bpmField = rememberSelectAllField(bpm) { bpm = it.filter(Char::isDigit).take(REPS_DIGITS) }
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.medium,
-            value = bpmField.value,
-            onValueChange = bpmField.onValueChange,
-            interactionSource = bpmField.interactionSource,
-            label = { Text(stringResource(R.string.session_bpm_label)) },
-            isError = !bpmValid,
-            singleLine = true,
-            colors = dodoFieldColors(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().onFocusChanged { bpmField.onFocusChange(it.isFocused) }
-        )
-    }
-    if (!focused) {
-        RecentLink(previous) { viewModel.onShowRecent(set.id, entry.itemId, set.chapterId) }
+    // 값을 치는 동안에는 키보드 자리를 비운다. BPM은 끝낸 세트에만 남는다.
+    if (set.isDone || !focused) {
+        DodoCard(modifier = Modifier.fillMaxWidth()) {
+            if (set.isDone) {
+                BpmRow(bpm, isError = !bpmValid, onDone = { save() }) {
+                    bpm = it.filter(Char::isDigit).take(REPS_DIGITS)
+                }
+            }
+            if (set.isDone && !focused) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!focused) RecentRow(previous) { viewModel.onShowRecent(set.id, entry.itemId, set.chapterId) }
+        }
     }
     DodoButton(
-        onClick = { value?.let { viewModel.onSetSaved(set.id, it, bpmValue, set.isDone) } },
+        onClick = { save() },
         enabled = value != null && bpmValid,
-        modifier = Modifier.fillMaxWidth().height(DodoSpacing.xLarge)
-    ) { Text(stringResource(R.string.confirm)) }
+        modifier = Modifier.fillMaxWidth().padding(top = DodoSpacing.tiny).height(56.dp)
+    ) { Text(text = stringResource(R.string.confirm), style = MaterialTheme.typography.titleSmall) }
 }
 
+/** 숫자 칸 양옆에 같은 높이의 −, + 버튼. */
 @Composable
 private fun RepsInput(
     text: String,
-    isFocused: Boolean,
     onTextChange: (String) -> Unit,
     onStep: (Int) -> Unit,
-    onFocusChange: (Boolean) -> Unit
+    onDone: (() -> Unit)?,
+    modifier: Modifier
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DodoSpacing.tiny)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.card),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StepButton(R.drawable.ic_remove, stringResource(R.string.session_reps_minus_cd)) { onStep(-1) }
-            ValueField(
-                text,
-                isFocused,
-                false,
-                onTextChange,
-                onFocusChange,
-                Modifier.width(140.dp),
-                suffix = stringResource(R.string.session_reps_unit)
-            )
-            StepButton(R.drawable.ic_add, stringResource(R.string.session_reps_plus_cd)) { onStep(1) }
+    Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        StepButton(stringResource(R.string.session_reps_minus_cd), { onStep(-1) }, Modifier.size(ValueHeight)) {
+            Icon(painterResource(R.drawable.ic_remove), contentDescription = null)
         }
-        Text(
-            text = stringResource(R.string.session_value_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        DodoNumberField(
+            value = text,
+            onValueChange = onTextChange,
+            label = stringResource(R.string.session_value_field_cd),
+            unit = stringResource(R.string.session_reps_unit),
+            style = NumberInputStyle,
+            minHeight = ValueHeight,
+            onDone = onDone,
+            modifier = modifier.weight(1f)
         )
+        StepButton(stringResource(R.string.session_reps_plus_cd), { onStep(1) }, Modifier.size(ValueHeight)) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+        }
     }
 }
 
 @Composable
 private fun TimeInput(
     text: String,
-    isFocused: Boolean,
     isTooLarge: Boolean,
     onTextChange: (String) -> Unit,
     onStep: (Int) -> Unit,
-    onFocusChange: (Boolean) -> Unit
+    onDone: (() -> Unit)?,
+    modifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    ValueField(text, isFocused, isTooLarge, onTextChange, onFocusChange, Modifier.fillMaxWidth(), placeholder = "0:00")
-    Text(
-        text = when {
-            isTooLarge -> stringResource(R.string.session_time_too_large)
-            isFocused -> stringResource(R.string.session_time_hint_focus)
-            else -> stringResource(R.string.session_time_hint)
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = when {
-            isTooLarge -> colors.error
-            isFocused -> colors.primary
-            else -> colors.onSurfaceVariant
-        },
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-    // 입력하는 동안에는 키보드 자리를 비운다.
-    if (!isFocused) {
-        listOf(MINUTE to 1, FIVE_MINUTES to 5).forEach { (seconds, minutes) ->
-            val label = stringResource(R.string.session_step_minutes, minutes)
-            StepBar(
-                label = label,
-                minusDescription = stringResource(R.string.session_step_minus_cd, label),
-                plusDescription = stringResource(R.string.session_step_plus_cd, label),
-                onMinus = { onStep(-seconds) },
-                onPlus = { onStep(seconds) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ValueField(
-    text: String,
-    isFocused: Boolean,
-    isError: Boolean,
-    onTextChange: (String) -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    suffix: String? = null,
-    placeholder: String = ""
-) {
-    val colors = MaterialTheme.colorScheme
-    val borderColor = when {
-        isError -> colors.error
-        isFocused -> colors.primary
-        else -> colors.outline
-    }
-    val description = stringResource(R.string.session_value_field_cd)
-    val field = rememberSelectAllField(text, onTextChange)
-    BasicTextField(
-        value = field.value,
-        onValueChange = field.onValueChange,
-        interactionSource = field.interactionSource,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.headlineMedium.copy(
-            color = if (isError) colors.error else colors.onSurface,
-            textAlign = TextAlign.Center
-        ),
-        cursorBrush = SolidColor(colors.primary),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier
-            .height(64.dp)
-            .onFocusChanged {
-                field.onFocusChange(it.isFocused)
-                onFocusChange(it.isFocused)
-            }
-            .border(
-                BorderStroke(
-                    if (isFocused ||
-                        isError
-                    ) {
-                        2.dp
-                    } else {
-                        1.dp
-                    },
-                    borderColor
-                ),
-                RoundedCornerShape(DodoRadius.card)
-            )
-            .semantics { contentDescription = description },
-        decorationBox = { inner ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = DodoSpacing.card),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (text.isEmpty()) {
-                        Text(placeholder, style = MaterialTheme.typography.headlineMedium, color = colors.outline)
-                    }
-                    inner()
-                }
-                if (suffix != null) {
+    Column(verticalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+        DodoNumberField(
+            value = text,
+            onValueChange = onTextChange,
+            label = stringResource(R.string.session_value_field_cd),
+            style = NumberInputStyle,
+            minHeight = ValueHeight,
+            isError = isTooLarge,
+            onDone = onDone,
+            modifier = modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(DodoSpacing.small)) {
+            TimeSteps.forEach { minutes ->
+                val isMinus = minutes < 0
+                val amount = stringResource(R.string.session_step_minutes, abs(minutes))
+                StepButton(
+                    description = stringResource(
+                        if (isMinus) R.string.session_step_minus_cd else R.string.session_step_plus_cd,
+                        amount
+                    ),
+                    onClick = { onStep(minutes * MINUTE) },
+                    modifier = Modifier.weight(1f).height(DodoSpacing.xLarge)
+                ) {
                     Text(
-                        text = suffix,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(start = DodoSpacing.tiny)
+                        text = stringResource(
+                            if (isMinus) R.string.session_step_minus else R.string.session_step_plus,
+                            abs(minutes)
+                        ),
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
         }
-    )
-}
-
-@Composable
-private fun StepButton(icon: Int, description: String, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.size(56.dp),
-        shape = CircleShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
-    ) {
-        Box(modifier = Modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription = description)
-        }
+        Text(
+            text = stringResource(if (isTooLarge) R.string.session_time_too_large else R.string.session_time_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isTooLarge) colors.error else colors.onSurfaceVariant
+        )
     }
 }
 
-/** "− 1분 +" 모양의 점선 막대. 세트 추가·삭제 막대와 같은 모양이다. */
 @Composable
-private fun StepBar(
-    label: String,
-    minusDescription: String,
-    plusDescription: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit
+private fun StepButton(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .border(BorderStroke(1.dp, colors.outline), RoundedCornerShape(DodoRadius.card)),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = description },
+        shape = RoundedCornerShape(DodoRadius.button),
+        color = colors.surface,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outline)
     ) {
-        IconButton(onClick = onMinus) { Icon(painterResource(R.drawable.ic_remove), minusDescription) }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onPlus) { Icon(painterResource(R.drawable.ic_add), plusDescription) }
+        Box(contentAlignment = Alignment.Center) { content() }
     }
 }
 
 @Composable
-private fun RecentLink(previous: PreviousRecord?, onClick: () -> Unit) {
+private fun BpmRow(bpm: String, isError: Boolean, onDone: () -> Unit, onChange: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(DodoRadius.card),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+    val name = stringResource(R.string.session_bpm_unit)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(
+            start = DodoSpacing.card,
+            end = DodoSpacing.small,
+            top = DodoSpacing.small,
+            bottom = DodoSpacing.small
+        ),
+        horizontalArrangement = Arrangement.spacedBy(DodoSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = name, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = if (isError) {
+                    stringResource(R.string.session_bpm_error, MetronomeSettings.MIN_BPM, MetronomeSettings.MAX_BPM)
+                } else {
+                    stringResource(R.string.session_bpm_hint)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isError) colors.error else colors.onSurfaceVariant
+            )
+        }
+        DodoNumberField(
+            value = bpm,
+            onValueChange = onChange,
+            label = name,
+            isError = isError,
+            onDone = onDone,
+            modifier = Modifier.width(BpmFieldWidth)
+        )
+    }
+}
+
+@Composable
+private fun RecentRow(previous: PreviousRecord?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    DodoSettingRow(stringResource(R.string.session_recent_records), Modifier.clickable(onClick = onClick)) {
         Row(
-            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = DodoSpacing.card),
+            horizontalArrangement = Arrangement.spacedBy(DodoSpacing.tiny),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.session_recent_records),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
-            )
             if (previous != null && previous.values.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.session_recent_last, previous.values.size),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.primary
+                    color = colors.onSurfaceVariant
                 )
             }
-            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = colors.primary)
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -434,11 +369,16 @@ private fun RecentRecords(entry: SessionEntry, records: List<RecentRecord>, onBa
     val colors = MaterialTheme.colorScheme
     val today = remember { LocalDate.now() }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-        Text(
-            text = stringResource(R.string.session_recent_title, entry.name),
-            style = MaterialTheme.typography.titleLarge
-        )
+        IconButton(onClick = onBack, modifier = Modifier.offset(x = -IconButtonInset)) {
+            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+        }
+        Column(modifier = Modifier.offset(x = -DodoSpacing.small)) {
+            Text(
+                text = stringResource(R.string.session_recent_records),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Caption(entry.name)
+        }
     }
     Text(
         text = stringResource(

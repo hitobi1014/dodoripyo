@@ -11,6 +11,7 @@ import com.dodoripyo.app.core.database.instrument
 import com.dodoripyo.app.core.database.routine
 import com.dodoripyo.app.core.database.routineItem
 import com.dodoripyo.app.domain.model.Book
+import com.dodoripyo.app.domain.model.BookUsage
 import com.dodoripyo.app.domain.model.ChapterRef
 import com.dodoripyo.app.domain.model.SectionDraft
 import java.io.File
@@ -20,8 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -248,5 +251,61 @@ class BookRepositoryTest : DaoTest() {
         sessions.start("instrument", now = 10_000)
         sessions.addItem(itemId, now = 11_000)
         assertEquals(listOf(3), entry().chapters.map { it.number })
+    }
+
+    /** 연습한 섹션의 기록은 이름과 세트가 남고, 교재에 딸린 나머지는 모두 사라진다. */
+    @Test
+    fun deletingABookKeepsPastRecordsAndRemovesEverythingElse() = runTest {
+        val repository = repository()
+        val drafts = listOf(SectionDraft(name = "롱톤", chapterCount = 2), SectionDraft(name = "스케일", chapterCount = 1))
+        val id = repository.save(Book(title = "아르방"), 0, drafts)
+        val other = repository.save(Book(title = "하농"), 1)
+        val practiced = items(id).single { it.name.startsWith("롱톤") }
+        db.instrumentDao().insert(instrument())
+        db.routineDao().insert(routine())
+        db.routineItemDao().insert(routineItem().copy(itemId = practiced.id))
+        db.routineItemDao().insert(routineItem().copy(id = "kept", itemId = item(other).id))
+        sessions.start("instrument", now = 0)
+        sessions.addItem(practiced.id, now = 1_000)
+        sessions.setDone(entry().sets.single().id, true, now = 2_000)
+
+        assertEquals(BookUsage(recordCount = 0, isPracticing = true), repository.usage(id))
+        assertFalse(repository.delete(id))
+        assertNotNull(repository.observeBook(id).first())
+
+        sessions.finish(now = 3_000)
+        val before = HistoryRepository(db).observeRecords().first().single()
+        assertEquals(BookUsage(recordCount = 1, isPracticing = false), repository.usage(id))
+        assertTrue(repository.delete(id))
+
+        assertEquals(listOf(other), repository.observeBooks().first().map { it.id })
+        assertEquals(emptyList<Any>(), db.bookDao().getSections(id))
+        assertEquals(emptyList<Any>(), db.bookDao().getChapters(id))
+        assertEquals(listOf("하농"), db.practiceItemDao().observeActive().first().map { it.name })
+        assertEquals(
+            setOf(practiced.id, item(other).id),
+            db.practiceItemDao().observeAll().first().map {
+                it.id
+            }.toSet()
+        )
+        assertEquals(listOf("kept"), db.routineItemDao().observeAll().first().map { it.id })
+
+        val record = HistoryRepository(db).observeRecords().first().single()
+        assertEquals(before.activeSeconds, record.activeSeconds)
+        val done = record.items.single()
+        assertEquals("롱톤 · 아르방", done.name)
+        assertEquals(before.items.single().sets.map { it.copy(chapter = null) }, done.sets)
+    }
+
+    @Test
+    fun archivedBookCanBeDeleted() = runTest {
+        val repository = repository()
+        val id = repository.save(Book(title = "체르니 30"), 2)
+        repository.archive(id)
+
+        assertTrue(repository.delete(id))
+
+        assertEquals(emptyList<Book>(), repository.observeArchivedBooks().first())
+        assertEquals(emptyList<Any>(), db.practiceItemDao().observeAll().first())
     }
 }

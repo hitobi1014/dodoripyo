@@ -112,7 +112,7 @@ Room 테이블 16개와 DataStore 설정으로 구성한다. 모든 id는 UUID �
 | song | title, composer, memo, bpm, target\_bpm, beats\_per\_bar, beat\_unit, bpm\_basis, subdivision, accent\_first, rhythm, accents, sound, instrument\_id, favorite, sections, archived\_at | bpm\_basis = 박 단위 또는 점음표 (Q2). instrument\_id 선택 (Q4). favorite은 v8, sections는 v10에서 추가 |
 | song\_folder | name, memo, sort\_order, archived\_at | sort\_order는 만든 순서. v9에서 추가 |
 | song\_folder\_item | folder\_id, song\_id, sort\_order | (folder\_id, song\_id)는 고유. sort\_order는 연주 순서. folder 삭제 시 함께 삭제. 보관한 곡의 행은 남겨 자리를 지킨다. v9에서 추가 |
-| book | title, author, memo, instrument\_id, archived\_at | 제목만 필수. 달성률은 저장하지 않고 챕터에서 계산. v7에서 추가 |
+| book | title, author, memo, instrument\_id, archived\_at | 제목만 필수. 달성률은 저장하지 않고 챕터에서 계산. v7에서 추가. 삭제하면 섹션·챕터·routine\_item을 지우고 기록의 chapter\_id를 비운다. 기록이 있는 practice\_item은 book\_id를 비워 보관하고 없으면 지운다 (#222) |
 | book\_section | book\_id, name, sort\_order, archived\_at | 교재의 섹션. v11에서 추가 |
 | book\_chapter | book\_id, section\_id, number, name, done\_at, archived\_at | (book\_id, section\_id, number)는 고유. done\_at은 사용자가 직접 체크한 시각. 챕터 수를 줄이면 보관. v7에서 추가 |
 | item\_category | name, sort\_order, kind, archived\_at | kind = SONG, BOOK, CUSTOM. 첫 실행 때 곡·기본기 생성 (Q29). archived\_at은 v2에서 추가. BOOK은 첫 교재를 만들 때 생성. SONG과 BOOK은 보관·이름 변경 불가 |
