@@ -1,11 +1,11 @@
 # 개인정보처리방침과 Play 데이터 보안
 
 > [!NOTE]
-> 서버 국가와 문의 이메일은 MINJUN이 2027-01-01에 확인했다. 게시하는 날 아래를 다시 본다.
+> 서버 국가와 문의 이메일은 MINJUN이 2027-01-01에 확인했고, 같은 날 Notion에 게시했다.
 >
-> - [ ] 시행일을 게시하는 날로 맞추기 (2번 맨 끝)
-> - [ ] Notion 공개 페이지와 2번 본문이 같은지 확인
-> - [ ] Notion에서 게시한 주소를 `app/src/main/res/values/strings.xml`의 `privacy_policy_url`에 넣기 (지금은 비어 있어 앱에 "준비 중"으로 보임)
+> - [x] 시행일을 게시하는 날(2027-01-01)로 맞추기 (2번 맨 끝)
+> - [x] Notion 공개 페이지와 2번 본문이 같은지 확인
+> - [x] 게시한 주소(https://chipped-index-0b1.notion.site/4489c9e2d47881c1a0fbe1ce59338e4a)를 `app/src/main/res/values/strings.xml`의 `privacy_policy_url`에 넣기
 
 ## 1. 앱의 권한과 데이터 흐름
 
